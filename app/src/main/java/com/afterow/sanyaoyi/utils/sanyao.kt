@@ -2,6 +2,23 @@ package com.afterow.sanyaoyi.utils
 
 class GuaCalculator {
 
+    companion object {
+        /** 排盘结果长度：十二宫 + 本卦、变卦、互本、互变 */
+        const val RESULT_SIZE = 16
+
+        /** 结果中本卦名称的下标 */
+        const val INDEX_MAN_GUA = 12
+
+        /** 结果中变卦名称的下标 */
+        const val INDEX_BIAN_GUA = 13
+
+        /** 结果中互本卦名称的下标 */
+        const val INDEX_HU_BEN = 14
+
+        /** 结果中互变卦名称的下标 */
+        const val INDEX_HU_BIAN = 15
+    }
+
     // region 八卦基础数据
     // 八卦对应二进制(阳爻1,阴爻0)和序号（从下往上排列）
     // 格式：卦名 -> [二进制列表(下爻,中爻,上爻), 序号]

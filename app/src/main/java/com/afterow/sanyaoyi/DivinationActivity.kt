@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi
 
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.VibrationEffect
@@ -22,6 +23,7 @@ import com.afterow.sanyaoyi.pageFrag.Page1Fragment
 import com.afterow.sanyaoyi.pageFrag.Page2Fragment
 import com.afterow.sanyaoyi.pageFrag.Page3Fragment
 import com.afterow.sanyaoyi.databinding.ActivityDivinationBinding
+import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.ScreenshotUtils
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
@@ -30,6 +32,45 @@ import kotlin.math.absoluteValue
 class DivinationActivity : AppCompatActivity() {
 
     companion object {
+        /** 排盘结果长度：十二宫 + 本卦、变卦、互本、互变 */
+        const val RESULT_SIZE = GuaCalculator.RESULT_SIZE
+
+        const val EXTRA_LIST_DATA = "listData"
+        const val EXTRA_YAOBIAN_LIST = "yaobianList"
+        const val EXTRA_SOURCE = "source"
+
+        /** 起卦方式：随机起卦 */
+        const val SOURCE_RANDOM = "random"
+
+        /** 起卦方式：报数起卦 */
+        const val SOURCE_COUNTING = "counting"
+
+        /** 起卦方式：指定排盘 */
+        const val SOURCE_MANUAL = "manual"
+
+        /**
+         * 构造排盘页的启动 Intent，随机、报数、指定三种起卦方式共用。
+         * @param lines 三爻阴阳，从下往上排列
+         * @param changingLines 动爻位置列表，0 为最下爻
+         * @param source 起卦方式，取值见 [SOURCE_RANDOM]、[SOURCE_COUNTING]、[SOURCE_MANUAL]
+         */
+        fun createIntent(
+            context: Context,
+            lines: List<Int>,
+            changingLines: List<Int>,
+            source: String
+        ): Intent = Intent(context, DivinationActivity::class.java).apply {
+            putExtra(EXTRA_LIST_DATA, lines.joinToString(","))
+            putExtra(EXTRA_YAOBIAN_LIST, changingLines.joinToString(","))
+            putExtra(EXTRA_SOURCE, source)
+        }
+
+        private fun sourceLabel(source: String?): String = when (source) {
+            SOURCE_RANDOM -> "随机起卦"
+            SOURCE_COUNTING -> "报数起卦"
+            else -> "指定排盘"
+        }
+
         private const val LEFT_VIBRATION_AMPLITUDE = 255
         private const val RIGHT_VIBRATION_AMPLITUDE = 180
         private val VIBRATION_PATTERN = longArrayOf(0, 80, 50, 60)
@@ -45,6 +86,9 @@ class DivinationActivity : AppCompatActivity() {
         // 初始化视图绑定
         binding = ActivityDivinationBinding.inflate(layoutInflater);
         setContentView(binding.root);
+
+        // 显示本次排盘的起卦方式
+        binding.sourceTextView.text = sourceLabel(intent.getStringExtra(EXTRA_SOURCE))
 
         // 获取当前时间
         val now = LocalDateTime.now();

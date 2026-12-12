@@ -1,8 +1,11 @@
 package com.afterow.sanyaoyi
 import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.databinding.ActivityMainBinding
+import com.afterow.sanyaoyi.utils.GuaCalculator
+import com.afterow.sanyaoyi.utils.RandomDivination
 import java.text.SimpleDateFormat
 import java.util.Date
 import com.tyme.solar.SolarTime
@@ -62,6 +65,27 @@ class HomeActivity : AppCompatActivity() {
         binding.textViewBaoShu.setOnClickListener {
             // 跳转报数排盘功能界面
             startActivity(Intent(this, CountingActivity::class.java))
+        }
+
+        binding.textViewRandom.setOnClickListener {
+            // 随机排盘：随机取三爻与动爻，直接展示排盘结果
+            val (draw, result) = RandomDivination.cast()
+            if (result.size >= DivinationActivity.RESULT_SIZE) {
+                Toast.makeText(
+                    this,
+                    "随机起卦：${result[GuaCalculator.INDEX_MAN_GUA]} 之 " +
+                        result[GuaCalculator.INDEX_BIAN_GUA],
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            startActivity(
+                DivinationActivity.createIntent(
+                    this,
+                    draw.lines,
+                    listOf(draw.changingLine),
+                    DivinationActivity.SOURCE_RANDOM
+                )
+            )
         }
 
         // 创建日期和时间格式

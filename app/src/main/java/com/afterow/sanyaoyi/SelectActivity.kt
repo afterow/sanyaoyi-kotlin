@@ -1,6 +1,5 @@
 package com.afterow.sanyaoyi
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -79,12 +78,14 @@ class SelectActivity : AppCompatActivity() {
                 }
             }
 
-            val listString = mutableList.joinToString(",") { it.toString() }
-
-            val intent = Intent(this, DivinationActivity::class.java)
-            intent.putExtra("listData", listString)
-            intent.putExtra("yaobianList", yaobianList.joinToString(","))
-            startActivity(intent)
+            startActivity(
+                DivinationActivity.createIntent(
+                    this,
+                    mutableList,
+                    yaobianList,
+                    DivinationActivity.SOURCE_MANUAL
+                )
+            )
         }
     }
 }

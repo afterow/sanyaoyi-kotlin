@@ -39,6 +39,15 @@
             android:text="Four Values"
             android:textSize="18sp" />
 
+        <TextView
+            android:id="@+id/sourceTextView"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:text="指定排盘"
+            android:textSize="14sp" />
+
     </LinearLayout>
 
     <androidx.viewpager2.widget.ViewPager2

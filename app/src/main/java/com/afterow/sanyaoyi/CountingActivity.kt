@@ -1,6 +1,5 @@
 package com.afterow.sanyaoyi
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
@@ -41,8 +40,6 @@ class CountingActivity : AppCompatActivity() {
             val validInputs = mutableList.toList()
 
             if (validInputs.size > 2) {  // 确保至少有一个有效的输入
-                val listString = validInputs.joinToString(",") { it.toString() }
-
                 val dynamicIndex = inputs.sumOf { it ?: 0 } % 3
                     val modifiedIndex = when (dynamicIndex) {
                         1 -> 2
@@ -53,12 +50,14 @@ class CountingActivity : AppCompatActivity() {
 
                 val yaobianList = mutableListOf<Int>(modifiedIndex)
 
-
-
-                val intent = Intent(this, DivinationActivity::class.java)
-                intent.putExtra("listData", listString)
-                intent.putExtra("yaobianList", yaobianList.joinToString(","))
-                startActivity(intent)
+                startActivity(
+                    DivinationActivity.createIntent(
+                        this,
+                        validInputs,
+                        yaobianList,
+                        DivinationActivity.SOURCE_COUNTING
+                    )
+                )
             } else {
                 // 可以添加一些错误提示，比如Toast
                 Toast.makeText(this, "请输入有效的数字", Toast.LENGTH_SHORT).show()
