@@ -348,13 +348,14 @@ class BaziActivity : AppCompatActivity() {
             else -> "坤造"
         }
         binding.ageText.text = if (instantMode || age <= 0) "" else "周岁 $age 岁"
+        // 阴历 + 时辰（造别由右侧 nameText 显示），参考问真排在同一行
         binding.lunarText.text = "阴历：" + lunarHour.toString().removePrefix("农历").trim()
+        // 阳历独占一行，日期+时刻完整显示，避免被右侧按钮区挤占而截断
         binding.solarText.text = String.format(
-            "阳历：%d年%d月%d日",
-            birthTime.year, birthTime.monthValue, birthTime.dayOfMonth
+            "阳历：%d年%d月%d日 %02d:%02d",
+            birthTime.year, birthTime.monthValue, birthTime.dayOfMonth,
+            birthTime.hour, birthTime.minute
         )
-        // 顶部只显示出生时刻，短小不被右侧按钮区遮挡；真太阳时详情在「基本信息」tab 完整展示
-        binding.timeText.text = String.format("%02d:%02d", birthTime.hour, birthTime.minute)
         updateFetalSwitch()
 
         buildFortunes()
@@ -369,7 +370,9 @@ class BaziActivity : AppCompatActivity() {
         binding.notePanel.visibility = if (isNote) View.VISIBLE else View.GONE
         binding.tableCard.visibility = if (isTable) View.VISIBLE else View.GONE
         binding.detailHintText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
-        binding.fortuneSection.visibility = if (isTable) View.VISIBLE else View.GONE
+        // 运程卡（大运/小运/流年/流月/流日）只在专业细盘展示；基本命盘只保留四柱命盘，
+        // 与问真一致——基本盘不显示大运、流年，小运归入细盘的大运组
+        binding.fortuneSection.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
         binding.elementText.visibility = if (isInfo) View.GONE else View.VISIBLE
         binding.extraText.visibility = if (isInfo) View.GONE else View.VISIBLE
         binding.taijiBar.visibility = if (isTable && taijiPicking) View.VISIBLE else View.GONE

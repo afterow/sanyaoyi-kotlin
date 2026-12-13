@@ -109,38 +109,30 @@
                     android:layout_weight="1"
                     android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/lunarText"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.02"
-                        android:textColor="@color/bazi_ink"
-                        android:textSize="13.5sp" />
-
+                    <!-- 第一行：阴历 + 时辰 + 乾造/坤造，参考问真同一行 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="5dp"
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <!-- 日期可收缩省略，保证右侧时间标签（时:分/真太阳时）始终完整显示，不被按钮区遮挡 -->
                         <TextView
-                            android:id="@+id/solarText"
+                            android:id="@+id/lunarText"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:ellipsize="end"
+                            android:letterSpacing="0.02"
                             android:singleLine="true"
-                            android:textColor="@color/bazi_ink3"
-                            android:textSize="10.5sp" />
+                            android:textColor="@color/bazi_ink"
+                            android:textSize="13.5sp" />
 
                         <TextView
                             android:id="@+id/nameText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="· 乾造"
+                            android:layout_marginStart="6dp"
+                            android:text="乾造"
                             android:textColor="@color/bazi_gold"
                             android:textSize="10.5sp" />
 
@@ -151,18 +143,24 @@
                             android:layout_marginStart="6dp"
                             android:textColor="@color/bazi_ink3"
                             android:textSize="10.5sp" />
-
-                        <TextView
-                            android:id="@+id/timeText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:layout_marginEnd="6dp"
-                            android:fontFamily="sans-serif-medium"
-                            android:letterSpacing="0.04"
-                            android:textColor="@color/bazi_green"
-                            android:textSize="13sp" />
                     </LinearLayout>
+
+                    <!-- 第二行：阳历整行完整显示日期+时刻，不再省略、不再被右侧元素挤占 -->
+                    <TextView
+                        android:id="@+id/solarText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:singleLine="true"
+                        android:textColor="@color/bazi_ink3"
+                        android:textSize="10.5sp" />
+
+                    <!-- 时刻已并入阳历行，保留占位以兼容代码引用 -->
+                    <TextView
+                        android:id="@+id/timeText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <LinearLayout

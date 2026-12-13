@@ -11,6 +11,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.data.AppDatabase
@@ -54,6 +57,16 @@ class CaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_case)
+
+        // 顶栏避开状态栏：主题状态栏为透明，内容需下移到状态栏之下，
+        // 否则「我的案例」页内容会顶到状态栏上（与首页/命盘页处理一致）
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.caseRoot)) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
         findViewById<View>(R.id.backButton).setOnClickListener { finish() }
         noteTab = findViewById(R.id.tabNote)
         recordTab = findViewById(R.id.tabRecord)
