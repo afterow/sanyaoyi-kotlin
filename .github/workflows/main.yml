@@ -53,7 +53,7 @@ jobs:
       - name: 生成变更日志
         run: |
           # 获取最近10个提交的日志
-          CHANGELOG=$(git log -n 10 --pretty=format:"- %h %s (%an, %ad)" --date=short)
+          CHANGELOG=$(git log -n 10 --pretty=format:"- %h %s" --date=short)
           echo "CHANGELOG<<EOF" >> $GITHUB_ENV
           echo "$CHANGELOG" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
