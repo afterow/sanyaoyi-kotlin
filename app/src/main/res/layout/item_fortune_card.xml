@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="40dp"
+    android:layout_height="wrap_content"
+    android:background="@drawable/fortune_cell"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:paddingTop="3dp"
+    android:paddingBottom="3dp">
+
+    <TextView
+        android:id="@+id/cardTop"
+        android:layout_width="match_parent"
+        android:layout_height="22dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:lineSpacingExtra="1dp"
+        android:textColor="@color/bazi_ink3"
+        android:textSize="8sp" />
+
+    <TextView
+        android:id="@+id/cardStem"
+        android:layout_width="match_parent"
+        android:layout_height="21dp"
+        android:layout_marginTop="1dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/bazi_ink"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cardBranch"
+        android:layout_width="match_parent"
+        android:layout_height="21dp"
+        android:layout_marginTop="0dp"
+        android:gravity="center"
+        android:includeFontPadding="false"
+        android:textColor="@color/bazi_ink"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/cardBottom"
+        android:layout_width="match_parent"
+        android:layout_height="14dp"
+        android:layout_marginTop="1dp"
+        android:gravity="center"
+        android:maxLines="2"
+        android:lineSpacingExtra="1dp"
+        android:textColor="@color/bazi_ink3"
+        android:textSize="8sp" />
+
+</LinearLayout>

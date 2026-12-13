@@ -1,0 +1,131 @@
+package com.afterow.sanyaoyi.tabs
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.View
+import android.widget.Toast
+import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.BaziActivity
+import com.afterow.sanyaoyi.CountingActivity
+import com.afterow.sanyaoyi.DivinationActivity
+import com.afterow.sanyaoyi.R
+import com.afterow.sanyaoyi.SelectActivity
+import com.afterow.sanyaoyi.TimeScheduleActivity
+import com.afterow.sanyaoyi.data.RecordSource
+import com.afterow.sanyaoyi.databinding.FragmentHomeTabBinding
+import com.afterow.sanyaoyi.utils.GuaCalculator
+import com.afterow.sanyaoyi.utils.RandomDivination
+import com.tyme.solar.SolarTime
+import java.text.SimpleDateFormat
+import java.time.LocalDateTime
+import java.util.Date
+import java.util.Locale
+
+/**
+ * 首页：当前时间、四柱八字与四种起卦入口
+ */
+class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
+
+    private var _binding: FragmentHomeTabBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        _binding = FragmentHomeTabBinding.bind(view)
+
+        binding.apply {
+            refreshNow()
+
+            baziHeader.setOnClickListener {
+                startActivity(BaziActivity.createIntent(requireContext(), LocalDateTime.now()))
+            }
+
+            textViewPaiPan.setOnClickListener {
+                startActivity(Intent(requireContext(), SelectActivity::class.java))
+            }
+
+            textViewTime.setOnClickListener {
+                startActivity(Intent(requireContext(), TimeScheduleActivity::class.java))
+            }
+
+            textViewBaoShu.setOnClickListener {
+                startActivity(Intent(requireContext(), CountingActivity::class.java))
+            }
+
+            textViewRandom.setOnClickListener {
+                val (draw, result) = RandomDivination.cast()
+                if (result.size >= DivinationActivity.RESULT_SIZE) {
+                    Toast.makeText(
+                        requireContext(),
+                        "随机起卦：${result[GuaCalculator.INDEX_MAN_GUA]} 之 " +
+                            result[GuaCalculator.INDEX_BIAN_GUA],
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                startActivity(
+                    DivinationActivity.createIntent(
+                        requireContext(),
+                        draw.lines,
+                        listOf(draw.changingLine),
+                        source = RecordSource.RANDOM
+                    )
+                )
+            }
+
+        }
+    }
+
+    /** 时间、四柱、节气与双环时钟：每分钟对齐刷新一次 */
+    private fun refreshNow(b: FragmentHomeTabBinding = binding) {
+        val now = LocalDateTime.now()
+        val solarTime = SolarTime.fromYmdHms(
+            now.year, now.monthValue, now.dayOfMonth,
+            now.hour, now.minute, now.second
+        )
+        val eightChar = solarTime.lunarHour.eightChar.toString().replace(" ", "")
+        val chars = eightChar.toList()
+        b.apply {
+            niangan.text = chars[0].toString()
+            yuegan.text = chars[2].toString()
+            rigan.text = chars[4].toString()
+            shigan.text = chars[6].toString()
+            nianzhi.text = chars[1].toString()
+            yuezhi.text = chars[3].toString()
+            rizhi.text = chars[5].toString()
+            shizhi.text = chars[7].toString()
+
+            dateTextView.text = SimpleDateFormat("yyyy-MM-dd  EEEE", Locale.CHINA).format(Date())
+            timeTextView.text = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
+            clockView.setTime(now.hour, now.minute)
+        }
+    }
+
+    /** 对齐到下一个整分钟再刷新，避免累积漂移 */
+    private val minuteTicker = object : Runnable {
+        override fun run() {
+            val b = _binding ?: return
+            refreshNow(b)
+            val delay = 60_000L - (System.currentTimeMillis() % 60_000L)
+            b.root.postDelayed(this, delay)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        _binding?.root?.let {
+            it.removeCallbacks(minuteTicker)
+            val delay = 60_000L - (System.currentTimeMillis() % 60_000L)
+            it.postDelayed(minuteTicker, delay)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        _binding?.root?.removeCallbacks(minuteTicker)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

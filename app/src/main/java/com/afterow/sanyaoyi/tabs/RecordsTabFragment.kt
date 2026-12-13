@@ -1,0 +1,68 @@
+package com.afterow.sanyaoyi.tabs
+
+import android.os.Bundle
+import android.view.View
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.CaseActivity
+import com.afterow.sanyaoyi.R
+import com.afterow.sanyaoyi.data.AppDatabase
+import com.afterow.sanyaoyi.data.NoteStore
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * 我的：外观设置与「我的案例」入口（八字笔记 + 卦例）
+ */
+class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
+
+    private lateinit var summary: TextView
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        summary = view.findViewById(R.id.caseSummary)
+        view.findViewById<View>(R.id.caseEntry).setOnClickListener {
+            startActivity(CaseActivity.createIntent(requireContext()))
+        }
+
+        // 外观：手动切换深浅色（默认跟随系统）
+        val switch = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(
+            R.id.themeSwitch
+        )
+        switch.isChecked = com.afterow.sanyaoyi.Appearance.isDark(requireContext())
+        switch.setOnCheckedChangeListener { _, checked ->
+            com.afterow.sanyaoyi.Appearance.setMode(
+                requireContext().applicationContext,
+                if (checked) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
+            )
+        }
+        loadSummary()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::summary.isInitialized) loadSummary()
+    }
+
+    /** 入口副标题：笔记盘数与卦例条数 */
+    private fun loadSummary() {
+        val context = requireContext().applicationContext
+        val prefs = NoteStore.prefs(context)
+        val charts = NoteStore.charts(prefs).filter { NoteStore.entries(prefs, it).isNotEmpty() }.size
+        viewLifecycleOwner.lifecycleScope.launch {
+            // 在 IO 线程查询，结果回到主线程更新；viewLifecycleOwner 在视图销毁时自动取消协程
+            val records = withContext(Dispatchers.IO) {
+                runCatching { AppDatabase.get(context).recordDao().getAll().size }
+                    .getOrDefault(0)
+            }
+            summary.text = if (charts == 0 && records == 0) {
+                "八字笔记与已保存的卦例"
+            } else {
+                "八字笔记 $charts 盘 · 卦例 $records 条"
+            }
+        }
+    }
+}

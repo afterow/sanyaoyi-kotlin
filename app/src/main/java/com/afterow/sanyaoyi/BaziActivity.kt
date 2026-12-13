@@ -1,0 +1,1265 @@
+package com.afterow.sanyaoyi
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
+import android.view.View
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.afterow.sanyaoyi.bazi.FortuneAdapter
+import com.afterow.sanyaoyi.bazi.FortuneCard
+import com.afterow.sanyaoyi.databinding.ActivityBaziBinding
+import com.afterow.sanyaoyi.utils.BaziTextUtils
+import com.afterow.sanyaoyi.utils.ElementColors
+import com.afterow.sanyaoyi.utils.ShenSha
+import com.afterow.sanyaoyi.utils.ShiShen
+import com.afterow.sanyaoyi.utils.SolarCorrection
+import com.google.android.material.tabs.TabLayout
+import com.tyme.eightchar.ChildLimit
+import com.tyme.eightchar.DecadeFortune
+import com.tyme.eightchar.EightChar
+import com.tyme.enums.Gender
+import com.tyme.sixtycycle.HeavenStem
+import com.tyme.sixtycycle.SixtyCycle
+import com.tyme.sixtycycle.SixtyCycleDay
+import com.tyme.sixtycycle.SixtyCycleYear
+import com.tyme.solar.SolarTerm
+import com.afterow.sanyaoyi.data.NoteStore
+import com.tyme.solar.SolarTime
+import java.time.LocalDate
+import java.time.LocalDateTime
+import android.graphics.Canvas
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.LinearGradient
+import android.graphics.Shader.TileMode
+import java.time.temporal.ChronoUnit
+import android.text.TextUtils
+import android.text.TextPaint
+import android.text.style.ClickableSpan
+import android.text.method.LinkMovementMethod
+import android.content.res.Configuration
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ScrollView
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
+import androidx.core.content.FileProvider
+import com.afterow.sanyaoyi.bazi.FlowLayout
+import com.afterow.sanyaoyi.bazi.NatalChartView
+import android.app.Dialog
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ColorDrawable
+import android.view.Window
+import java.io.File
+
+/**
+ * 八字排盘，版式对照「问真八字」：四柱主星、藏干副星、星运自坐、空亡纳音、神煞，
+ * 下方接大运、流年、流月三排。
+ */
+class BaziActivity : AppCompatActivity() {
+
+    companion object {
+        private const val EXTRA_DATETIME = "baziDateTime"
+        private const val EXTRA_GENDER = "baziGender"
+        private const val EXTRA_INSTANT = "baziInstant"
+        private const val PREF = "bazi"
+        internal const val KEY_GENDER = "gender"
+        private const val KEY_CITY = "city"
+        private const val KEY_LONGITUDE = "longitude"
+
+        fun createIntent(
+            context: Context,
+            dateTime: LocalDateTime,
+            gender: String? = null,
+            instant: Boolean = false
+        ): Intent = Intent(context, BaziActivity::class.java).apply {
+            putExtra(EXTRA_DATETIME, dateTime.toString())
+            putExtra(EXTRA_INSTANT, instant)
+            if (gender != null) putExtra(EXTRA_GENDER, gender)
+        }
+
+        internal val TERMS = listOf(
+            "立春", "惊蛰", "清明", "立夏", "芒种", "小暑",
+            "立秋", "白露", "寒露", "立冬", "大雪", "小寒"
+        )
+    }
+
+    internal lateinit var vm: BaziViewModel
+    internal lateinit var ui: BaziUiRenderer
+    private lateinit var noteController: BaziNoteController
+
+    // View 引用与适配器属于 UI 层，仍由 Activity 持有
+    internal var detailShenShaLabel: TextView? = null
+    internal val detailShenShaCells = mutableListOf<TextView>()
+    internal lateinit var binding: ActivityBaziBinding
+
+    // 业务状态委托给 ViewModel：显式 get/set 保证在 onCreate 中 vm 初始化后才访问
+    internal var detailShenShaExpanded: Boolean
+        get() = vm.detailShenShaExpanded
+        set(value) { vm.detailShenShaExpanded = value }
+    internal var detailShenShaData: List<List<String>>
+        get() = vm.detailShenShaData
+        set(value) { vm.detailShenShaData = value }
+    private var solarTime: SolarTime
+        get() = vm.solarTime
+        set(value) { vm.solarTime = value }
+    internal var birthTime: LocalDateTime
+        get() = vm.birthTime
+        set(value) { vm.birthTime = value }
+    internal var eightChar: EightChar
+        get() = vm.eightChar
+        set(value) { vm.eightChar = value }
+    internal var gender: Gender
+        get() = vm.gender
+        set(value) { vm.gender = value }
+    private var locationName: String
+        get() = vm.locationName
+        set(value) { vm.locationName = value }
+    private var longitude: Double?
+        get() = vm.longitude
+        set(value) { vm.longitude = value }
+    private var chartTime: LocalDateTime
+        get() = vm.chartTime
+        set(value) { vm.chartTime = value }
+    internal var shenShaColumns: List<List<String>>
+        get() = vm.shenShaColumns
+        set(value) { vm.shenShaColumns = value }
+    private var tabIndex: Int
+        get() = vm.tabIndex
+        set(value) { vm.tabIndex = value }
+    internal var decades: List<DecadeFortune>
+        get() = vm.decades
+        set(value) { vm.decades = value }
+    private var minors: List<SixtyCycle>
+        get() = vm.minors
+        set(value) { vm.minors = value }
+    internal var days: List<SixtyCycleDay>
+        get() = vm.days
+        set(value) { vm.days = value }
+    internal var years: List<SixtyCycleYear>
+        get() = vm.years
+        set(value) { vm.years = value }
+    internal var decadeIndex: Int
+        get() = vm.decadeIndex
+        set(value) { vm.decadeIndex = value }
+    internal var yearIndex: Int
+        get() = vm.yearIndex
+        set(value) { vm.yearIndex = value }
+    internal var monthIndex: Int
+        get() = vm.monthIndex
+        set(value) { vm.monthIndex = value }
+    private var minorIndex: Int
+        get() = vm.minorIndex
+        set(value) { vm.minorIndex = value }
+    internal var dayIndex: Int
+        get() = vm.dayIndex
+        set(value) { vm.dayIndex = value }
+    private var taijiStem: HeavenStem?
+        get() = vm.taijiStem
+        set(value) { vm.taijiStem = value }
+    internal var taijiPicking: Boolean
+        get() = vm.taijiPicking
+        set(value) { vm.taijiPicking = value }
+    internal var fetalBodyMode: Boolean
+        get() = vm.fetalBodyMode
+        set(value) { vm.fetalBodyMode = value }
+    private var instantMode: Boolean
+        get() = vm.instantMode
+        set(value) { vm.instantMode = value }
+
+    internal val baseStem: HeavenStem get() = vm.baseStem
+    internal val isDayMaster: Boolean get() = vm.isDayMaster
+
+    private val decadeAdapter = FortuneAdapter { selectDecade(it) }
+    private val yearAdapter = FortuneAdapter { selectYear(it) }
+    private val monthAdapter = FortuneAdapter { selectMonth(it) }
+    private val minorAdapter = FortuneAdapter { selectMinor(it) }
+    private val dayAdapter = FortuneAdapter { selectDay(it) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        vm = androidx.lifecycle.ViewModelProvider(this)[BaziViewModel::class.java]
+        ui = BaziUiRenderer(this)
+        binding = ActivityBaziBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        noteController = BaziNoteController(
+            context = this,
+            binding = binding,
+            birthTimeProvider = { vm.birthTime },
+            labelProvider = { vm.noteLabel() },
+            colors = ui,
+            leave = { finish() }
+        )
+
+        // 顶栏避开状态栏
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { view, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            view.setPadding(0, bars.top, 0, bars.bottom)
+            insets
+        }
+
+        val dateTime = intent.getStringExtra(EXTRA_DATETIME)
+            ?.let { runCatching { LocalDateTime.parse(it) }.getOrNull() }
+            ?: LocalDateTime.now()
+        instantMode = intent.getBooleanExtra(EXTRA_INSTANT, false)
+        birthTime = dateTime
+        solarTime = SolarTime.fromYmdHms(
+            dateTime.year, dateTime.monthValue, dateTime.dayOfMonth,
+            dateTime.hour, dateTime.minute, dateTime.second
+        )
+
+        gender = when {
+            intent.getStringExtra(EXTRA_GENDER) == "女" -> Gender.WOMAN
+            getSharedPreferences(PREF, MODE_PRIVATE).getString(KEY_GENDER, "男") == "女" -> Gender.WOMAN
+            else -> Gender.MAN
+        }
+
+        val prefs = getSharedPreferences(PREF, MODE_PRIVATE)
+        locationName = prefs.getString(KEY_CITY, null) ?: "不校正（北京时间）"
+        longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
+
+        binding.backButton.setOnClickListener { finish() }
+        binding.genderButton.setOnClickListener {
+            gender = if (gender == Gender.MAN) Gender.WOMAN else Gender.MAN
+            getSharedPreferences(PREF, MODE_PRIVATE).edit()
+                .putString(KEY_GENDER, if (gender == Gender.MAN) "男" else "女")
+                .apply()
+            render()
+        }
+
+        binding.noteSaveButton.setOnClickListener { saveNote() }
+        binding.noteEditCancel.setOnClickListener { exitNoteEditing() }
+        binding.moreButton.setOnClickListener { showMoreMenu() }
+        binding.todayButton.setOnClickListener { jumpToToday() }
+        binding.taijiState.setOnClickListener {
+            if (!taijiPicking) {
+                taijiPicking = true
+                refreshTables()
+            }
+        }
+        binding.taijiAction.setOnClickListener {
+            when {
+                taijiPicking -> {
+                    taijiPicking = false
+                    refreshTables()
+                }
+                taijiStem != null -> resetTaiji()
+                else -> {
+                    taijiPicking = true
+                    refreshTables()
+                }
+            }
+        }
+        binding.fetalToggle.setOnClickListener {
+            fetalBodyMode = !fetalBodyMode
+            updateFetalSwitch()
+            // 胎命身三列只在基本命盘展示（细盘列已满），在细盘点击时切回基本命盘
+            when (tabIndex) {
+                2 -> binding.tabs.getTabAt(1)?.select()
+                1 -> buildBasicTable()
+            }
+        }
+        binding.instantButton.setOnClickListener {
+            startActivity(
+                createIntent(
+                    this,
+                    LocalDateTime.now(),
+                    if (gender == Gender.MAN) "男" else "女",
+                    instant = true
+                )
+            )
+        }
+
+        setupRecycler(binding.decadeList)
+        setupRecycler(binding.yearList)
+        setupRecycler(binding.monthList)
+        setupRecycler(binding.minorList)
+        setupRecycler(binding.dayList)
+
+        listOf("基本信息", "基本命盘", "专业细盘", "断事笔记").forEach {
+            binding.tabs.addTab(binding.tabs.newTab().setText(it))
+        }
+        binding.tabs.getTabAt(1)?.select()
+        binding.tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab) {
+                tabIndex = tab.position
+                applyTab()
+            }
+
+            override fun onTabUnselected(tab: TabLayout.Tab) {}
+
+            override fun onTabReselected(tab: TabLayout.Tab) {}
+        })
+
+        render()
+    }
+
+    private fun setupRecycler(list: RecyclerView) {
+        list.layoutManager =
+            LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        list.overScrollMode = View.OVER_SCROLL_NEVER
+    }
+
+    private fun render() {
+        // 排盘与大运生成是纯数据计算，放到后台线程；结果写回 vm 后回主线程渲染 UI
+        lifecycleScope.launch {
+            vm.computeAll()
+            renderUi()
+        }
+    }
+
+    /** 主线程渲染：vm 数据已由 computeAll 就绪 */
+    private fun renderUi() {
+        binding.genderButton.text = if (gender == Gender.MAN) "男" else "女"
+
+        val lunarHour = solarTime.lunarHour
+        val isMale = gender == Gender.MAN
+        val age = vm.actualAge()
+
+        binding.titleText.text = if (instantMode) "即时局" else "八字排盘"
+        // 已经是即时局时不再提供入口，避免反复点击不断叠加新页面
+        binding.instantButton.visibility = if (instantMode) View.GONE else View.VISIBLE
+        binding.zodiacBadge.setImageResource(zodiacRes(eightChar.year.earthBranch.name))
+        binding.nameText.text = when {
+            instantMode -> "即时局"
+            isMale -> "乾造"
+            else -> "坤造"
+        }
+        binding.ageText.text = if (instantMode || age <= 0) "" else "周岁 $age 岁"
+        binding.lunarText.text = "阴历：" + lunarHour.toString().removePrefix("农历").trim()
+        binding.solarText.text = String.format(
+            "阳历：%d年%d月%d日",
+            birthTime.year, birthTime.monthValue, birthTime.dayOfMonth
+        )
+        // 顶部只显示出生时刻，短小不被右侧按钮区遮挡；真太阳时详情在「基本信息」tab 完整展示
+        binding.timeText.text = String.format("%02d:%02d", birthTime.hour, birthTime.minute)
+        updateFetalSwitch()
+
+        buildFortunes()
+        applyTab()
+    }
+
+    private fun applyTab() {
+        val isInfo = tabIndex == 0
+        val isNote = tabIndex == 3
+        val isTable = tabIndex == 1 || tabIndex == 2
+        binding.basicInfoPanel.visibility = if (isInfo) View.VISIBLE else View.GONE
+        binding.notePanel.visibility = if (isNote) View.VISIBLE else View.GONE
+        binding.tableCard.visibility = if (isTable) View.VISIBLE else View.GONE
+        binding.detailHintText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
+        binding.fortuneSection.visibility = if (isTable) View.VISIBLE else View.GONE
+        binding.elementText.visibility = if (isInfo) View.GONE else View.VISIBLE
+        binding.extraText.visibility = if (isInfo) View.GONE else View.VISIBLE
+        binding.taijiBar.visibility = if (isTable && taijiPicking) View.VISIBLE else View.GONE
+        if (isTable) {
+            updateTaijiBar()
+        }
+        when {
+            isInfo -> buildBasicInfo()
+            isNote -> bindNote()
+            tabIndex == 2 -> buildDetailTable()
+            else -> buildBasicTable()
+        }
+    }
+
+    /** 基本信息：出生资料与五行个数 */
+    private fun buildBasicInfo() {
+        val panel = binding.basicInfoPanel
+        panel.removeAllViews()
+
+        // 数据已在 computeAll 中算好，此处只做绘制
+        // 天体图：节气按「冬至 0°」基准（tyme4j term.index 即冬至起），并带出农历月与闰月标记
+        val lunarDayObj = solarTime.lunarHour.lunarDay
+        val lunarMonthObj = lunarDayObj.lunarMonth
+        val chartView = NatalChartView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 330.dp()
+            )
+            setData(
+                eightChar.day.earthBranch.name,
+                eightChar.year.earthBranch.name,
+                solarTime.term.index,
+                lunarDayObj.day,
+                lunarMonthObj.name,
+                lunarMonthObj.month < 0
+            )
+        }
+        panel.addView(chartView)
+
+        // 文字锚点：公历 · 农历 · 年柱 · 日支，固定不随环旋转
+        panel.addView(TextView(this).apply {
+            text = String.format(
+                "%d.%02d.%02d · %s%s · %s年 · 日支%s",
+                chartTime.year, chartTime.monthValue, chartTime.dayOfMonth,
+                lunarMonthObj.name, lunarDayObj.name,
+                eightChar.year.name, eightChar.day.earthBranch.name
+            )
+            textSize = 11.5f
+            setTextColor(baziInk2())
+            letterSpacing = 0.02f
+            gravity = Gravity.CENTER
+            setPadding(0, 8.dp(), 0, 2.dp())
+        })
+
+        // 可折叠图例条：方向、统一记号与时间尺度
+        val legendHead = TextView(this).apply {
+            text = "图例 ▾　逆时针为正 · 年支 12 年/圈 · 节气 1 年/圈 · 日盘 1 日/格"
+            textSize = 10f
+            setTextColor(baziInk3())
+            gravity = Gravity.CENTER
+            setPadding(0, 2.dp(), 0, 8.dp())
+            isClickable = true
+        }
+        val legendBody = TextView(this).apply {
+            text = "外环年支　约 12 年/圈　每 30° ≈ 1 年　立春换年\n" +
+                "中环节气　1 年/圈　每 15° ≈ 15 天　节气交接时刻更新\n" +
+                "偏移日盘　1 日/格　子时换日\n" +
+                "月相小弧　约 29.5 天/圈　每日更新\n" +
+                "起点帽＝每环起点（立春 45°）；外扩双圈＝当前项；节气与岁星为文化示意模型"
+            textSize = 10f
+            setTextColor(baziInk3())
+            setLineSpacing(3.dp().toFloat(), 1f)
+            setPadding(0, 2.dp(), 0, 10.dp())
+            visibility = View.GONE
+        }
+        legendHead.setOnClickListener {
+            val show = legendBody.visibility != View.VISIBLE
+            legendBody.visibility = if (show) View.VISIBLE else View.GONE
+            legendHead.text = if (show) {
+                "图例 ▴　逆时针为正 · 年支 12 年/圈 · 节气 1 年/圈 · 日盘 1 日/格"
+            } else {
+                "图例 ▾　逆时针为正 · 年支 12 年/圈 · 节气 1 年/圈 · 日盘 1 日/格"
+            }
+        }
+        panel.addView(legendHead)
+        panel.addView(legendBody)
+
+        val lunarHour = solarTime.lunarHour
+        val isMale = gender == Gender.MAN
+        val rows: List<Pair<String, CharSequence>> = listOf(
+            "性别" to (if (isMale) "男（乾造）" else "女（坤造）"),
+            "公历" to String.format(
+                "%d年%d月%d日 %02d:%02d",
+                birthTime.year, birthTime.monthValue, birthTime.dayOfMonth,
+                birthTime.hour, birthTime.minute
+            ),
+            "农历" to lunarHour.toString(),
+            "出生地" to locationName,
+            "真太阳时" to if (longitude == null) "未校正（按北京时间）" else String.format(
+                "%02d:%02d:%02d（%+.0f 分钟）",
+                chartTime.hour, chartTime.minute, chartTime.second,
+                SolarCorrection.offsetMinutes(birthTime, longitude!!)
+            ),
+            "生肖" to zodiacOf(eightChar.year.earthBranch.name),
+            "星座" to constellationOf(birthTime.monthValue, birthTime.dayOfMonth),
+            "年龄" to ageText(),
+            "节气" to buildTermText(),
+            "四柱" to listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
+                .joinToString(" ") { it.name },
+            "胎元" to coloredSign(eightChar.fetalOrigin),
+            "命宫" to coloredSign(eightChar.ownSign),
+            "身宫" to coloredSign(eightChar.bodySign)
+        )
+        rows.forEach { (label, value) ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = 34.dp()
+            }
+            row.addView(TextView(this).apply {
+                text = label
+                textSize = 12f
+                setTextColor(baziInk3())
+                layoutParams = LinearLayout.LayoutParams(64.dp(), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            row.addView(TextView(this).apply {
+                text = value
+                textSize = 13f
+                setTextColor(baziInk())
+            })
+            if (label == "出生地") {
+                row.addView(TextView(this).apply {
+                    text = "选择 ›"
+                    textSize = 12f
+                    setTextColor(baziGreen())
+                    gravity = Gravity.END
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                    )
+                })
+                row.setOnClickListener { chooseCity() }
+            }
+            panel.addView(row)
+        }
+
+        panel.addView(View(this).apply {
+            setBackgroundColor(baziSep())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1.dp()
+            ).apply {
+                topMargin = 6.dp()
+                bottomMargin = 6.dp()
+            }
+        })
+        panel.addView(TextView(this).apply {
+            text = "五行个数"
+            textSize = 12f
+            setTextColor(baziInk3())
+        })
+
+        val dayStem = eightChar.day.heavenStem
+        val elements = mutableListOf<String>()
+        listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour).forEach {
+            elements += it.heavenStem.element.name
+            elements += it.earthBranch.element.name
+        }
+        val order = listOf("木", "火", "土", "金", "水")
+        val max = order.maxOf { element -> elements.count { it == element } }.coerceAtLeast(1)
+        order.forEach { element ->
+            val count = elements.count { it == element }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 28.dp()
+                )
+            }
+            row.addView(TextView(this).apply {
+                text = element
+                textSize = 12f
+                setTextColor(elementColor(element))
+                layoutParams = LinearLayout.LayoutParams(22.dp(), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            val barBox = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            barBox.addView(View(this).apply {
+                setBackgroundColor(elementColor(element))
+                layoutParams = LinearLayout.LayoutParams(0, 9.dp(), count.toFloat().coerceAtLeast(0.15f))
+            })
+            barBox.addView(View(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 9.dp(), (max - count).toFloat())
+            })
+            row.addView(barBox)
+            row.addView(TextView(this).apply {
+                text = if (count == 0) "缺" else "$count 个"
+                textSize = 11f
+                setTextColor(baziInk3())
+                gravity = Gravity.END
+                layoutParams = LinearLayout.LayoutParams(48.dp(), LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
+            panel.addView(row)
+        }
+        // 五行旺衰：当令者旺、我生者相、生我者休、克我者囚、我克者死
+        val monthElement = eightChar.month.earthBranch.element.name
+        val generates = mapOf("木" to "火", "火" to "土", "土" to "金", "金" to "水", "水" to "木")
+        val controls = mapOf("木" to "土", "土" to "水", "水" to "火", "火" to "金", "金" to "木")
+        val wangShuai = SpannableStringBuilder()
+        order.forEachIndexed { index, element ->
+            if (index > 0) wangShuai.append("　")
+            val state = when {
+                element == monthElement -> "旺"
+                generates[monthElement] == element -> "相"
+                generates[element] == monthElement -> "休"
+                controls[element] == monthElement -> "囚"
+                else -> "死"
+            }
+            val start = wangShuai.length
+            wangShuai.append("$element$state")
+            wangShuai.setSpan(
+                ForegroundColorSpan(elementColor(element)), start, wangShuai.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        panel.addView(TextView(this).apply {
+            text = wangShuai
+            textSize = 12f
+            setTextColor(baziInk2())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 8.dp() }
+        })
+
+        panel.addView(TextView(this).apply {
+            text = "日主 ${dayStem.name}${dayStem.element.name}"
+            textSize = 12f
+            setTextColor(baziInk2())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = 6.dp() }
+        })
+
+        // 命中神煞总览：吉神与凶煞分组，点开看释义
+        val allShenSha = ShenSha.calculate(eightChar, gender == Gender.MAN).flatten().distinct()
+        if (allShenSha.isNotEmpty()) {
+            panel.addView(View(this).apply {
+                setBackgroundColor(baziSep())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 1.dp()
+                ).apply {
+                    topMargin = 12.dp()
+                    bottomMargin = 10.dp()
+                }
+            })
+            val ji = allShenSha.filter { ShenSha.kindOf(it) == "吉神" }
+            val xiong = allShenSha.filter { ShenSha.kindOf(it) == "凶煞" }
+            val neutral = allShenSha.filter { ShenSha.kindOf(it) == "中性" }
+
+            fun addGroup(title: String, names: List<String>, color: Int) {
+                if (names.isEmpty()) return
+                panel.addView(TextView(this).apply {
+                    text = "$title ${names.size}"
+                    textSize = 12f
+                    setTextColor(baziInk3())
+                })
+                val flow = FlowLayout(this).apply {
+                    horizontalGap = 12.dp()
+                    verticalGap = 5.dp()
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = 4.dp() }
+                }
+                names.forEach { name ->
+                    flow.addView(TextView(this).apply {
+                        text = name
+                        textSize = 12f
+                        setTextColor(color)
+                        setPadding(0, 2.dp(), 0, 2.dp())
+                        setOnClickListener { showShenShaDialog(name) }
+                    })
+                }
+                panel.addView(flow)
+            }
+
+            addGroup("吉神", ji, baziRed())
+            addGroup("凶煞", xiong, baziInk2())
+            addGroup("中性", neutral, AppColors.c(R.color.c_8d6e2f))
+            panel.addView(TextView(this).apply {
+                text = "点此查看全部释义 ›"
+                textSize = 12f
+                setTextColor(baziGreen())
+                setPadding(0, 8.dp(), 0, 0)
+                setOnClickListener { showShenShaListDialog(allShenSha) }
+            })
+        }
+    }
+
+    private fun chooseCity() {
+        val names = mutableListOf("不校正（北京时间）")
+        names += SolarCorrection.cities.map { it.first }
+        val checked = names.indexOf(locationName).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle("出生地")
+            .setSingleChoiceItems(names.toTypedArray(), checked) { dialog, which ->
+                if (which == 0) {
+                    locationName = names[0]
+                    longitude = null
+                } else {
+                    val city = SolarCorrection.cities[which - 1]
+                    locationName = city.first
+                    longitude = city.second
+                }
+                getSharedPreferences(PREF, MODE_PRIVATE).edit()
+                    .putString(KEY_CITY, locationName)
+                    .putString(KEY_LONGITUDE, longitude?.toString())
+                    .apply()
+                dialog.dismiss()
+                render()
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    /** 把当前页的命盘内容画成长图并分享 */
+    /** 分享长图顶部摘要：标题、四柱干支、造别与旺衰概览 */
+    private fun drawShareHeader(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        density: Float
+    ) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        fillHeaderBackground(canvas, width, height, paint)
+
+        val title = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = AppColors.c(R.color.c_ffffff)
+            textSize = 21 * density
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.06f
+        }
+        canvas.drawText("八字命盘", 20 * density, 33 * density, title)
+
+        val sub = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = AppColors.c(R.color.c_d9c79a)
+            textSize = 12.5f * density
+        }
+        val pillars = listOf(
+            eightChar.year.name, eightChar.month.name,
+            eightChar.day.name, eightChar.hour.name
+        ).joinToString("  ")
+        canvas.drawText(pillars, 20 * density, 55 * density, sub)
+
+        val meta = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = AppColors.c(R.color.c_a8bbb0)
+            textSize = 11f * density
+        }
+        val zao = if (gender == Gender.MAN) "乾造" else "坤造"
+        val elementText = binding.elementText.text?.toString()?.replace("\n", " ")?.trim().orEmpty()
+        val line = if (elementText.isEmpty()) {
+            "$zao · ${birthTime.year}-${birthTime.monthValue}-${birthTime.dayOfMonth}"
+        } else {
+            "$zao · 五行 $elementText"
+        }
+        canvas.drawText(line, 20 * density, 73 * density, meta)
+    }
+
+    private fun fillHeaderBackground(
+        canvas: Canvas,
+        width: Int,
+        height: Int,
+        paint: Paint
+    ) {
+        paint.shader = LinearGradient(
+            0f, 0f, width.toFloat(), height.toFloat(),
+            intArrayOf(AppColors.c(R.color.c_2e3b33), AppColors.c(R.color.c_3f5147)),
+            null, TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+
+    /** 直接在命盘页修改出生时间，改完按新时间重排 */
+    /** 顶栏「⋯」：换太极点 / 编辑出生时间 / 分享，与问真「更多」一致 */
+    private fun showMoreMenu() {
+        val items = mutableListOf("换太极点")
+        if (taijiStem != null) items.add("回到日主立极")
+        items.add("编辑出生时间")
+        items.add("分享命盘")
+
+        val dialog = Dialog(this)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(AppColors.c(R.color.c_ffffff))
+                cornerRadius = 16.dp().toFloat()
+            }
+            setPadding(0, 4.dp(), 0, 4.dp())
+        }
+        items.forEachIndexed { index, label ->
+            if (index > 0) {
+                card.addView(View(this).apply {
+                    setBackgroundColor(baziSep())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 1
+                    ).apply { leftMargin = 18.dp(); rightMargin = 18.dp() }
+                })
+            }
+            card.addView(TextView(this).apply {
+                text = label
+                textSize = 14.5f
+                gravity = Gravity.CENTER
+                setTextColor(baziInk())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 46.dp()
+                )
+                isClickable = true
+                setOnClickListener {
+                    dialog.dismiss()
+                    when (label) {
+                        "换太极点" -> {
+                            taijiPicking = true
+                            refreshTables()
+                        }
+                        "回到日主立极" -> resetTaiji()
+                        "编辑出生时间" -> editBirthTime()
+                        "分享命盘" -> shareChart()
+                    }
+                }
+            })
+        }
+        dialog.setContentView(card)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(0x00000000))
+            setLayout(198.dp(), LinearLayout.LayoutParams.WRAP_CONTENT)
+            setGravity(Gravity.CENTER)
+        }
+        dialog.show()
+    }
+
+    private fun editBirthTime() {
+        val context = this
+        DatePickerDialog(
+            context,
+            { _, year, month, day ->
+                TimePickerDialog(
+                    context,
+                    { _, hour, minute ->
+                        val newTime = LocalDateTime.of(year, month + 1, day, hour, minute)
+                        // 笔记跟着案例走：改了出生时间不算新案例，不新增一条笔记
+                        NoteStore.move(NoteStore.prefs(context), birthTime, newTime)
+                        startActivity(createIntent(context, newTime, if (gender == Gender.MAN) "男" else "女"))
+                        finish()
+                    },
+                    birthTime.hour, birthTime.minute, true
+                ).show()
+            },
+            birthTime.year, birthTime.monthValue - 1, birthTime.dayOfMonth
+        ).apply {
+            // 农历生日按阳历对照录入，避免与排盘口径错位
+            setTitle("选择出生日期（阳历）")
+        }.show()
+    }
+
+    private fun shareChart() {
+        val content = binding.chartContent
+        if (content.width <= 0 || content.height <= 0) return
+        // 只截到最后一个子视图底部，避免 fillViewport 造成的空白
+        var lastBottom = 0
+        for (index in 0 until content.childCount) {
+            val child = content.getChildAt(index)
+            if (child.visibility == View.VISIBLE) lastBottom = maxOf(lastBottom, child.bottom)
+        }
+        if (lastBottom <= 0) lastBottom = content.height
+        val captureHeight = (lastBottom + 12 * resources.displayMetrics.density)
+            .toInt().coerceAtMost(content.height).coerceAtLeast(1)
+        val density = resources.displayMetrics.density
+        val headerHeight = (84 * density).toInt()
+        val bitmap = Bitmap.createBitmap(
+            content.width, captureHeight + headerHeight,
+            Bitmap.Config.ARGB_8888
+        )
+        val canvas = Canvas(bitmap)
+        canvas.drawColor(baziSep())
+        drawShareHeader(canvas, content.width, headerHeight, density)
+        canvas.save()
+        canvas.translate(0f, headerHeight.toFloat())
+        content.draw(canvas)
+        canvas.restore()
+        val file = File(cacheDir, "bazi_chart.png")
+        runCatching {
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            val uri = FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", file
+            )
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "分享命盘"))
+        }.onFailure {
+            Toast.makeText(this, "分享失败：${it.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    @Deprecated("兼容旧返回键")
+    override fun onBackPressed() {
+        if (hasNoteDraft()) confirmLeaveNotes() else super.onBackPressed()
+    }
+
+    /** 笔记时间标签：取当前选中的流年、流月、流日 */
+    internal fun noteLabel(): String = vm.noteLabel()
+
+    private fun bindNote() = noteController.bindNote()
+    private fun saveNote() = noteController.saveNote()
+    private fun exitNoteEditing() = noteController.exitNoteEditing()
+    private fun hasNoteDraft(): Boolean = noteController.hasNoteDraft()
+    private fun confirmLeaveNotes() = noteController.confirmLeaveNotes()
+
+    private fun zodiacOf(branch: String): String = BaziTextUtils.zodiacOf(branch)
+
+    private fun zodiacRes(branch: String): Int = when (branch) {
+        "子" -> R.drawable.zodiac_shu
+        "丑" -> R.drawable.zodiac_niu
+        "寅" -> R.drawable.zodiac_hu
+        "卯" -> R.drawable.zodiac_tu
+        "辰" -> R.drawable.zodiac_long
+        "巳" -> R.drawable.zodiac_she
+        "午" -> R.drawable.zodiac_ma
+        "未" -> R.drawable.zodiac_yang
+        "申" -> R.drawable.zodiac_hou
+        "酉" -> R.drawable.zodiac_ji
+        "戌" -> R.drawable.zodiac_gou
+        else -> R.drawable.zodiac_zhu
+    }
+
+    private fun constellationOf(month: Int, day: Int): String =
+        BaziTextUtils.constellationOf(month, day)
+
+    /** 虚岁按农历年计，周岁按生日是否已过 */
+    internal fun ageText(): String = vm.ageText()
+
+    /** 出生所处节气与下一个节气 */
+    internal fun buildTermText(): String = vm.buildTermText()
+
+    /** 神煞释义弹窗：逐条列出神煞名、吉凶分类与释义 */
+    @JvmName("showShenShaDialog")
+    internal fun showShenShaDialog(name: String) = ui.showShenShaDialog(name)
+
+    /** 本命神煞总览：每条可点开详情 */
+    internal fun showShenShaListDialog(names: List<String>) = ui.showShenShaListDialog(names)
+
+    @JvmName("showShiShenDialog")
+    internal fun showShiShenDialog(name: String) = ui.showShiShenDialog(name)
+
+    /** 问真同款说明弹窗：居中标题、右上关闭、金色小节标题、底部免责声明 */
+    private fun showInfoDialog(title: String, sections: List<Pair<String, String>>) =
+        ui.showInfoDialog(title, sections)
+
+    /** 八字页语义色：随系统/应用昼夜模式切换 */
+    internal fun baziInk(): Int = ui.baziInk()
+    internal fun baziInk2(): Int = ui.baziInk2()
+    internal fun baziInk3(): Int = ui.baziInk3()
+    internal fun baziSep(): Int = ui.baziSep()
+    internal fun baziGold(): Int = ui.baziGold()
+    internal fun baziGreen(): Int = ui.baziGreen()
+    internal fun baziRed(): Int = ui.baziRed()
+    internal fun elementColor(element: String): Int = ui.elementColor(element)
+
+    internal fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
+
+
+    /** 起运文案：标签灰、数值暖褐、方向按五行色，「交运」单独一行 */
+    private fun buildChildLimitText(
+        childLimit: ChildLimit, direction: String, startTime: LocalDateTime, commander: HeavenStem?
+    ): CharSequence = ui.buildChildLimitText(childLimit, direction, startTime)
+
+    /** 干支按五行着色，纳音保持灰色（withSound=false 时只出干支） */
+    private fun coloredSign(sixty: SixtyCycle, withSound: Boolean = true): CharSequence =
+        ui.coloredSign(sixty, withSound)
+
+    /** 司令：标签深灰，干按金褐色 */
+    private fun buildCommanderText(commander: HeavenStem?): CharSequence =
+        ui.buildCommanderText(commander)
+
+    private fun buildFortunes() {
+        val meta = vm.fortuneMeta()
+        binding.childLimitText.text =
+            buildChildLimitText(meta.childLimit, meta.direction, meta.startTime, meta.commander)
+        binding.commanderText.text = buildCommanderText(meta.commander)
+        binding.ageNowText.text = "${LocalDate.now().year - birthTime.year + 1}岁"
+
+        // 大运/流年数据已在 computeAll 中算好，此处只做 UI 渲染
+        val dayStem = eightChar.day.heavenStem
+        val counts = vm.elementCounts().entries.joinToString("　") { (element, count) ->
+            if (count == 0) "$element 缺" else "$element $count"
+        }
+        binding.elementText.text = "日主 ${dayStem.name}${dayStem.element.name}　$counts"
+
+        binding.extraText.text = SpannableStringBuilder().apply {
+            append("胎元 ")
+            append(coloredSign(eightChar.fetalOrigin))
+            append("　胎息 ")
+            append(coloredSign(eightChar.fetalBreath))
+            append("　命宫 ")
+            append(coloredSign(eightChar.ownSign))
+            append("　身宫 ")
+            append(coloredSign(eightChar.bodySign))
+        }
+
+        bindDecades()
+    }
+
+    internal fun decadeIndexOfYear(year: Int): Int = vm.decadeIndexOfYear(year)
+
+    /** 今：把大运/流年/流月/流日全部定位到今天 */
+    private fun jumpToToday() {
+        val today = LocalDate.now()
+        val yearPos = years.indexOfFirst { it.year == today.year }
+        if (yearPos >= 0) {
+            if (yearPos != yearIndex) selectYear(yearPos)
+            binding.yearList.scrollToPosition(yearPos)
+        }
+        val year = years.getOrNull(yearIndex) ?: return
+        val monthPos = year.months.indexOfFirst { month ->
+            month.days.any {
+                it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
+            }
+        }
+        if (monthPos >= 0) selectMonth(monthPos) else bindMonths(resetSelection = true)
+        val dayPos = days.indexOfFirst {
+            it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
+        }
+        if (dayPos >= 0) selectDay(dayPos)
+        if (tabIndex == 2) buildDetailTable()
+    }
+
+    private fun bindDecades() {
+        submitDecades()
+        bindMinors()
+        submitYears()
+        bindMonths(resetSelection = true)
+    }
+
+    private fun submitDecades() {
+        val stem = baseStem
+        val cards = decades.map { decade ->
+            FortuneCard(
+                top = "${decade.startSixtyCycleYear.year}\n${decade.startAge}~${decade.startAge + 9}岁",
+                main = decade.sixtyCycle.name,
+                bottom = tenStarShort(stem.getTenStar(decade.sixtyCycle.heavenStem).name),
+                element = decade.sixtyCycle.heavenStem.element.name,
+                branchStar = branchStarShort(decade.sixtyCycle.earthBranch, stem),
+                stage = stem.getTerrain(decade.sixtyCycle.earthBranch).name
+            )
+        }
+        binding.decadeList.adapter = decadeAdapter
+        decadeAdapter.submit(cards, decadeIndex)
+    }
+
+    private fun selectDecade(index: Int) {
+        decadeIndex = index
+        submitDecades()
+        val decade = decades.getOrNull(index)
+        val today = LocalDate.now().year
+        yearIndex = when {
+            decade == null -> yearIndex
+            today in decade.startSixtyCycleYear.year..decade.endSixtyCycleYear.year ->
+                years.indexOfFirst { it.year == today }.coerceAtLeast(0)
+            else -> years.indexOfFirst { it.year == decade.startSixtyCycleYear.year }
+                .coerceAtLeast(0)
+        }
+        submitYears()
+        bindMonths(resetSelection = true)
+        binding.decadeList.scrollToPosition(index)
+        binding.yearList.scrollToPosition(yearIndex)
+        onFortuneChanged()
+    }
+
+    private fun submitYears() {
+        val stem = baseStem
+        val cards = years.map { year ->
+            FortuneCard(
+                top = if (year.year < birthTime.year) "${year.year}\n出生前"
+                else "${year.year}\n${year.year - birthTime.year + 1}岁",
+                main = year.sixtyCycle.name,
+                bottom = tenStarShort(stem.getTenStar(year.sixtyCycle.heavenStem).name),
+                element = year.sixtyCycle.heavenStem.element.name,
+                branchStar = branchStarShort(year.sixtyCycle.earthBranch, stem),
+                stage = stem.getTerrain(year.sixtyCycle.earthBranch).name
+            )
+        }
+        binding.yearList.adapter = yearAdapter
+        yearAdapter.submit(cards, yearIndex)
+        binding.yearList.scrollToPosition(yearIndex)
+    }
+
+    private fun selectYear(index: Int) {
+        yearIndex = index
+        val target = years.getOrNull(index)?.let { decadeIndexOfYear(it.year) } ?: -1
+        if (target >= 0 && target != decadeIndex) {
+            decadeIndex = target
+            submitDecades()
+            binding.decadeList.scrollToPosition(decadeIndex)
+        }
+        submitYears()
+        bindMonths(resetSelection = true)
+        binding.yearList.scrollToPosition(index)
+        onFortuneChanged()
+    }
+
+    /** 运程选中变化后，太极点提示与基本命盘需要跟着刷新 */
+    private fun onFortuneChanged() {
+        if (taijiStem != null || taijiPicking) {
+            updateTaijiBar()
+            if (tabIndex == 1) buildBasicTable()
+        }
+    }
+
+    /** 小运：起运前逐年一柱，自时柱起，阳男阴女顺行、阴男阳女逆行 */
+    private fun bindMinors() {
+        // 小运数据与默认位置已在 computeAll 中算好
+        submitMinors()
+    }
+
+    private fun submitMinors() {
+        val stem = baseStem
+        val cards = minors.mapIndexed { index, cycle ->
+            FortuneCard(
+                top = "${index + 1}岁",
+                main = cycle.name,
+                bottom = tenStarShort(stem.getTenStar(cycle.heavenStem).name),
+                element = cycle.heavenStem.element.name,
+                branchStar = branchStarShort(cycle.earthBranch, stem)
+            )
+        }
+        binding.minorList.adapter = minorAdapter
+        minorAdapter.submit(cards, minorIndex)
+        val minorVisible = if (minors.isEmpty()) View.GONE else View.VISIBLE
+        binding.minorList.visibility = minorVisible
+        binding.minorLabel.visibility = minorVisible
+    }
+
+    private fun selectMinor(index: Int) {
+        minorIndex = index
+        submitMinors()
+        binding.minorList.scrollToPosition(index)
+    }
+
+    /** 流日：所选流月内的每一天 */
+    private fun bindDays() {
+        val year = years.getOrNull(yearIndex) ?: return
+        if (monthIndex < 0) {
+            days = emptyList()
+            binding.dayRow.visibility = View.GONE
+            return
+        }
+        val month = year.months.getOrNull(monthIndex) ?: return
+        days = month.days
+        val today = LocalDate.now()
+        dayIndex = days.indexOfFirst {
+            it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
+        }.coerceAtLeast(0)
+        submitDays()
+    }
+
+    private fun submitDays() {
+        val stem = baseStem
+        val cards = days.map { day ->
+            FortuneCard(
+                top = "${day.solarDay.month}/${day.solarDay.day}\n日",
+                main = day.sixtyCycle.name,
+                bottom = tenStarShort(stem.getTenStar(day.sixtyCycle.heavenStem).name),
+                element = day.sixtyCycle.heavenStem.element.name,
+                branchStar = branchStarShort(day.sixtyCycle.earthBranch, stem)
+            )
+        }
+        binding.dayList.adapter = dayAdapter
+        dayAdapter.submit(cards, dayIndex)
+    }
+
+    private fun selectDay(index: Int) {
+        dayIndex = index
+        submitDays()
+        if (tabIndex == 2) buildDetailTable()
+        binding.dayList.scrollToPosition(index)
+    }
+
+    private fun selectMonth(index: Int) {
+        monthIndex = index
+        binding.dayRow.visibility = View.VISIBLE
+        submitMonths()
+        bindDays()
+        if (tabIndex == 2) buildDetailTable()
+        binding.monthList.scrollToPosition(index)
+    }
+
+    private fun bindMonths(resetSelection: Boolean = false) {
+        val year = years.getOrNull(yearIndex) ?: return
+        if (resetSelection) {
+            // 默认只选到流年，流月不选中，流日整排隐藏
+            monthIndex = -1
+            dayIndex = -1
+            days = emptyList()
+            binding.dayRow.visibility = View.GONE
+        }
+        submitMonths()
+        bindDays()
+    }
+
+    private fun submitMonths() {
+        val year = years.getOrNull(yearIndex) ?: return
+        val stem = baseStem
+        val cards = year.months.mapIndexed { index, month ->
+            FortuneCard(
+                top = TERMS.getOrElse(index) { "" } + "\n" +
+                    (month.days.firstOrNull()?.let { "${it.solarDay.month}/${it.solarDay.day}" } ?: ""),
+                main = month.sixtyCycle.name,
+                bottom = tenStarShort(stem.getTenStar(month.sixtyCycle.heavenStem).name),
+                element = month.sixtyCycle.heavenStem.element.name,
+                branchStar = branchStarShort(month.sixtyCycle.earthBranch, stem)
+            )
+        }
+        binding.monthList.adapter = monthAdapter
+        monthAdapter.submit(cards, monthIndex)
+        if (monthIndex >= 0) binding.monthList.scrollToPosition(monthIndex)
+    }
+
+    // ---------------- 太极点（问真式：直接点命盘上的天干、藏干） ----------------
+
+    private fun updateTaijiBar() {
+        val stem = taijiStem
+        binding.taijiState.text = when {
+            taijiPicking -> "· 点击天干或藏干，切换太极点 ·"
+            stem == null -> "十神以 日主 ${eightChar.day.heavenStem.name} 为准"
+            else -> "太极点 ${stem.name} · 点命盘上的字可再换"
+        }
+        binding.taijiBar.visibility = if (taijiPicking) View.VISIBLE else View.GONE
+        binding.taijiState.setTextColor(if (taijiPicking) baziInk3() else baziInk3())
+        binding.taijiAction.text = when {
+            taijiPicking -> "取消"
+            stem == null -> "换太极点"
+            else -> "回到日主"
+        }
+    }
+
+    @JvmName("pickStem")
+    internal fun pickStem(stem: HeavenStem) {
+        taijiStem = stem
+        // 与问真一致：选完仍停在挑选态，可继续点别的字，点「取消」才退出
+        refreshTables()
+    }
+
+    private fun resetTaiji() {
+        if (taijiStem == null) return
+        taijiStem = null
+        taijiPicking = false
+        refreshTables()
+    }
+
+    /** 换太极点后整盘重刷：表格、大运/小运/流年/流月/流日的十神都跟着换基准 */
+    private fun refreshTables() {
+        updateTaijiBar()
+        submitDecades()
+        submitMinors()
+        submitYears()
+        submitMonths()
+        submitDays()
+        when {
+            tabIndex == 2 -> buildDetailTable()
+            tabIndex == 1 -> buildBasicTable()
+        }
+    }
+
+    private fun updateFetalSwitch() {
+        val density = resources.displayMetrics.density
+        binding.fetalToggleText.setTextColor(
+            if (fetalBodyMode) AppColors.c(R.color.c_ede7d8) else baziInk3()
+        )
+        binding.fetalSwitch.setBackgroundResource(
+            if (fetalBodyMode) R.drawable.bg_switch_track_on else R.drawable.bg_switch_track
+        )
+        val lp = binding.fetalThumb.layoutParams as FrameLayout.LayoutParams
+        lp.gravity = Gravity.CENTER_VERTICAL or if (fetalBodyMode) Gravity.END else Gravity.START
+        lp.marginStart = if (fetalBodyMode) 0 else (2 * density).toInt()
+        lp.marginEnd = if (fetalBodyMode) (2 * density).toInt() else 0
+        binding.fetalThumb.layoutParams = lp
+        binding.fetalThumb.background = getDrawable(
+            if (fetalBodyMode) R.drawable.bg_switch_thumb else R.drawable.bg_switch_thumb
+        )
+    }
+}

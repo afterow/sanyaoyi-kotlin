@@ -1,0 +1,121 @@
+name: Android Auto Build & Release
+
+on:
+  workflow_dispatch:  # 允许手动触发
+
+permissions:
+  contents: write  # 发布 Release 需要写入权限
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 20  # 获取最近20个提交，用于生成变更日志
+
+      - name: 设置文件权限
+        run: |
+          chmod +x gradlew
+          chmod -R +x ./signing || true
+
+      - name: 设置构建时间
+        run: |
+          BUILD_DATE=$(date -u +'%Y-%m-%d %H:%M:%S')
+          echo "BUILD_DATE=${BUILD_DATE}" >> $GITHUB_ENV
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+          cache-dependency-path: |
+            build.gradle.kts
+            app/build.gradle.kts
+            gradle/wrapper/gradle-wrapper.properties
+
+      - name: 解析应用版本
+        run: |
+          VERSION_NAME=$(grep 'versionName' app/build.gradle.kts | sed -E 's/.*"(.*)"/\1/')
+          echo "VERSION_NAME=${VERSION_NAME}" >> $GITHUB_ENV
+
+      # 新增：解析SDK版本
+      - name: 解析SDK版本
+        run: |
+          SDK_VERSION=$(grep 'compileSdk' app/build.gradle.kts | sed -E 's/.*compileSdk = ([0-9]+).*/\1/')
+          echo "SDK_VERSION=${SDK_VERSION}" >> $GITHUB_ENV
+
+      # 新增：生成变更日志
+      - name: 生成变更日志
+        run: |
+          # 获取最近10个提交的日志
+          CHANGELOG=$(git log -n 10 --pretty=format:"- %h %s (%an, %ad)" --date=short)
+          echo "CHANGELOG<<EOF" >> $GITHUB_ENV
+          echo "$CHANGELOG" >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: 运行 gradle 测试
+        run: ./gradlew test
+
+      - name: 解码并保存 Keystore
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > key.keystore 2>/dev/null
+
+      - name: 读取签名配置
+        run: |
+          echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> $GITHUB_ENV
+          echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
+          echo "KEY_ALIAS_PASSWORD=${{ secrets.KEY_ALIAS_PASSWORD }}" >> $GITHUB_ENV
+
+      - name: 构建带签名的 APK
+        run: ./gradlew assembleRelease -Pandroid.injected.signing.store.file=./key.keystore -Pandroid.injected.signing.store.password=${{ env.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.KEY_ALIAS }} -Pandroid.injected.signing.key.alias.password=${{ env.KEY_ALIAS_PASSWORD }}
+
+      - name: 处理构建产物
+        run: |
+          # 重命名文件
+          APK_NAME="sanyao-${{ env.VERSION_NAME }}.apk"
+          mv ./app/build/outputs/apk/release/app-release.apk ./${APK_NAME}
+          
+          # 计算文件信息
+          FILE_SIZE=$(stat -c %s ./${APK_NAME} | numfmt --to=iec)
+          MD5=$(md5sum ./${APK_NAME} | awk '{ print $1 }')
+          SHA256=$(sha256sum ./${APK_NAME} | awk '{ print $1 }')
+          
+          # 存储变量
+          echo "APK_NAME=${APK_NAME}" >> $GITHUB_ENV
+          echo "FILE_SIZE=${FILE_SIZE}" >> $GITHUB_ENV
+          echo "MD5=${MD5}" >> $GITHUB_ENV
+          echo "SHA256=${SHA256}" >> $GITHUB_ENV
+
+      - name: 发布 Release
+        uses: softprops/action-gh-release@d674ce0a7d849821391ec4843ee2bbb94aeed9dd
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: sanyao ${{ env.VERSION_NAME }} Release
+          body: |
+            ### 版本信息
+            - 应用版本: **${{ env.VERSION_NAME }}**
+            - 构建时间: `${{ env.BUILD_DATE }}`
+            - 构建类型: **Release**  # 新增构建类型
+            - 编译SDK: Android SDK **${{ env.SDK_VERSION }}**  # 新增SDK版本
+            
+            ### 文件信息
+            - 文件名称: `${{ env.APK_NAME }}`
+            - 文件大小: **${{ env.FILE_SIZE }}`
+            - MD5: `${{ env.MD5 }}`
+            - SHA256: `${{ env.SHA256 }}`
+            
+            ### 构建上下文
+            - 构建分支: `${{ github.ref }}`  # 新增构建分支
+            - 触发提交: [${{ github.sha }}](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }})
+            - 运行编号: [#${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            
+            ### 变更日志
+            最近10个提交:
+            ${{ env.CHANGELOG }}
+          files: ${{ env.APK_NAME }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
