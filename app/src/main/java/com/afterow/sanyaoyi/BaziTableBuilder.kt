@@ -77,7 +77,7 @@ internal fun BaziActivity.buildBasicTable() {
                 stemSize,
                 elementColor(it.heavenStem.element.name),
                 true,
-                mark = it.heavenStem.name == dayStem.name
+                mark = !isDayMaster && it.heavenStem.name == dayStem.name
             )
         },
         onCellClick = if (pick) {
@@ -198,7 +198,7 @@ internal fun BaziActivity.addHiddenRow(
         }
         pillar.earthBranch.hideHeavenStems.forEach { hidden ->
             val stem = hidden.heavenStem
-            val marked = stem.name == dayStem.name
+            val marked = !isDayMaster && stem.name == dayStem.name
             cell.addView(TextView(this).apply {
                 text = stem.name
                 textSize = 11f
@@ -309,7 +309,7 @@ internal fun BaziActivity.buildDetailTable() {
                 if (index < 4) 21f else 19f,
                 elementColor(pillar.heavenStem.element.name),
                 true,
-                mark = pillar.heavenStem.name == dayStem.name
+                mark = !isDayMaster && pillar.heavenStem.name == dayStem.name
             )
         },
         onCellClick = if (taijiPicking) {
