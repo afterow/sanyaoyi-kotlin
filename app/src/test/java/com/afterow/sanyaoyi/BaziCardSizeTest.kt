@@ -26,6 +26,10 @@ class BaziCardSizeTest {
         )
         val activity = Robolectric.buildActivity(BaziActivity::class.java, intent).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
+        // 运程卡片现仅在「专业细盘」展示，切到该 tab 后再验证五排等宽
+        activity.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs)
+            .getTabAt(2)?.select()
+        shadowOf(Looper.getMainLooper()).idle()
         val decor = activity.window.decorView
         decor.measure(
             android.view.View.MeasureSpec.makeMeasureSpec(1233, android.view.View.MeasureSpec.EXACTLY),
