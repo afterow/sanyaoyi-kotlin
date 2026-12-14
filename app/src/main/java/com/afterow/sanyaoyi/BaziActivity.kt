@@ -42,6 +42,7 @@ import com.tyme.sixtycycle.SixtyCycleDay
 import com.tyme.sixtycycle.SixtyCycleYear
 import com.tyme.solar.SolarTerm
 import com.afterow.sanyaoyi.data.NoteStore
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.tyme.solar.SolarTime
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -106,6 +107,9 @@ class BaziActivity : AppCompatActivity() {
     internal lateinit var vm: BaziViewModel
     internal lateinit var ui: BaziUiRenderer
     private lateinit var noteController: BaziNoteController
+
+    /** 是否已经完成首次渲染；用于 onResume 时判断是否需要按最新排盘配置重绘表格 */
+    private var hasRendered = false
 
     // View 引用与适配器属于 UI 层，仍由 Activity 持有
     internal var detailShenShaLabel: TextView? = null
@@ -248,7 +252,8 @@ class BaziActivity : AppCompatActivity() {
         longitude = prefs.getString(KEY_LONGITUDE, null)?.toDoubleOrNull()
 
         binding.backButton.setOnClickListener { finish() }
-        binding.genderButton.setOnClickListener {
+        // 性别切换入口从顶部按钮移到信息卡片的「乾造/坤造」（nameText）
+        binding.nameText.setOnClickListener {
             gender = if (gender == Gender.MAN) Gender.WOMAN else Gender.MAN
             getSharedPreferences(PREF, MODE_PRIVATE).edit()
                 .putString(KEY_GENDER, if (gender == Gender.MAN) "男" else "女")
@@ -333,13 +338,21 @@ class BaziActivity : AppCompatActivity() {
         lifecycleScope.launch {
             vm.computeAll()
             renderUi()
+            hasRendered = true
         }
+    }
+
+    /**
+     * 从「我的 → 排盘配置」返回时，字段显示开关可能已变化。
+     * 仅重绘当前表格（读最新 PaipanPrefs），不重算排盘数据，避免首次进入时重复渲染。
+     */
+    override fun onResume() {
+        super.onResume()
+        if (hasRendered) applyTab()
     }
 
     /** 主线程渲染：vm 数据已由 computeAll 就绪 */
     private fun renderUi() {
-        binding.genderButton.text = if (gender == Gender.MAN) "男" else "女"
-
         val lunarHour = solarTime.lunarHour
         val isMale = gender == Gender.MAN
         val age = vm.actualAge()
@@ -379,10 +392,13 @@ class BaziActivity : AppCompatActivity() {
         // 运程卡（大运/小运/流年/流月/流日）只在专业细盘展示；基本命盘只保留四柱命盘，
         // 与问真一致——基本盘不显示大运、流年，小运归入细盘的大运组
         binding.fortuneSection.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
+        // 排盘配置「细盘」里的大运/流年/流月/流日开关，真正控制专业细盘对应行显隐
+        applyFortuneRowVisibility()
         // 起运/交运/司令属运程信息，问真仅在专业细盘展示，基本命盘隐藏
         binding.fortuneMetaBar.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
-        binding.elementText.visibility = if (isInfo) View.GONE else View.VISIBLE
-        binding.extraText.visibility = if (isInfo) View.GONE else View.VISIBLE
+        // 日主＋五行统计、胎元/胎息/命宫/身宫：仅专业细盘保留，基本命盘等其余页签隐藏
+        binding.elementText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
+        binding.extraText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
         binding.taijiBar.visibility = if (isTable && taijiPicking) View.VISIBLE else View.GONE
         if (isTable) {
             updateTaijiBar()
@@ -392,6 +408,26 @@ class BaziActivity : AppCompatActivity() {
             isNote -> bindNote()
             tabIndex == 2 -> buildDetailTable()
             else -> buildBasicTable()
+        }
+    }
+
+    /**
+     * 排盘配置「细盘」里的大运/流年/流月/流日开关，控制专业细盘对应行显隐。
+     * 读的是 PaipanPrefs.major()，与「我的 → 排盘配置 → 细盘」开关共享同一份偏好。
+     * 流日行本身还有「未选流月则隐藏」的业务逻辑，用 dayRowAllowed 统一叠加。
+     */
+    private fun applyFortuneRowVisibility() {
+        binding.decadeRow.visibility =
+            if (PaipanPrefs.major(this, "scroll_dayun")) View.VISIBLE else View.GONE
+        binding.yearRow.visibility =
+            if (PaipanPrefs.major(this, "scroll_year")) View.VISIBLE else View.GONE
+        binding.monthRow.visibility =
+            if (PaipanPrefs.major(this, "scroll_month")) View.VISIBLE else View.GONE
+        // 流日：开关关闭时强制隐藏；开启时仍遵循「已选流月」的业务条件
+        if (!PaipanPrefs.major(this, "scroll_day")) {
+            binding.dayRow.visibility = View.GONE
+        } else if (monthIndex >= 0) {
+            binding.dayRow.visibility = View.VISIBLE
         }
     }
 
@@ -620,14 +656,17 @@ class BaziActivity : AppCompatActivity() {
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
         }
-        panel.addView(TextView(this).apply {
-            text = wangShuai
-            textSize = 12f
-            setTextColor(baziInk2())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 8.dp() }
-        })
+        // 排盘配置「旺相休囚死」开关控制此行是否显示
+        if (PaipanPrefs.major(this, "prosperity_decline")) {
+            panel.addView(TextView(this).apply {
+                text = wangShuai
+                textSize = 12f
+                setTextColor(baziInk2())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = 8.dp() }
+            })
+        }
 
         panel.addView(TextView(this).apply {
             text = "日主 ${dayStem.name}${dayStem.element.name}"
@@ -1146,6 +1185,9 @@ class BaziActivity : AppCompatActivity() {
             binding.dayRow.visibility = View.GONE
             return
         }
+        if (!PaipanPrefs.major(this, "scroll_day")) {
+            binding.dayRow.visibility = View.GONE
+        }
         val month = year.months.getOrNull(monthIndex) ?: return
         days = month.days
         val today = LocalDate.now()
@@ -1179,7 +1221,8 @@ class BaziActivity : AppCompatActivity() {
 
     private fun selectMonth(index: Int) {
         monthIndex = index
-        binding.dayRow.visibility = View.VISIBLE
+        binding.dayRow.visibility =
+            if (PaipanPrefs.major(this, "scroll_day")) View.VISIBLE else View.GONE
         submitMonths()
         bindDays()
         if (tabIndex == 2) buildDetailTable()

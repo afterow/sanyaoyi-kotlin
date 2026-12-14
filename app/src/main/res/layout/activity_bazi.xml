@@ -12,7 +12,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
-        android:paddingEnd="12dp">
+        android:paddingEnd="8dp">
 
         <ImageView
             android:id="@+id/backButton"
@@ -42,19 +42,8 @@
             android:text="⋯"
             android:textColor="@color/bazi_ink"
             android:textSize="20sp" />
-
-        <TextView
-            android:id="@+id/genderButton"
-            android:layout_width="wrap_content"
-            android:layout_height="30dp"
-            android:background="@drawable/input_bg"
-            android:gravity="center"
-            android:minWidth="52dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:text="男"
-            android:textColor="@color/bazi_green"
-            android:textSize="13sp" />
+        <!-- 原顶部「男/女」切换按钮已移除：左右各 40dp 按钮，标题自然居中。
+             性别改由信息卡片内的「乾造/坤造」点击切换（见 nameText）。 -->
     </LinearLayout>
 
     <com.google.android.material.tabs.TabLayout
@@ -127,11 +116,18 @@
                             android:textColor="@color/bazi_ink"
                             android:textSize="13.5sp" />
 
+                        <!-- 点击切换性别：乾造<->坤造（原顶部男女按钮已移到这里） -->
                         <TextView
                             android:id="@+id/nameText"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
+                            android:paddingStart="4dp"
+                            android:paddingEnd="4dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="点击切换乾造坤造"
                             android:text="乾造"
                             android:textColor="@color/bazi_gold"
                             android:textSize="10.5sp" />
@@ -472,6 +468,7 @@
                 android:orientation="vertical">
 
                 <LinearLayout
+                    android:id="@+id/decadeRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
@@ -498,6 +495,7 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/yearRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"

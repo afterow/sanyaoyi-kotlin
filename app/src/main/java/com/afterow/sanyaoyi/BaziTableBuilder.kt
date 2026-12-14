@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.afterow.sanyaoyi.databinding.ActivityBaziBinding
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.ShenSha
 import com.afterow.sanyaoyi.utils.GanZhiRelation
 import com.afterow.sanyaoyi.utils.ElementColors
@@ -23,6 +24,19 @@ import com.tyme.enums.Gender
 import com.tyme.sixtycycle.HeavenStem
 import com.tyme.sixtycycle.SixtyCycle
 import java.time.LocalDate
+
+/** 五行旺衰：当令者旺、我生者相、生我者休、克我者囚、我克者死。 */
+internal fun prosperityStateOf(element: String, monthElement: String): String {
+    val generates = mapOf("木" to "火", "火" to "土", "土" to "金", "金" to "水", "水" to "木")
+    val controls = mapOf("木" to "土", "土" to "水", "水" to "火", "火" to "金", "金" to "木")
+    return when {
+        element == monthElement -> "旺"
+        generates[monthElement] == element -> "相"
+        generates[element] == monthElement -> "休"
+        controls[element] == monthElement -> "囚"
+        else -> "死"
+    }
+}
 
 /**
  * 八字表格构建模块。
@@ -35,16 +49,21 @@ import java.time.LocalDate
 internal fun BaziActivity.buildBasicTable() {
     val table = binding.baziTable
     table.removeAllViews()
-    val pillars = listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
+    // 「四柱切换」配置：默认年月日时，可切为时日月年（专业细盘读取同一偏好）。
+    val natalTimeFirst = PaipanPrefs.natalOrder(this) == PaipanPrefs.NATAL_TIME_FIRST
+    val naturalPillars = listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
+    val pillars = if (natalTimeFirst) naturalPillars.asReversed() else naturalPillars
+    val pillarHeaders = listOf("年柱", "月柱", "日柱", "时柱").let {
+        if (natalTimeFirst) it.asReversed() else it
+    }
     // 胎命身：问真把 身宫、命宫、胎元 排在四柱左侧
     val fetalPillars = if (fetalBodyMode) {
         listOf(eightChar.bodySign, eightChar.ownSign, eightChar.fetalOrigin)
     } else emptyList()
     val columns = fetalPillars + pillars
     val fetalCount = fetalPillars.size
-    val dayIdx = fetalCount + 2
-    val headers = listOf("身宫", "命宫", "胎元").take(fetalCount) +
-        listOf("年柱", "月柱", "日柱", "时柱")
+    val dayIdx = fetalCount + if (natalTimeFirst) 1 else 2
+    val headers = listOf("身宫", "命宫", "胎元").take(fetalCount) + pillarHeaders
     val dayStem = baseStem
     val isMale = gender == Gender.MAN
     val stemSize = if (columns.size > 5) 19f else 21f
@@ -59,17 +78,20 @@ internal fun BaziActivity.buildBasicTable() {
         if (index == masterIdx) (if (isMale) "元男" else "元女")
         else dayStem.getTenStar(pillar.heavenStem).name
     }
-    addRow(
-        table, "十神",
-        tenStars.mapIndexed { index, tenStar ->
-            BaziCell(tenStar, 10.5f, if (index == masterIdx) baziInk3() else baziInk2())
-        },
-        onCellClick = { index ->
-            val one = tenStars.getOrNull(index) ?: return@addRow
-            if (one == "元男" || one == "元女") return@addRow
-            showShiShenDialog(one)
-        }
-    )
+    // 「主星」开关控制十神行
+    if (PaipanPrefs.basic(this, "main")) {
+        addRow(
+            table, "十神",
+            tenStars.mapIndexed { index, tenStar ->
+                BaziCell(tenStar, 10.5f, if (index == masterIdx) baziInk3() else baziInk2())
+            },
+            onCellClick = { index ->
+                val one = tenStars.getOrNull(index) ?: return@addRow
+                if (one == "元男" || one == "元女") return@addRow
+                showShiShenDialog(one)
+            }
+        )
+    }
     addRow(
         table, "天干",
         columns.map {
@@ -96,27 +118,49 @@ internal fun BaziActivity.buildBasicTable() {
             )
         }
     )
-    addHiddenRow(table, columns, dayStem, pick)
-    addRow(
-        table, "星运",
-        columns.map { BaziCell(dayStem.getTerrain(it.earthBranch).name, 11f, baziInk()) }
-    )
-    addRow(
-        table, "自坐",
-        columns.map {
-            BaziCell(it.heavenStem.getTerrain(it.earthBranch).name, 11f, baziInk())
-        }
-    )
-    addRow(
-        table, "空亡",
-        columns.map { BaziCell(branchColoredText(it.extraEarthBranches.map { b -> b.name }), 10f, baziInk()) }
-    )
-    addRow(
-        table, "纳音",
-        columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
-    )
+    if (PaipanPrefs.basic(this, "bottom_hide")) {
+        addHiddenRow(table, columns, dayStem, pick)
+    }
+    if (PaipanPrefs.basic(this, "trend")) {
+        addRow(
+            table, "星运",
+            columns.map { BaziCell(dayStem.getTerrain(it.earthBranch).name, 11f, baziInk()) }
+        )
+    }
+    if (PaipanPrefs.basic(this, "self_seat")) {
+        addRow(
+            table, "自坐",
+            columns.map {
+                BaziCell(it.heavenStem.getTerrain(it.earthBranch).name, 11f, baziInk())
+            }
+        )
+    }
+    if (PaipanPrefs.basic(this, "pillar_voids")) {
+        addRow(
+            table, "空亡",
+            columns.map { BaziCell(branchColoredText(it.extraEarthBranches.map { b -> b.name }), 10f, baziInk()) }
+        )
+    }
+    if (PaipanPrefs.basic(this, "melodic_element")) {
+        addRow(
+            table, "纳音",
+            columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
+        )
+    }
 
-    val shenSha = if (fetalCount == 0) {
+    // 「旺相休囚死」：每柱地支五行在月令下的旺衰状态，受排盘配置开关控制
+    if (PaipanPrefs.major(this, "prosperity_decline")) {
+        val monthElement = eightChar.month.earthBranch.element.name
+        addRow(
+            table, "旺衰",
+            columns.map { pillar ->
+                val el = pillar.earthBranch.element.name
+                BaziCell("$el${prosperityStateOf(el, monthElement)}", 10f, elementColor(el))
+            }
+        )
+    }
+
+    val shenShaBase = if (fetalCount == 0) {
         ShenSha.calculate(eightChar, gender == Gender.MAN)
     } else {
         // extras 依次为 胎元、命宫、身宫，按 身宫/命宫/胎元 顺序取用
@@ -131,22 +175,28 @@ internal fun BaziActivity.buildBasicTable() {
             withFetal.getOrElse(4) { emptyList() }
         ) + withFetal.take(4)
     }
+    // 神煞按原始四柱顺序计算；若切换为「时日月年」，仅反转四柱段，胎命身仍留在左侧。
+    val shenSha = if (natalTimeFirst) {
+        shenShaBase.take(fetalCount) + shenShaBase.drop(fetalCount).asReversed()
+    } else shenShaBase
     shenShaColumns = shenSha
-    addRow(
-        table,
-        "神煞",
-        columns.indices.map { index ->
-            BaziCell(
-                shenShaText(shenSha.getOrElse(index) { emptyList() }),
-                8f,
-                baziGold(),
-                verticalTop = true
-            )
-        },
-        onCellClick = null,
-        labelWidthDp = if (fetalCount > 0) 34 else 50,
-        linked = true
-    )
+    if (PaipanPrefs.basic(this, "gods")) {
+        addRow(
+            table,
+            "神煞",
+            columns.indices.map { index ->
+                BaziCell(
+                    shenShaText(shenSha.getOrElse(index) { emptyList() }),
+                    8f,
+                    baziGold(),
+                    verticalTop = true
+                )
+            },
+            onCellClick = null,
+            labelWidthDp = if (fetalCount > 0) 34 else 40,
+            linked = true
+        )
+    }
     addWideRow(table, "十神", tenStarSummary())
     val allShenSha = shenSha.flatten()
     val ji = allShenSha.count { ShenSha.kindOf(it) == "吉神" }
@@ -155,10 +205,13 @@ internal fun BaziActivity.buildBasicTable() {
     addWideRow(table, "吉凶", "吉神 $ji · 凶煞 $xiong · 其他 $other")
 
     // 原局干支关系（问真基本排盘在神煞之后的三行）：天干、地支、整柱
-    val relation = GanZhiRelation.calculate(pillars.map { it.name })
-    addWideRow(table, "原局天干", relation.stems.joinToString("、"))
-    addWideRow(table, "原局地支", relation.branches.joinToString("、"))
-    addWideRow(table, "原局整柱", relation.pillars.joinToString("、"))
+    // 对应「附加图示 · 智能图示」开关
+    if (PaipanPrefs.basic(this, "relation_chart")) {
+        val relation = GanZhiRelation.calculate(pillars.map { it.name })
+        addWideRow(table, "原局天干", relation.stems.joinToString("、"))
+        addWideRow(table, "原局地支", relation.branches.joinToString("、"))
+        addWideRow(table, "原局整柱", relation.pillars.joinToString("、"))
+    }
 }
 
 /** 元男/元女所在列：默认日柱，换太极点后跟着太极点那一柱走 */
@@ -173,10 +226,12 @@ internal fun BaziActivity.addHiddenRow(
     pick: Boolean
 ) {
     if (!pick) {
+        // 藏干按柱居中对齐上面的天干地支（原 alignStart 左对齐 + 4dp 边距会让整串偏左，
+        // 看起来没对准柱子）；用 verticalTop 保持水平居中 + 多行顶部对齐，与神煞行一致。
         addRow(
             table, "藏干",
             columns.map { pillar ->
-                BaziCell(hiddenStemCell(pillar, dayStem), 10f, baziInk2(), alignStart = true)
+                BaziCell(hiddenStemCell(pillar, dayStem), 10f, baziInk2(), verticalTop = true)
             },
             labelWidthDp = if (columns.size > 5) 34 else 40
         )
@@ -197,10 +252,10 @@ internal fun BaziActivity.addHiddenRow(
         )
     })
     columns.forEach { pillar ->
+        // 换太极点态藏干同样按柱居中，与天干地支对齐
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.START
-            setPadding(3.dp(), 0, 0, 0)
+            gravity = Gravity.CENTER_HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         pillar.earthBranch.hideHeavenStems.forEach { hidden ->
@@ -254,66 +309,79 @@ internal fun BaziActivity.buildDetailTable() {
     val year = years.getOrNull(yearIndex)
     val month = year?.months?.getOrNull(monthIndex)
     val dayFortune = if (monthIndex >= 0) days.getOrNull(dayIndex) else null
-    val extras = listOfNotNull(
-        decade?.sixtyCycle, year?.sixtyCycle, month?.sixtyCycle, dayFortune?.sixtyCycle
+
+    // 「四柱流运格式」配置：整体块序、四柱序、流运序均由 PaipanPrefs 决定。
+    // 每列携带自身 header / 岁年格 / 神煞源索引，重排时整列一起搬运，避免行与列错位。
+    data class DetailColumn(
+        val pillar: SixtyCycle,
+        val header: String,
+        val ageCell: BaziCell,
+        val srcIndex: Int,      // ShenSha.calculateWith 结果中的源列索引
+        val isNatal: Boolean,   // 四柱=true（大字 21f），流运=false（19f）
     )
-    val columns = pillars + extras
-    val headers = listOf("年柱", "月柱", "日柱", "时柱", "大运", "流年", "流月", "流日")
-        .take(4 + extras.size)
+
+    val natalHeaders = listOf("年柱", "月柱", "日柱", "时柱")
+    val natalCols = pillars.mapIndexed { i, p ->
+        DetailColumn(p, natalHeaders[i], BaziCell("", 10f, baziInk3()), i, true)
+    }
+    val rawTend = listOfNotNull(
+        decade?.let { Triple(it.sixtyCycle, "大运", "${it.startAge}岁\n${it.startSixtyCycleYear.year}") },
+        year?.let { Triple(it.sixtyCycle, "流年", "${it.year - birthTime.year + 1}岁\n${it.year}") },
+        month?.let { Triple(it.sixtyCycle, "流月",
+            "${BaziActivity.TERMS.getOrElse(monthIndex) { "" }}\n${month.sixtyCycle.earthBranch.name}月") },
+        dayFortune?.let { Triple(it.sixtyCycle, "流日",
+            "${it.solarDay.month}/${it.solarDay.day}\n日") },
+    )
+    val extras = rawTend.map { it.first }
+    val tendCols = rawTend.mapIndexed { i, t ->
+        DetailColumn(t.first, t.second, BaziCell(t.third, 9f, baziInk3()), 4 + i, false)
+    }
+    val natalOrdered = if (PaipanPrefs.natalOrder(this) == PaipanPrefs.NATAL_TIME_FIRST)
+        natalCols.asReversed() else natalCols
+    val tendOrdered = if (PaipanPrefs.tendOrder(this) == PaipanPrefs.TEND_REVERSE)
+        tendCols.asReversed() else tendCols
+    val ordered = if (PaipanPrefs.blockOrder(this) == PaipanPrefs.BLOCK_TEND_FIRST)
+        tendOrdered + natalOrdered else natalOrdered + tendOrdered
+
+    val columns = ordered.map { it.pillar }
+    val headers = ordered.map { it.header }
+    val ageCells = ordered.map { it.ageCell }
+    // 日主（元男/元女）所在列：原日柱在重排后的新位置
+    val dayPos = ordered.indexOfFirst { it.isNatal && it.srcIndex == 2 }.coerceAtLeast(0)
 
     addRow(
         table, "日期",
         headers.map { BaziCell(it, 10f, baziInk3()) }
     )
 
-    // 岁年：四柱留空，大运显示起运年龄与起始年，流年显示虚岁与年份
-    val ageCells = mutableListOf<BaziCell>()
-    repeat(4) { ageCells += BaziCell("", 10f, baziInk3()) }
-    ageCells += BaziCell(
-        decade?.let { "${it.startAge}岁\n${it.startSixtyCycleYear.year}" } ?: "",
-        9f, baziInk3()
-    )
-    ageCells += BaziCell(
-        year?.let { "${it.year - birthTime.year + 1}岁\n${it.year}" } ?: "",
-        9f, baziInk3()
-    )
-    if (month != null) {
-        ageCells += BaziCell(
-            "${BaziActivity.TERMS.getOrElse(monthIndex) { "" }}\n${month.sixtyCycle.earthBranch.name}月",
-            9f, baziInk3()
-        )
-    }
-    if (dayFortune != null) {
-        ageCells += BaziCell(
-            "${dayFortune.solarDay.month}/${dayFortune.solarDay.day}\n日",
-            9f, baziInk3()
-        )
-    }
+    // 岁年：每列的年龄/年份格已随列一起重排，顺序与日期/干支各行完全一致
     addRow(table, "岁年", ageCells)
 
-    val masterIdx = masterColumnIndex(columns, 2)
+    val masterIdx = masterColumnIndex(columns, dayPos)
     val detailTenStars = columns.mapIndexed { index, pillar ->
         if (index == masterIdx) (if (isMale) "元男" else "元女")
         else dayStem.getTenStar(pillar.heavenStem).name
     }
-    addRow(
-        table, "十神",
-        detailTenStars.mapIndexed { index, tenStar ->
-            BaziCell(tenStar, 10f, if (index == masterIdx) baziInk3() else baziInk2())
-        },
-        onCellClick = { index ->
-            val one = detailTenStars.getOrNull(index) ?: return@addRow
-            if (one == "元男" || one == "元女") return@addRow
-            showShiShenDialog(one)
-        }
-    )
+    if (PaipanPrefs.major(this, "main")) {
+        addRow(
+            table, "十神",
+            detailTenStars.mapIndexed { index, tenStar ->
+                BaziCell(tenStar, 10f, if (index == masterIdx) baziInk3() else baziInk2())
+            },
+            onCellClick = { index ->
+                val one = detailTenStars.getOrNull(index) ?: return@addRow
+                if (one == "元男" || one == "元女") return@addRow
+                showShiShenDialog(one)
+            }
+        )
+    }
 
     addRow(
         table, "天干",
         columns.mapIndexed { index, pillar ->
             BaziCell(
                 pillar.heavenStem.name,
-                if (index < 4) 21f else 19f,
+                if (ordered[index].isNatal) 21f else 19f,
                 elementColor(pillar.heavenStem.element.name),
                 true,
                 mark = !isDayMaster && pillar.heavenStem.name == dayStem.name
@@ -329,7 +397,7 @@ internal fun BaziActivity.buildDetailTable() {
         columns.mapIndexed { index, pillar ->
             BaziCell(
                 pillar.earthBranch.name,
-                if (index < 4) 21f else 19f,
+                if (ordered[index].isNatal) 21f else 19f,
                 elementColor(pillar.earthBranch.element.name),
                 true
             )
@@ -338,60 +406,88 @@ internal fun BaziActivity.buildDetailTable() {
 
     addHiddenRow(table, columns, dayStem, taijiPicking)
 
-    addRow(
-        table, "星运",
-        columns.map { BaziCell(dayStem.getTerrain(it.earthBranch).name, 11f, baziInk()) }
-    )
-    addRow(
-        table, "自坐",
-        columns.map {
-            BaziCell(it.heavenStem.getTerrain(it.earthBranch).name, 11f, baziInk())
-        }
-    )
-    addRow(
-        table, "空亡",
-        columns.map {
-            BaziCell(
-                it.extraEarthBranches.joinToString("") { branch -> branch.name },
-                10f,
-                baziInk()
-            )
-        }
-    )
-    addRow(
-        table, "纳音",
-        columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
-    )
+    if (PaipanPrefs.major(this, "trend")) {
+        addRow(
+            table, "星运",
+            columns.map { BaziCell(dayStem.getTerrain(it.earthBranch).name, 11f, baziInk()) }
+        )
+    }
+    if (PaipanPrefs.major(this, "self_seat")) {
+        addRow(
+            table, "自坐",
+            columns.map {
+                BaziCell(it.heavenStem.getTerrain(it.earthBranch).name, 11f, baziInk())
+            }
+        )
+    }
+    if (PaipanPrefs.major(this, "pillar_voids")) {
+        addRow(
+            table, "空亡",
+            columns.map {
+                BaziCell(
+                    it.extraEarthBranches.joinToString("") { branch -> branch.name },
+                    10f,
+                    baziInk()
+                )
+            }
+        )
+    }
+    if (PaipanPrefs.major(this, "melodic_element")) {
+        addRow(
+            table, "纳音",
+            columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
+        )
+    }
+
+    // 「旺相休囚死」：四柱与流运各列按地支五行在月令下标注旺衰，受同一开关控制
+    if (PaipanPrefs.major(this, "prosperity_decline")) {
+        val monthElement = eightChar.month.earthBranch.element.name
+        addRow(
+            table, "旺衰",
+            columns.map { pillar ->
+                val el = pillar.earthBranch.element.name
+                BaziCell("$el${prosperityStateOf(el, monthElement)}", 10f, elementColor(el))
+            }
+        )
+    }
 
     val shenSha = ShenSha.calculateWith(eightChar, extras, gender == Gender.MAN)
-    detailShenShaData = columns.indices.map { index -> shenSha.getOrElse(index) { emptyList() } }
-    addRow(
-        table,
-        if (detailShenShaExpanded) "神煞 ▴" else "神煞 ▾",
-        columns.indices.map { index ->
-            BaziCell(
-                if (detailShenShaExpanded) shenShaText(detailShenShaData[index])
-                else shenShaInline(detailShenShaData[index]),
-                8.5f,
-                baziGold(),
-                verticalTop = true
-            )
-        },
-        onCellClick = null,
-        onLabelClick = {
-            detailShenShaExpanded = !detailShenShaExpanded
-            refreshDetailShenShaRow()
-        },
-        outLabel = { detailShenShaLabel = it },
-        outCells = detailShenShaCells,
-        linked = true
-    )
+    // 神煞结果按源索引取回，再按重排后的列顺序写入，保证与干支列对齐
+    detailShenShaData = ordered.map { col -> shenSha.getOrElse(col.srcIndex) { emptyList() } }
+    if (PaipanPrefs.major(this, "gods")) {
+        addRow(
+            table,
+            if (detailShenShaExpanded) "神煞 ▴" else "神煞 ▾",
+            columns.indices.map { index ->
+                BaziCell(
+                    if (detailShenShaExpanded) shenShaText(detailShenShaData[index])
+                    else shenShaInline(detailShenShaData[index]),
+                    8.5f,
+                    baziGold(),
+                    verticalTop = true
+                )
+            },
+            onCellClick = null,
+            onLabelClick = {
+                detailShenShaExpanded = !detailShenShaExpanded
+                refreshDetailShenShaRow()
+            },
+            outLabel = { detailShenShaLabel = it },
+            outCells = detailShenShaCells,
+            linked = true
+        )
+    }
     buildFortuneHint()
 }
 
 
 /** 天克地冲提示：流年与四柱、大运逐一对照 */
 internal fun BaziActivity.buildFortuneHint() {
+    // 「流运合冲」开关控制流年提示条
+    if (!PaipanPrefs.major(this, "tend_relation")) {
+        binding.detailHintText.visibility = View.GONE
+        return
+    }
     if (years.getOrNull(yearIndex) == null) {
         binding.detailHintText.visibility = View.GONE
         return
