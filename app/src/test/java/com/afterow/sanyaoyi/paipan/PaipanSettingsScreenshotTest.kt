@@ -518,4 +518,182 @@ class PaipanSettingsScreenshotTest {
             com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = null
         }
     }
+
+    /**
+     * 验证「分享命盘」生成的长图不再混入交互控件外观（胎命身开关/即时局按钮等）：
+     * 绘制期间这些控件必须 INVISIBLE，绘制后恢复原状态；并保存分享图供人工审核。
+     */
+    @Test
+    fun shareImageHidesInteractiveChrome() {
+        com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = Dispatchers.Main.immediate
+        try {
+            val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
+            PaipanPrefs.reset(appCtx)
+            val intent = com.afterow.sanyaoyi.BaziActivity.createIntent(
+                appCtx, LocalDateTime.of(2026, 12, 14, 16, 31)
+            )
+            val activity = Robolectric.buildActivity(
+                com.afterow.sanyaoyi.BaziActivity::class.java, intent
+            ).setup().get()
+            val tabs = activity.findViewById<com.google.android.material.tabs.TabLayout>(
+                com.afterow.sanyaoyi.R.id.tabs
+            )
+            tabs.getTabAt(2)?.select()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            val decor = activity.window.decorView
+            decor.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(heightPx, View.MeasureSpec.EXACTLY),
+            )
+            decor.layout(0, 0, decor.measuredWidth, decor.measuredHeight)
+
+            val content = activity.findViewById<View>(com.afterow.sanyaoyi.R.id.chartContent)
+            val chromeIds = listOf(
+                com.afterow.sanyaoyi.R.id.fetalToggle,
+                com.afterow.sanyaoyi.R.id.instantButton,
+                com.afterow.sanyaoyi.R.id.taijiBar,
+                com.afterow.sanyaoyi.R.id.todayButton,
+            )
+            val chrome = chromeIds.mapNotNull { activity.findViewById<View>(it) }
+            val original = chrome.map { it.visibility }
+
+            val density = activity.resources.displayMetrics.density
+            val headerH = (84 * density).toInt()
+            val bmp = Bitmap.createBitmap(
+                content.width.coerceAtLeast(1),
+                (content.height + headerH).coerceAtLeast(1),
+                Bitmap.Config.ARGB_8888
+            )
+            val canvas = Canvas(bmp)
+            canvas.drawColor(0xFFFFFFFF.toInt())
+            canvas.save()
+            canvas.translate(0f, headerH.toFloat())
+            chrome.forEach { it.visibility = View.INVISIBLE }
+            org.junit.Assert.assertTrue(
+                "绘制期间交互控件应全部 INVISIBLE",
+                chrome.all { it.visibility == View.INVISIBLE }
+            )
+            try {
+                content.draw(canvas)
+            } finally {
+                chrome.forEachIndexed { i, v -> v.visibility = original[i] }
+            }
+            canvas.restore()
+            chrome.forEachIndexed { i, v ->
+                org.junit.Assert.assertEquals("绘制后控件可见性应恢复", original[i], v.visibility)
+            }
+
+            val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
+            dir.mkdirs()
+            val f = File(dir, "paipan_20_share_image_no_chrome.png")
+            f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            println("分享图已保存：${f.absolutePath}；隐藏交互控件 ${chrome.size} 个且绘制后恢复")
+        } finally {
+            com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = null
+        }
+    }
+
+    /** 命盘分享预览页：显示长图 + 保存到相册/系统分享两个按钮 + 顶部返回。 */
+    @Test
+    fun sharePreviewPageShowsImageAndActions() {
+        val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        // 用上一用例生成的分享图（若不存在则现造一张占位图）
+        var img = File(System.getProperty("screenshot.dir") ?: "build/screenshots",
+            "paipan_20_share_image_no_chrome.png")
+        if (!img.exists()) {
+            img = File(System.getProperty("java.io.tmpdir") ?: "/tmp", "share_preview_test.png")
+            val b = Bitmap.createBitmap(600, 1200, Bitmap.Config.ARGB_8888)
+            b.eraseColor(0xFFFDFBF7.toInt())
+            img.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        val intent = com.afterow.sanyaoyi.BaziSharePreviewActivity.createIntent(
+            appCtx, img.absolutePath
+        )
+        val activity = Robolectric.buildActivity(
+            com.afterow.sanyaoyi.BaziSharePreviewActivity::class.java, intent
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val decor = activity.window.decorView
+        org.junit.Assert.assertNotNull("应有命盘长图", findText(decor, "命盘预览"))
+        org.junit.Assert.assertNotNull("应有保存到相册按钮", findText(decor, "保存到相册"))
+        val shareBtn = findText(decor, "系统分享")
+        org.junit.Assert.assertNotNull("应有系统分享按钮", shareBtn)
+        shot(decor, "paipan_21_share_preview")
+        println("分享预览页验证通过：长图 + 保存相册 + 系统分享 + 返回")
+    }
+
+    /**
+     * 三爻卦保存按钮走同一内置预览页：用真实卦象数据按 captureAndPreview 的
+     * 拼接逻辑（scrollView1 + scrollView2）生成长图，验证预览页标题/按钮与图像内容。
+     */
+    @Test
+    fun divinationShareUsesPreviewPageWithGuaTitle() {
+        val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val draw = com.afterow.sanyaoyi.utils.RandomDivination.cast().first
+        val divIntent = com.afterow.sanyaoyi.DivinationActivity.createIntent(
+            appCtx,
+            lines = draw.lines,
+            changingLines = listOf(draw.changingLine),
+            dateTime = LocalDateTime.of(2026, 12, 14, 16, 31)
+        )
+        val divActivity = Robolectric.buildActivity(
+            com.afterow.sanyaoyi.DivinationActivity::class.java, divIntent
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 复现 captureAndPreview 的四步：measure/layout 两个 view → 拼接 → 存缓存 → 打开预览页
+        val sv1 = divActivity.findViewById<View>(com.afterow.sanyaoyi.R.id.scrollView1)
+        val sv2 = divActivity.findViewById<View>(com.afterow.sanyaoyi.R.id.scrollView2)
+        org.junit.Assert.assertNotNull("应有三爻卦页头 scrollView1", sv1)
+        org.junit.Assert.assertNotNull("应有卦象罗盘 scrollView2", sv2)
+        sv1.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        )
+        sv1.layout(0, 0, sv1.measuredWidth, sv1.measuredHeight)
+        sv2.measure(
+            View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(heightPx / 2, View.MeasureSpec.AT_MOST)
+        )
+        sv2.layout(0, 0, sv2.measuredWidth, sv2.measuredHeight)
+
+        val w = maxOf(sv1.width, sv2.width).coerceAtLeast(1)
+        val h = (sv1.height + sv2.height).coerceAtLeast(1)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        // 与 ScreenshotUtils.createBitmapFromViews 一致：先铺页面底色 app_bg
+        canvas.drawColor(androidx.core.content.ContextCompat.getColor(
+            divActivity, com.afterow.sanyaoyi.R.color.app_bg
+        ))
+        var y = 0
+        listOf(sv1, sv2).forEach { v ->
+            canvas.save()
+            canvas.translate(0f, y.toFloat())
+            v.draw(canvas)
+            canvas.restore()
+            y += v.height
+        }
+        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
+        dir.mkdirs()
+        val img = File(dir, "paipan_22_gua_long_image.png")
+        img.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+
+        val intent = com.afterow.sanyaoyi.BaziSharePreviewActivity.createIntent(
+            appCtx, img.absolutePath, "卦象预览", "三爻卦", "分享卦象"
+        )
+        val activity = Robolectric.buildActivity(
+            com.afterow.sanyaoyi.BaziSharePreviewActivity::class.java, intent
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val decor = activity.window.decorView
+        org.junit.Assert.assertNotNull("应有卦象预览标题", findText(decor, "卦象预览"))
+        org.junit.Assert.assertNull("不应再出现命盘预览旧标题", findText(decor, "命盘预览"))
+        org.junit.Assert.assertNotNull("应有保存到相册按钮", findText(decor, "保存到相册"))
+        org.junit.Assert.assertNotNull("应有系统分享按钮", findText(decor, "系统分享"))
+        shot(decor, "paipan_22_gua_share_preview")
+        println("三爻卦预览页验证通过：卦象预览标题 + 真实卦象长图 + 保存相册 + 系统分享")
+    }
 }

@@ -80,15 +80,6 @@ class PaipanSheetController(
             setPadding(dp(20), dp(18), dp(20), dp(14))
         }
 
-        // ---- 面包屑（与当前三个页签一致：排盘 · 基本 · 细盘）----
-        root.addView(TextView(context).apply {
-            text = "排盘 · 基本 · 细盘"
-            textSize = 11.5f
-            setTypeface(typeface, Typeface.NORMAL)
-            letterSpacing = 0.1f
-            setTextColor(AppColors.c(R.color.cfg_ink_3))
-        })
-
         // ---- 标题行 ----
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
