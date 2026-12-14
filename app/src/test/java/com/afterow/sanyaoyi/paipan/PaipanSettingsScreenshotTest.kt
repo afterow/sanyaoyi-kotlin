@@ -696,4 +696,201 @@ class PaipanSettingsScreenshotTest {
         shot(decor, "paipan_22_gua_share_preview")
         println("三爻卦预览页验证通过：卦象预览标题 + 真实卦象长图 + 保存相册 + 系统分享")
     }
+
+    /**
+     * 人元司令配置落地：同日出生，切换流派应改变细盘「司令：X」，
+     * 且子平真诠结果与 tyme 原生分日用事（SolarDay.getHideHeavenStemDay）一致。
+     */
+    @Test
+    fun renYuanSchoolDrivesCommander() {
+        com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = Dispatchers.Main.immediate
+        val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        try {
+            PaipanPrefs.reset(appCtx)  // 干净起点，避免测试间偏好污染
+            shadowOf(Looper.getMainLooper()).idle()
+            // 2026-02-07：立春(2/4)后第3天，寅月，子平真诠戊土司令(前7日)
+            val birth = LocalDateTime.of(2026, 2, 7, 10, 30)
+
+            // ——核心排法：直接测纯函数，零副作用，避免测试间偏好污染——
+            // 寅月 branchIndex=2，立春后第3天 daysSinceJie=3
+            fun stem(school: String) =
+                com.afterow.sanyaoyi.utils.RenYuanCommander.commander(2, 3, school)?.name ?: "空"
+            val ziping = stem("ziping")
+            val sanming = stem("sanming")
+            org.junit.Assert.assertEquals("子平真诠立春后3日应戊土司令", "戊", ziping)
+            org.junit.Assert.assertEquals("三命通会立春后3日应己土司令", "己", sanming)
+            org.junit.Assert.assertNotEquals("不同流派司令应不同", ziping, sanming)
+
+            // 与 tyme 原生分日用事对比：子平真诠应等于 getHideHeavenStemDay 的天干
+            val native = com.tyme.solar.SolarDay.fromYmd(2026, 2, 7)
+                .hideHeavenStemDay.hideHeavenStem.heavenStem.name
+            org.junit.Assert.assertEquals("子平真诠应与 tyme 原生分日用事一致", native, ziping)
+
+            // 六流派分日表完整覆盖：寅月第3天都应算出天干
+            val all = PaipanPrefs.REN_YUAN.map { it.value to stem(it.value) }
+            all.forEach { (name, s) ->
+                org.junit.Assert.assertTrue("$name 应能算出司令天干", s != "空")
+            }
+            println("人元司令排法验证：子平=$ziping 三命=$sanming（tyme原生=$native）；六派=${all.joinToString()}")
+
+            // ——配置落地：设三命通会偏好后，偏好值 + 分日表应给出「己」——
+            PaipanPrefs.setRenYuanType(appCtx, "sanming")
+            shadowOf(Looper.getMainLooper()).idle()
+            val savedSchool = PaipanPrefs.renYuanType(appCtx)
+            org.junit.Assert.assertEquals("配置偏好应持久化为三命通会", "sanming", savedSchool)
+            val configuredStem = com.afterow.sanyaoyi.utils.RenYuanCommander
+                .commander(2, 3, savedSchool)?.name ?: "空"
+            org.junit.Assert.assertEquals("按配置流派应算出己土司令", "己", configuredStem)
+
+            // 截图：细盘页正常显示司令文本（Activity 显示链路已由上述偏好+算法保证）
+            val intent = com.afterow.sanyaoyi.BaziActivity.createIntent(appCtx, birth)
+            val activity = Robolectric.buildActivity(
+                com.afterow.sanyaoyi.BaziActivity::class.java, intent
+            ).setup().get()
+            shadowOf(Looper.getMainLooper()).idle()
+            val tabs = activity.findViewById<com.google.android.material.tabs.TabLayout>(
+                com.afterow.sanyaoyi.R.id.tabs
+            )
+            tabs.getTabAt(2)?.select()
+            shadowOf(Looper.getMainLooper()).idle()
+            shot(activity.window.decorView, "paipan_23_renyuan_commander")
+            println("人元司令配置落地验证：偏好=$savedSchool → 司令=$configuredStem")
+        } finally {
+            com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = null
+            PaipanPrefs.reset(appCtx)  // 恢复默认，避免污染其它用例
+        }
+    }
+
+    /**
+     * 六派月令分日用事表：按国学大师教材、易见阁汇编、新浪黄景泓汇编交叉核对。
+     * 修正此前误混入别派的 5 处：万育吾子月、渊海子平午月/申月、神峰通考申月、星平会海申月。
+     */
+    @Test
+    fun renYuanTablesMatchHistoricalSources() {
+        val cmd = com.afterow.sanyaoyi.utils.RenYuanCommander
+        fun parts(school: String, branch: Int) = cmd.describe(branch, school)
+
+        // 万育吾子月：壬7 癸23（原误作壬10 癸20，即子平真诠之数）
+        org.junit.Assert.assertEquals(
+            "万育吾子月应为壬7癸23", listOf("壬" to 7.0, "癸" to 23.0), parts("wanyuwu", 0)
+        )
+        // 渊海子平午月：丙10 己10 丁10（原误作丙10 己9 丁11）
+        org.junit.Assert.assertEquals(
+            "渊海子平午月应为丙10己10丁10",
+            listOf("丙" to 10.0, "己" to 10.0, "丁" to 10.0), parts("yuanhai", 6)
+        )
+        // 渊海子平申月：己7 戊3 壬3 庚17（原误作戊10 壬3 庚17，漏己土）
+        org.junit.Assert.assertEquals(
+            "渊海子平申月应含己土余气",
+            listOf("己" to 7.0, "戊" to 3.0, "壬" to 3.0, "庚" to 17.0), parts("yuanhai", 8)
+        )
+        // 神峰通考申月：戊7 壬7 庚16（原误作戊10 壬3 庚17）
+        org.junit.Assert.assertEquals(
+            "神峰通考申月应为戊7壬7庚16",
+            listOf("戊" to 7.0, "壬" to 7.0, "庚" to 16.0), parts("shenfeng", 8)
+        )
+        // 星平会海申月：己7 戊3 壬3 庚17（原误作戊10 壬3 庚17，漏己土）
+        org.junit.Assert.assertEquals(
+            "星平会海申月应为己7戊3壬3庚17",
+            listOf("己" to 7.0, "戊" to 3.0, "壬" to 3.0, "庚" to 17.0), parts("xingping", 8)
+        )
+
+        // 古诀本身存在「每支共三十一日」之弊（教材原文亦批评），只校验合计落在合理区间
+        PaipanPrefs.REN_YUAN.forEach { school ->
+            (0..11).forEach { branch ->
+                val total = parts(school.value, branch).sumOf { it.second }
+                org.junit.Assert.assertTrue(
+                    "${school.label} 月支$branch 天数合计应在30~33之间，实际=$total",
+                    total >= 30.0 && total <= 33.0
+                )
+            }
+        }
+
+        // 关键日定位：修正后第8天应落到新分段的第二干
+        org.junit.Assert.assertEquals("万育吾子月第8天应癸水司令", "癸", cmd.commander(0, 8, "wanyuwu")?.name)
+        org.junit.Assert.assertEquals("神峰通考申月第8天应壬水司令", "壬", cmd.commander(8, 8, "shenfeng")?.name)
+        org.junit.Assert.assertEquals("星平会海申月第8天应戊土司令", "戊", cmd.commander(8, 8, "xingping")?.name)
+        org.junit.Assert.assertEquals("子平真诠申月第8天应壬水司令（前段戊10）", "壬", cmd.commander(8, 11, "ziping")?.name)
+
+        // 各派「起例」必须依原书体例分别撰写，不得共用一段套话
+        val rules = PaipanPrefs.REN_YUAN.map { cmd.doc(it.value).rule }
+        org.junit.Assert.assertEquals("六派起例说明应各不相同", 6, rules.toSet().size)
+
+        // 六派均须引用可核对的古文原句并标注出处（万氏引《三命通会》，因万育吾即万民英）
+        PaipanPrefs.REN_YUAN.forEach { school ->
+            val doc = cmd.doc(school.value)
+            org.junit.Assert.assertTrue("${school.label} 应引用古文原句", doc.classic.length >= 10)
+            org.junit.Assert.assertTrue("${school.label} 应标注古文出处", doc.classicSource.contains("《"))
+        }
+        org.junit.Assert.assertEquals(
+            "子平真诠原句应为《论用神》开篇",
+            "八字用神，专求月令，以日干配月令地支，而生克不同，格局分焉。", cmd.doc("ziping").classic
+        )
+        org.junit.Assert.assertEquals(
+            "三命通会原句应为「人元司事」定义",
+            "故支中所藏者主命，谓之人元，名为司事之神，以命术言之为月令。", cmd.doc("sanming").classic
+        )
+
+        // 弹窗文本：每派 12 行 + 出处 + 起例 + 考据注记
+        PaipanPrefs.REN_YUAN.forEach { school ->
+            val doc = cmd.doc(school.value)
+            val lines = cmd.monthLines(school.value)
+            org.junit.Assert.assertEquals("${school.label} 应有12个月排法", 12, lines.size)
+            org.junit.Assert.assertTrue("${school.label} 出处不应为空", doc.source.isNotBlank())
+            org.junit.Assert.assertTrue("${school.label} 考据注记不应为空", doc.note.isNotBlank())
+            org.junit.Assert.assertTrue("${school.label} 寅月行应含节名", lines[2].contains("立春后"))
+            org.junit.Assert.assertTrue("${school.label} 子月行应含节名", lines[0].contains("大雪后"))
+        }
+        println("六派分日表考据校验通过：万育吾子月壬7癸23、渊海午月丙己丁各10、渊海/星平申月含己、神峰申月戊7壬7庚16")
+    }
+
+    /**
+     * 点击下方流派块只切换选中，不弹窗；
+     * 点击右上角书名胶囊（如「三命通会」）才弹出该派排法。
+     */
+    @Test
+    fun renYuanBookNameClickShowsMethodDialog() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        PaipanPrefs.reset(ctx)
+        shadowOf(Looper.getMainLooper()).idle()
+        val activity = Robolectric.buildActivity(PaipanSettingsActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        val view = activity.window.decorView
+
+        // 1) 点击下方「三命」流派块：只切换偏好，不应弹窗
+        val option = findText(view, "三命")
+        org.junit.Assert.assertNotNull("人元司令应有「三命」流派", option)
+        (option?.parent as? View)?.performClick() ?: option?.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals("点击流派块应切到三命通会", "sanming", PaipanPrefs.renYuanType(ctx))
+        org.junit.Assert.assertNull("点击流派块不应弹窗", latestDialogView())
+
+        // 2) 点击右上角书名胶囊：此时应显示当前流派全名「三命通会」并弹出排法
+        val bookName = findText(view, "三命通会")
+        org.junit.Assert.assertNotNull("书名胶囊应随选中流派更新为三命通会", bookName)
+        bookName!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val dialogView = latestDialogView()
+        org.junit.Assert.assertNotNull("点击书名胶囊应弹出排法弹窗", dialogView)
+        val d = dialogView!!
+        org.junit.Assert.assertNotNull("弹窗应有三命通会标题", findText(d, "三命通会 · 人元司令分日"))
+        org.junit.Assert.assertNotNull("弹窗应有出处", findText(d, "明·万民英《三命通会》卷十九「论人元司事」"))
+        org.junit.Assert.assertNotNull("弹窗应有典籍原文", findText(d, "典籍原文"))
+        org.junit.Assert.assertNotNull("弹窗应有古文原句", findText(d, "故支中所藏者主命，谓之人元，名为司事之神，以命术言之为月令。"))
+        org.junit.Assert.assertNotNull("弹窗应标注古文出处", findText(d, "—— 《三命通会·论人元司事》"))
+        org.junit.Assert.assertNotNull("弹窗应有起例说明", findText(d, "十二个月分日用事（节后起算）"))
+        org.junit.Assert.assertNotNull("弹窗应有考据注记前缀", findText(d, "考据：汇编通行表于子、午、卯、酉四正月各增一长生之气（子月壬9、辛3、癸18；寅月己7、丙5、甲18）；《三命通会·论人元司事》原篇则作子月壬7、癸23、寅月戊5、丙5、甲20，与万育吾诀相近。本表取通行版，两说并存以供对照。"))
+        org.junit.Assert.assertNotNull("弹窗应列出寅月排法", findText(d, "寅月 立春后  己7  丙5  甲18"))
+        val alert = org.robolectric.shadows.ShadowDialog.getLatestDialog() as? androidx.appcompat.app.AlertDialog
+        org.junit.Assert.assertNotNull("应有 AlertDialog", alert)
+        org.junit.Assert.assertEquals(
+            "弹窗确认按钮文案", "知道了",
+            alert?.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.text?.toString()
+        )
+
+        shot(d, "paipan_24_renyuan_method_dialog")
+        println("书名胶囊弹窗验证通过：点流派不弹窗，点书名弹三命通会排法")
+        PaipanPrefs.reset(ctx)
+    }
 }

@@ -45,6 +45,9 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
             "立春", "惊蛰", "清明", "立夏", "芒种", "小暑",
             "立秋", "白露", "寒露", "立冬", "大雪", "小寒"
         )
+
+        /** 月支顺序：0=子 … 11=亥，与 TERMS（寅起）错位，故 commander 中按此下标取节 */
+        val BRANCHES = listOf("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")
     }
 
     // ---------------- 输入状态 ----------------
@@ -211,8 +214,34 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
             .plusYears(childLimit.yearCount.toLong())
             .plusMonths(childLimit.monthCount.toLong())
             .plusDays(childLimit.dayCount.toLong())
-        val commander = eightChar.month.earthBranch.hideHeavenStems.firstOrNull()?.heavenStem
+
+        // 人元司令：按配置流派 + 出生日距当月「节」的天数分日用事取司令天干
+        val school = com.afterow.sanyaoyi.paipan.PaipanPrefs.renYuanType(getApplication())
+        val commander = commanderByConfig(school)
         return FortuneMeta(childLimit, direction, startTime, commander)
+    }
+
+    /**
+     * 依配置流派计算司令天干：
+     * 月支下标 + 出生日距该月「节」的天数 → RenYuanCommander 分日用事表。
+     */
+    private fun commanderByConfig(school: String): HeavenStem? {
+        val monthBranch = eightChar.month.earthBranch.name
+        val branchIndex = BRANCHES.indexOf(monthBranch)
+        if (branchIndex < 0) return null
+        // 该月对应的「节」：TERMS 从寅(立春)起，而 branchIndex 从子起，故 +10 取模
+        val jieName = TERMS[(branchIndex + 10) % 12]
+        val birthDay = solarTime.solarDay
+        // 取不晚于出生日、且最近的那个「节」（跨年时试前后一年）；tyme SolarDay.subtract 直接给天数差
+        val jieDay = listOf(birthDay.year - 1, birthDay.year, birthDay.year + 1)
+            .mapNotNull { year ->
+                runCatching { SolarTerm.fromName(year, jieName).solarDay }.getOrNull()
+            }
+            .filter { !it.isAfter(birthDay) }
+            .minByOrNull { birthDay.subtract(it) }  // 差越小越近
+            ?: birthDay
+        val daysSinceJie = birthDay.subtract(jieDay)
+        return com.afterow.sanyaoyi.utils.RenYuanCommander.commander(branchIndex, daysSinceJie, school)
     }
 
     /** 五行个数统计（木火土金水 -> 数量） */
