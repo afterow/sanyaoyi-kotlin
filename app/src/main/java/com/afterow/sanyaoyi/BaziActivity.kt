@@ -909,22 +909,30 @@ class BaziActivity : AppCompatActivity() {
         drawShareHeader(canvas, content.width, headerHeight, density)
         canvas.save()
         canvas.translate(0f, headerHeight.toFloat())
-        content.draw(canvas)
+        // 分享出去的是静态长图：绘制时临时隐藏开关/按钮等交互控件的外观，
+        // 否则系统图片编辑器打开时会看到"看起来能点其实点不动"的假控件。
+        // 用 INVISIBLE 保留占位，绘制后立即恢复，不影响屏幕上的真实页面。
+        val chromeViews = listOfNotNull(
+            binding.fetalToggle, binding.instantButton,
+            binding.taijiBar, binding.todayButton
+        )
+        val originalVisibility = chromeViews.map { it.visibility }
+        chromeViews.forEach { it.visibility = View.INVISIBLE }
+        try {
+            content.draw(canvas)
+        } finally {
+            chromeViews.forEachIndexed { i, v -> v.visibility = originalVisibility[i] }
+        }
         canvas.restore()
-        val file = File(cacheDir, "bazi_chart.png")
+        // 每次用新文件名，避免系统图片编辑器/查看器缓存到上一次的旧图
+        val file = File(cacheDir, "bazi_chart_${System.currentTimeMillis()}.png")
         runCatching {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            val uri = FileProvider.getUriForFile(
-                this, "$packageName.fileprovider", file
-            )
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(intent, "分享命盘"))
+            // 先进入内置预览页：用户看清长图后再决定保存相册或系统分享，
+            // 返回可直接回八字页，不会卡在系统的孤立图片编辑器里。
+            startActivity(BaziSharePreviewActivity.createIntent(this, file.absolutePath))
         }.onFailure {
-            Toast.makeText(this, "分享失败：${it.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "生成图片失败：${it.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
