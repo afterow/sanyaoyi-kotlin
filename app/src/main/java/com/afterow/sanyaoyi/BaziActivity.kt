@@ -172,6 +172,9 @@ class BaziActivity : AppCompatActivity() {
     private var minorIndex: Int
         get() = vm.minorIndex
         set(value) { vm.minorIndex = value }
+    private var decadeListSelection: Int
+        get() = vm.decadeListSelection
+        set(value) { vm.decadeListSelection = value }
     internal var dayIndex: Int
         get() = vm.dayIndex
         set(value) { vm.dayIndex = value }
@@ -191,11 +194,17 @@ class BaziActivity : AppCompatActivity() {
     internal val baseStem: HeavenStem get() = vm.baseStem
     internal val isDayMaster: Boolean get() = vm.isDayMaster
 
-    private val decadeAdapter = FortuneAdapter { selectDecade(it) }
+    /** 大运行：起运前小运合并为 1 格，接在大运前面，同一行同一列表，点击按下标分流 */
+    private val decadeAdapter = FortuneAdapter { position ->
+        if (position < minorCellCount) selectMinor(0)
+        else selectDecade(position - minorCellCount)
+    }
     private val yearAdapter = FortuneAdapter { selectYear(it) }
     private val monthAdapter = FortuneAdapter { selectMonth(it) }
-    private val minorAdapter = FortuneAdapter { selectMinor(it) }
     private val dayAdapter = FortuneAdapter { selectDay(it) }
+
+    /** 起运前小运合并后的格数：有小运则占 1 格，否则 0 */
+    private val minorCellCount: Int get() = if (vm.minors.isEmpty()) 0 else 1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -295,7 +304,6 @@ class BaziActivity : AppCompatActivity() {
         setupRecycler(binding.decadeList)
         setupRecycler(binding.yearList)
         setupRecycler(binding.monthList)
-        setupRecycler(binding.minorList)
         setupRecycler(binding.dayList)
 
         listOf("基本信息", "基本命盘", "专业细盘", "断事笔记").forEach {
@@ -1028,16 +1036,33 @@ class BaziActivity : AppCompatActivity() {
         if (tabIndex == 2) buildDetailTable()
     }
 
+    /** 大运行：小运（起运前逐年）接在大运前面，同一行同一列表 */
     private fun bindDecades() {
         submitDecades()
-        bindMinors()
         submitYears()
         bindMonths(resetSelection = true)
     }
 
+    /**
+     * 大运卡片列表 = 小运卡（起运前整体合成 1 格，样式同大运）+ 十步大运卡，共用一行，和问真一致。
+     * 小运卡顶部为起运前岁数范围，干支取起运前第一柱；选中位置用 [decadeListSelection] 统一映射。
+     */
     private fun submitDecades() {
         val stem = baseStem
-        val cards = decades.map { decade ->
+        val minorCards = if (minorCellCount == 0) emptyList() else {
+            val first = minors.first()
+            listOf(
+                FortuneCard(
+                    top = "小运\n1~${minors.size}岁",
+                    main = first.name,
+                    bottom = tenStarShort(stem.getTenStar(first.heavenStem).name),
+                    element = first.heavenStem.element.name,
+                    branchStar = branchStarShort(first.earthBranch, stem),
+                    stage = stem.getTerrain(first.earthBranch).name
+                )
+            )
+        }
+        val decadeCards = decades.map { decade ->
             FortuneCard(
                 top = "${decade.startSixtyCycleYear.year}\n${decade.startAge}~${decade.startAge + 9}岁",
                 main = decade.sixtyCycle.name,
@@ -1047,12 +1072,21 @@ class BaziActivity : AppCompatActivity() {
                 stage = stem.getTerrain(decade.sixtyCycle.earthBranch).name
             )
         }
+        val cards = minorCards + decadeCards
+        val selected = when {
+            decadeListSelection in cards.indices -> decadeListSelection
+            minorCellCount > 0 && !vm.hasStartedFortune() -> 0
+            else -> (minorCellCount + decadeIndex).coerceIn(0, cards.lastIndex)
+        }
+        decadeListSelection = selected
         binding.decadeList.adapter = decadeAdapter
-        decadeAdapter.submit(cards, decadeIndex)
+        decadeAdapter.submit(cards, selected)
     }
 
+    /** 点击大运卡（已扣除小运偏移） */
     private fun selectDecade(index: Int) {
         decadeIndex = index
+        decadeListSelection = minorCellCount + index
         submitDecades()
         val decade = decades.getOrNull(index)
         val today = LocalDate.now().year
@@ -1065,7 +1099,7 @@ class BaziActivity : AppCompatActivity() {
         }
         submitYears()
         bindMonths(resetSelection = true)
-        binding.decadeList.scrollToPosition(index)
+        binding.decadeList.scrollToPosition(decadeListSelection)
         binding.yearList.scrollToPosition(yearIndex)
         onFortuneChanged()
     }
@@ -1093,8 +1127,9 @@ class BaziActivity : AppCompatActivity() {
         val target = years.getOrNull(index)?.let { decadeIndexOfYear(it.year) } ?: -1
         if (target >= 0 && target != decadeIndex) {
             decadeIndex = target
+            decadeListSelection = minorCellCount + target
             submitDecades()
-            binding.decadeList.scrollToPosition(decadeIndex)
+            binding.decadeList.scrollToPosition(decadeListSelection)
         }
         submitYears()
         bindMonths(resetSelection = true)
@@ -1110,34 +1145,12 @@ class BaziActivity : AppCompatActivity() {
         }
     }
 
-    /** 小运：起运前逐年一柱，自时柱起，阳男阴女顺行、阴男阳女逆行 */
-    private fun bindMinors() {
-        // 小运数据与默认位置已在 computeAll 中算好
-        submitMinors()
-    }
-
-    private fun submitMinors() {
-        val stem = baseStem
-        val cards = minors.mapIndexed { index, cycle ->
-            FortuneCard(
-                top = "${index + 1}岁",
-                main = cycle.name,
-                bottom = tenStarShort(stem.getTenStar(cycle.heavenStem).name),
-                element = cycle.heavenStem.element.name,
-                branchStar = branchStarShort(cycle.earthBranch, stem)
-            )
-        }
-        binding.minorList.adapter = minorAdapter
-        minorAdapter.submit(cards, minorIndex)
-        val minorVisible = if (minors.isEmpty()) View.GONE else View.VISIBLE
-        binding.minorList.visibility = minorVisible
-        binding.minorLabel.visibility = minorVisible
-    }
-
+    /** 点击小运卡（大运行首格，起运前整体合成一格）：仅高亮，不联动流年 */
     private fun selectMinor(index: Int) {
         minorIndex = index
-        submitMinors()
-        binding.minorList.scrollToPosition(index)
+        decadeListSelection = index
+        submitDecades()
+        binding.decadeList.scrollToPosition(index)
     }
 
     /** 流日：所选流月内的每一天 */
@@ -1255,7 +1268,6 @@ class BaziActivity : AppCompatActivity() {
     private fun refreshTables() {
         updateTaijiBar()
         submitDecades()
-        submitMinors()
         submitYears()
         submitMonths()
         submitDays()

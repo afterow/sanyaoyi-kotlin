@@ -70,6 +70,8 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
     var monthIndex: Int = -1
     var minorIndex: Int = 0
     var dayIndex: Int = -1
+    /** 大运行合并列表（小运在前 + 大运在后）中的高亮下标，-1 表示未定 */
+    var decadeListSelection: Int = -1
 
     /** 太极点：为空即本命日主 */
     var taijiStem: HeavenStem? = null
@@ -266,6 +268,12 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
         val step = if (forward) 1 else -1
         val count = (startAge - 1).coerceAtLeast(0)
         return (0 until count).map { index -> eightChar.hour.next(step * index) }
+    }
+
+    /** 当前是否已起运：今年 >= 起运年 */
+    fun hasStartedFortune(): Boolean {
+        val startYear = decades.firstOrNull()?.startSixtyCycleYear?.year ?: return false
+        return LocalDate.now().year >= startYear
     }
 
     /** 小运默认选中位置 */
