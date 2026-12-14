@@ -12,8 +12,8 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -21,6 +21,9 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
 import androidx.viewpager2.adapter.FragmentStateAdapter
 import androidx.viewpager2.widget.ViewPager2
+import com.afterow.sanyaoyi.data.AppDatabase
+import com.afterow.sanyaoyi.data.DivinationRecord
+import com.afterow.sanyaoyi.data.RecordCodec
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.pageFrag.Page1Fragment
 import com.afterow.sanyaoyi.pageFrag.Page2Fragment
@@ -30,6 +33,9 @@ import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.SolarTermBackground
 import com.afterow.sanyaoyi.utils.ScreenshotUtils
 import com.tyme.solar.SolarTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.absoluteValue
@@ -74,6 +80,9 @@ class DivinationActivity : AppCompatActivity() {
         private const val LEFT_VIBRATION_AMPLITUDE = 255
         private const val RIGHT_VIBRATION_AMPLITUDE = 180
         private val VIBRATION_PATTERN = longArrayOf(0, 80, 50, 60)
+
+        /** 测试注入：让卦例入库的 IO 切到主线程同步执行，便于断言；生产为 null 走 IO 线程池 */
+        var testSaveDispatcher: kotlinx.coroutines.CoroutineDispatcher? = null
     }
 
     private var previousPosition = -1
@@ -82,6 +91,21 @@ class DivinationActivity : AppCompatActivity() {
 
     /** 本次排盘所用时间，保存卦例时一并写入 */
     private lateinit var chartTime: LocalDateTime
+
+    /** 本页已保存的卦例 id：>0 表示再次保存走更新，避免重复插入 */
+    private var savedRecordId: Long = 0L
+
+    /** 记录区手势状态：在卦盘上滑 / 长按中心展开；放在 Activity 顶层捕获，避开 ViewPager2 的事件消费 */
+    private var gestureDownX = 0f
+    private var gestureDownY = 0f
+    private var gestureFired = false
+    private val gestureHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val recordLongPressRunnable = Runnable {
+        if (!gestureFired) {
+            gestureFired = true
+            toggleRecordPanel()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState);
@@ -125,10 +149,10 @@ class DivinationActivity : AppCompatActivity() {
             java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日  EEEE", java.util.Locale.CHINA)
         )
 
-        // 设置沉浸式底部导航栏（WindowCompat 已做版本兼容）
+        // 显示系统状态栏/导航栏（不再隐藏；配合布局 fitsSystemWindows 让内容避开状态栏）
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            show(WindowInsetsCompat.Type.systemBars())
         }
 
         val viewPager = findViewById<ViewPager2>(R.id.viewPager);
@@ -177,43 +201,158 @@ class DivinationActivity : AppCompatActivity() {
         binding.termInfoBlock.setOnClickListener(openBazi)
         binding.termImageView.setOnClickListener(openBazi)
 
-        // 设置保存按钮的点击事件
-        val saveButton: Button = findViewById(R.id.save_button2)
+        // 分享入口：节气卡右上角箭头图标（透明底），点击分享卦象
+        binding.cardShareButton.setOnClickListener { shareChart() }
 
-        saveButton.setOnClickListener {
-            // 生成长图后进入内置预览页（与八字页「分享命盘」同一页），
-            // 用户可先看清内容再保存到相册或系统分享，返回直接回本页。
-            val fragment = viewPagerAdapter.createFragment(viewPager.currentItem)
-            val scrollView2: View = fragment.requireView().findViewById(R.id.scrollView2)
-            val scrollView1: View = findViewById(R.id.scrollView1)
-            ScreenshotUtils.captureAndPreview(
-                this, scrollView1, scrollView2,
-                title = "卦象预览",
-                savePrefix = "三爻卦",
-                chooserLabel = "分享卦象"
-            )
-        }
+        // 展开记录由 Activity.dispatchTouchEvent 顶层捕获：卦盘上滑 / 长按卦盘中心
 
-        binding.saveRecordButton.setOnClickListener {
-            val lines = intent.getStringExtra(EXTRA_LIST_DATA)
-                ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
-            val changing = intent.getStringExtra(EXTRA_YAOBIAN_LIST)
-                ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
-            if (lines.size != 3) {
-                Toast.makeText(this, "起卦数据不完整", Toast.LENGTH_SHORT).show()
-            } else {
-                startActivity(
-                    RecordDetailActivity.createNewIntent(
-                        this,
-                        lines,
-                        changing,
-                        chartTime,
-                        intent.getStringExtra(EXTRA_SOURCE) ?: RecordSource.MANUAL
-                    )
-                )
+        // 页内「保存卦例」：直接入库；再次保存更新同一条
+        binding.recordSaveButton.setOnClickListener { saveRecordFromPanel() }
+    }
+
+    /** 生成卦象长图并进入内置预览页（与八字页「分享命盘」同一页） */
+    private fun shareChart() {
+        val viewPager = findViewById<ViewPager2>(R.id.viewPager)
+        val fragment = (viewPager.adapter as ViewPagerAdapter).createFragment(viewPager.currentItem)
+        val scrollView2: View = fragment.requireView().findViewById(R.id.scrollView2)
+        val scrollView1: View = findViewById(R.id.scrollView1)
+        ScreenshotUtils.captureAndPreview(
+            this, scrollView1, scrollView2,
+            title = "卦象预览",
+            savePrefix = "三爻卦",
+            chooserLabel = "分享卦象"
+        )
+    }
+
+    /**
+     * 在 Activity 最顶层捕获触摸，绕开 ViewPager2 内部 RecyclerView 对事件的消费。
+     * 只「观察」不消费：始终返回 super，左右翻页/点击等原有交互完全不受影响。
+     * - 长按卦盘中心区域（中心 50% 宽高）→ 展开/收起记录
+     * - 在卦盘上向上滑（纵向为主）→ 展开/收起记录
+     */
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        observeRecordGesture(event)
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun observeRecordGesture(event: android.view.MotionEvent) {
+        val vp: View = findViewById(R.id.viewPager) ?: return
+        if (vp.width == 0 || vp.height == 0) return
+        // 用屏幕绝对坐标：rawX/rawY 与 getLocationOnScreen 同一坐标系，真机上不会因窗口/insets 产生偏差
+        val loc = IntArray(2)
+        vp.getLocationOnScreen(loc)
+        val x = event.rawX - loc[0]
+        val y = event.rawY - loc[1]
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                gestureDownX = x
+                gestureDownY = y
+                gestureFired = false
+                // 整个卦盘区域长按都能触发（真机命中率优先）；越靠中心越符合直觉
+                val inGua = x in 0f..vp.width.toFloat() && y in 0f..vp.height.toFloat()
+                if (inGua) {
+                    gestureHandler.removeCallbacks(recordLongPressRunnable)
+                    gestureHandler.postDelayed(recordLongPressRunnable, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                }
+            }
+            android.view.MotionEvent.ACTION_MOVE -> {
+                if (!gestureFired) {
+                    val dx = x - gestureDownX
+                    val dy = y - gestureDownY
+                    // 向上滑超过 48px 且纵向为主 → 展开/收起，取消长按
+                    if (dy < -48 && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                        gestureFired = true
+                        gestureHandler.removeCallbacks(recordLongPressRunnable)
+                        toggleRecordPanel()
+                    }
+                }
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                gestureHandler.removeCallbacks(recordLongPressRunnable)
             }
         }
     }
+
+    /** 手势触发时的短震动反馈，便于确认已命中 */
+    private fun gestureFeedback() {
+        try {
+            val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+            }
+            if (vib?.hasVibrator() == true && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                vib.vibrate(VibrationEffect.createOneShot(35, 120))
+            }
+        } catch (_: Exception) { }
+    }
+
+    /** 展开/收起页内记录区，并同步压缩/还原节气卡高度 */
+    private fun toggleRecordPanel() {
+        gestureFeedback()
+        val expand = binding.recordPanel.visibility != View.VISIBLE
+        binding.recordPanel.visibility = if (expand) View.VISIBLE else View.GONE
+        val hero = binding.scrollView1
+        val targetDp = if (expand) 120 else 214
+        hero.layoutParams.height = (targetDp * resources.displayMetrics.density).toInt()
+        hero.requestLayout()
+        // 压缩态只留节气名与时间，隐藏公历/农历并缩小时间字号，避免上下两组文字重叠
+        binding.gregorianDateTextView.visibility = if (expand) View.GONE else View.VISIBLE
+        binding.lunarDateTextView.visibility = if (expand) View.GONE else View.VISIBLE
+        binding.timeText.textSize = if (expand) 24f else 32f
+    }
+
+    /** 把页内记录区的三项内容存入卦例库；再次保存更新同一条，不清空、不收起，便于继续编辑 */
+    private fun saveRecordFromPanel() {
+        val lines = intent.getStringExtra(EXTRA_LIST_DATA)
+            ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        val changing = intent.getStringExtra(EXTRA_YAOBIAN_LIST)
+            ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        if (lines.size != 3) {
+            Toast.makeText(this, "起卦数据不完整", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val chart = GuaCalculator().toggleElement(lines, changing)
+        if (chart.size < RESULT_SIZE) {
+            Toast.makeText(this, "排盘结果异常，无法保存", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val question = binding.questionInput.text.toString().trim()
+        val judgment = binding.judgmentInput.text.toString().trim()
+        val feedback = binding.feedbackInput.text.toString().trim()
+        val record = DivinationRecord(
+            id = if (savedRecordId > 0) savedRecordId else 0,
+            createdAt = System.currentTimeMillis(),
+            source = intent.getStringExtra(EXTRA_SOURCE) ?: RecordSource.MANUAL,
+            dateTime = chartTime.toString(),
+            lines = RecordCodec.encodeInts(lines),
+            changingLines = RecordCodec.encodeInts(changing),
+            chart = RecordCodec.encodeStrings(chart),
+            manGua = chart[GuaCalculator.INDEX_MAN_GUA],
+            bianGua = chart[GuaCalculator.INDEX_BIAN_GUA],
+            question = question,
+            judgment = judgment,
+            feedback = feedback
+        )
+        val isUpdate = savedRecordId > 0
+        val appContext = applicationContext
+        lifecycleScope.launch {
+            val result = withContext(testSaveDispatcher ?: Dispatchers.IO) {
+                runCatching {
+                    val dao = AppDatabase.get(appContext).recordDao()
+                    if (isUpdate) dao.update(record) else savedRecordId = dao.insert(record)
+                }
+            }
+            result.onSuccess {
+                Toast.makeText(appContext, if (isUpdate) "已更新「我的」记录" else "已保存到「我的」", Toast.LENGTH_SHORT).show()
+                // 保留输入文字、面板不收起：用户可继续编辑后再保存
+            }.onFailure {
+                Toast.makeText(appContext, "保存失败：${it.message}", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
 }
 
 class ViewPagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activity) {

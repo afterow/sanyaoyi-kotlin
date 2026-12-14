@@ -41,6 +41,21 @@
             android:layout_height="match_parent"
             android:background="@drawable/bg_scrim_bottom" />
 
+        <!-- 节气卡右上角分享图标：透明底 + 箭头样式，点击分享卦象 -->
+        <ImageView
+            android:id="@+id/cardShareButton"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="10dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="分享卦象"
+            android:focusable="true"
+            android:padding="7dp"
+            android:src="@drawable/ic_share_white" />
+
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -178,31 +193,85 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="6dp"
+        android:layout_marginBottom="28dp"
         android:layout_weight="1000" />
 
+    <!-- 页内记录区：像八字页「断事笔记」一样直接内嵌在页面中，上滑或长按卦盘中心展开 -->
     <LinearLayout
-        android:id="@+id/bottom_navigation"
+        android:id="@+id/recordPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="8dp">
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/card_white"
+        android:orientation="vertical"
+        android:padding="14dp"
+        android:visibility="gone">
 
-        <Button
-            android:id="@+id/saveRecordButton"
-            android:layout_width="0dp"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:text="记录" />
+            android:text="记录卦例"
+            android:textColor="@color/bazi_ink"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
-        <Button
-            android:id="@+id/save_button2"
-            android:layout_width="0dp"
+        <EditText
+            android:id="@+id/questionInput"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="保存图片" />
+            android:layout_marginTop="8dp"
+            android:background="@null"
+            android:gravity="top"
+            android:hint="所问之事"
+            android:inputType="textMultiLine"
+            android:minLines="2"
+            android:textColor="#FF2B2B2B"
+            android:textColorHint="#FFB5B5B5"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/judgmentInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@null"
+            android:gravity="top"
+            android:hint="断语、分析"
+            android:inputType="textMultiLine"
+            android:minLines="2"
+            android:textColor="#FF2B2B2B"
+            android:textColorHint="#FFB5B5B5"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/feedbackInput"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@null"
+            android:gravity="top"
+            android:hint="反馈、应验（可留空）"
+            android:inputType="textMultiLine"
+            android:minLines="2"
+            android:textColor="#FF2B2B2B"
+            android:textColorHint="#FFB5B5B5"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/recordSaveButton"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/btn_outline_green"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="保存卦例"
+            android:textColor="@color/bazi_green"
+            android:textSize="14sp" />
     </LinearLayout>
 
 </LinearLayout>

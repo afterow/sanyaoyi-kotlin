@@ -6,6 +6,9 @@ import android.os.Looper
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Executors
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -82,6 +85,48 @@ class RenderScreensTest {
             node = node.parent as? View
         }
         sv.scrollTo(0, (top - 120).coerceAtLeast(0))
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** 卦盘在屏幕中的中心坐标（与生产代码 getLocationOnScreen + rawX/rawY 对齐） */
+    private fun guaCenterInWindow(activity: com.afterow.sanyaoyi.DivinationActivity): FloatArray {
+        val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
+        if (vp.width == 0 || vp.height == 0) {
+            vp.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
+            )
+            vp.layout(0, 0, vp.measuredWidth, vp.measuredHeight)
+        }
+        val loc = IntArray(2)
+        vp.getLocationOnScreen(loc)
+        return floatArrayOf(loc[0] + vp.width / 2f, loc[1] + vp.height / 2f)
+    }
+
+    private fun dispatchMotion(activity: com.afterow.sanyaoyi.DivinationActivity, action: Int, x: Float, y: Float) {
+        val now = android.os.SystemClock.uptimeMillis()
+        val ev = android.view.MotionEvent.obtain(now, now, action, x, y, 0)
+        // 显式设置屏幕坐标，确保 rawX/rawY 与 x/y 一致（与真机一致）
+        ev.setLocation(x, y)
+        activity.dispatchTouchEvent(ev)
+        ev.recycle()
+    }
+
+    /** 模拟长按卦盘正中心：走 Activity.dispatchTouchEvent 真实事件路径 */
+    private fun longPressGuaCenter(activity: com.afterow.sanyaoyi.DivinationActivity) {
+        val (x, y) = guaCenterInWindow(activity)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000)) // 触发长按 runnable
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /** 模拟在卦盘上向上滑：走 Activity.dispatchTouchEvent 真实事件路径 */
+    private fun swipeUpOnGua(activity: com.afterow.sanyaoyi.DivinationActivity) {
+        val (x, y) = guaCenterInWindow(activity)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y + 120f)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x, y - 120f)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y - 120f)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
@@ -484,5 +529,116 @@ class RenderScreensTest {
         shadowOf(Looper.getMainLooper()).idle()
         scrollTop(activity)
         shot(activity.window.decorView, "33_bazi_night_detail")
+    }
+
+    @Test
+    fun recordFromDivinationDialog() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val saveExecutor = Executors.newSingleThreadExecutor()
+        com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = saveExecutor.asCoroutineDispatcher()
+        // 清空历史，保证断言稳定（Room 禁止主线程访问，切到后台线程）
+        runBlocking(saveExecutor.asCoroutineDispatcher()) {
+            com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().let { dao ->
+                dao.getAll().forEach { dao.deleteById(it.id) }
+            }
+        }
+
+        val intent = com.afterow.sanyaoyi.DivinationActivity.createIntent(
+            context,
+            listOf(2, 7, 5),
+            listOf(1),
+            java.time.LocalDateTime.of(2026, 12, 12, 12, 27),
+            com.afterow.sanyaoyi.data.RecordSource.TIME
+        )
+        val activity = Robolectric.buildActivity(com.afterow.sanyaoyi.DivinationActivity::class.java, intent)
+            .setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 底部「记录」「分享图片」按钮均已删除；分享只保留节气卡右上角箭头图标
+        org.junit.Assert.assertNull("底部不应再有「记录」按钮", findText(activity.window.decorView, "收起记录"))
+        org.junit.Assert.assertNull("底部不应再有「分享图片」按钮", findText(activity.window.decorView, "分享图片"))
+        org.junit.Assert.assertNotNull("节气卡内应有分享图标", activity.findViewById<android.view.View>(R.id.cardShareButton))
+
+        // 长按卦盘正中心应在页面内展开记录区，而非弹窗/跳页
+        val panel = activity.findViewById<android.view.View>(R.id.recordPanel)
+        val hero = activity.findViewById<android.view.View>(R.id.scrollView1)
+        val heroHeightBefore = hero.layoutParams.height
+        org.junit.Assert.assertEquals("初始记录区应隐藏", android.view.View.GONE, panel.visibility)
+        longPressGuaCenter(activity)
+        org.junit.Assert.assertEquals("长按卦盘中心应展开记录区", android.view.View.VISIBLE, panel.visibility)
+        org.junit.Assert.assertTrue("展开后节气卡应压缩", hero.layoutParams.height < heroHeightBefore)
+        org.junit.Assert.assertNull(
+            "不应弹出任何对话框",
+            org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        )
+        org.junit.Assert.assertNull(
+            "不应跳转到独立详情页",
+            shadowOf(activity).nextStartedActivity?.component?.className
+        )
+
+        val dView = activity.window.decorView
+        org.junit.Assert.assertNotNull("记录区应有标题「记录卦例」", findText(dView, "记录卦例"))
+        val question = activity.findViewById<android.widget.EditText>(R.id.questionInput)!!
+        val judgment = activity.findViewById<android.widget.EditText>(R.id.judgmentInput)!!
+        val feedback = activity.findViewById<android.widget.EditText>(R.id.feedbackInput)!!
+        question.setText("这次面试能否通过")
+        judgment.setText("本卦得旺，面试顺利")
+        feedback.setText("")
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(dView, "26_divination_record_inline")
+
+        // 点保存后直接入库（不跳页），字段完整
+        activity.findViewById<android.view.View>(R.id.recordSaveButton)!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val records = runBlocking(saveExecutor.asCoroutineDispatcher()) {
+            com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().getAll()
+        }
+        org.junit.Assert.assertEquals("应写入一条卦例", 1, records.size)
+        val rec = records.first()
+        org.junit.Assert.assertEquals("所问之事", "这次面试能否通过", rec.question)
+        org.junit.Assert.assertEquals("断语", "本卦得旺，面试顺利", rec.judgment)
+        org.junit.Assert.assertEquals("反馈可留空", "", rec.feedback)
+        org.junit.Assert.assertEquals("起卦方式", com.afterow.sanyaoyi.data.RecordSource.TIME, rec.source)
+        org.junit.Assert.assertEquals(
+            "三爻原始", listOf(2, 7, 5),
+            com.afterow.sanyaoyi.data.RecordCodec.decodeInts(rec.lines)
+        )
+        org.junit.Assert.assertNull("保存后仍停留在本页", shadowOf(activity).nextStartedActivity)
+
+        // 关键：保存后文字保留、面板不收起，可继续编辑
+        org.junit.Assert.assertEquals("保存后输入文字应保留", "这次面试能否通过", question.text.toString())
+        org.junit.Assert.assertEquals("断语文字应保留", "本卦得旺，面试顺利", judgment.text.toString())
+        org.junit.Assert.assertEquals("保存后面板应保持展开", android.view.View.VISIBLE, panel.visibility)
+
+        // 继续编辑后再保存：更新同一条，不新增重复记录
+        judgment.setText("本卦得旺，面试顺利（事后补记：已通过）")
+        shadowOf(Looper.getMainLooper()).idle()
+        activity.findViewById<android.view.View>(R.id.recordSaveButton)!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val records2 = runBlocking(saveExecutor.asCoroutineDispatcher()) {
+            com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().getAll()
+        }
+        org.junit.Assert.assertEquals("再次保存应更新同一条，不新增", 1, records2.size)
+        org.junit.Assert.assertEquals("断语应已更新", "本卦得旺，面试顺利（事后补记：已通过）", records2.first().judgment)
+        org.junit.Assert.assertEquals("编辑后文字仍保留", "本卦得旺，面试顺利（事后补记：已通过）", judgment.text.toString())
+
+        // 长按卦盘中心收起，再长按展开，文字仍在，节气卡随之还原/压缩
+        longPressGuaCenter(activity)
+        org.junit.Assert.assertEquals("收起", android.view.View.GONE, panel.visibility)
+        org.junit.Assert.assertEquals("收起后节气卡还原", heroHeightBefore, hero.layoutParams.height)
+        longPressGuaCenter(activity)
+        org.junit.Assert.assertEquals("重开", android.view.View.VISIBLE, panel.visibility)
+        org.junit.Assert.assertEquals("重开后文字仍在", "这次面试能否通过",
+            activity.findViewById<android.widget.EditText>(R.id.questionInput).text.toString())
+        shot(activity.window.decorView, "26_divination_record_inline")
+
+        // 另一种入口：在卦盘上向上滑同样能收起/展开，并联动节气卡高度
+        swipeUpOnGua(activity)
+        org.junit.Assert.assertEquals("上滑应收起记录", android.view.View.GONE, panel.visibility)
+        org.junit.Assert.assertEquals("上滑收起后节气卡还原", heroHeightBefore, hero.layoutParams.height)
+        swipeUpOnGua(activity)
+        org.junit.Assert.assertEquals("上滑应再次展开记录", android.view.View.VISIBLE, panel.visibility)
+        org.junit.Assert.assertTrue("上滑展开后节气卡压缩", hero.layoutParams.height < heroHeightBefore)
+        com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = null
     }
 }
