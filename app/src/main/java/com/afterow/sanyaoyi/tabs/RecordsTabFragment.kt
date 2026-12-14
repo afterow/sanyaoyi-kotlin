@@ -8,6 +8,8 @@ import com.afterow.sanyaoyi.CaseActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.NoteStore
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
+import com.afterow.sanyaoyi.paipan.PaipanSettingsActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -19,13 +21,21 @@ import kotlinx.coroutines.withContext
 class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
 
     private lateinit var summary: TextView
+    private lateinit var paipanSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         summary = view.findViewById(R.id.caseSummary)
+        paipanSummary = view.findViewById(R.id.paipanSummary)
         view.findViewById<View>(R.id.caseEntry).setOnClickListener {
             startActivity(CaseActivity.createIntent(requireContext()))
         }
+
+        // 排盘配置：晚子时、人元司令、四柱流运格式与显示字段（独立页面）
+        view.findViewById<View>(R.id.paipanEntry).setOnClickListener {
+            startActivity(PaipanSettingsActivity.createIntent(requireContext()))
+        }
+        updatePaipanSummary()
 
         // 外观：手动切换深浅色（默认跟随系统）
         val switch = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(
@@ -45,6 +55,15 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     override fun onResume() {
         super.onResume()
         if (::summary.isInitialized) loadSummary()
+        if (::paipanSummary.isInitialized) updatePaipanSummary()
+    }
+
+    /** 排盘配置入口副标题：当前生效的晚子时与人元司令流派 */
+    private fun updatePaipanSummary() {
+        val ctx = requireContext()
+        val sect = if (PaipanPrefs.sect(ctx) == PaipanPrefs.SECT_NEXT_DAY) "次日" else "今日"
+        val ren = PaipanPrefs.renYuan(ctx).label
+        paipanSummary.text = "晚子时$sect · 人元司令$ren"
     }
 
     /** 入口副标题：笔记盘数与卦例条数 */

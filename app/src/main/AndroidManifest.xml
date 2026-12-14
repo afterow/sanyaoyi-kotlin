@@ -40,6 +40,10 @@
             android:name=".CaseActivity"
             android:exported="false" />
         <activity
+            android:name=".paipan.PaipanSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Sanyaoyi.Paper" />
+        <activity
             android:name=".SplashActivity"
             android:exported="true"
             android:theme="@style/Theme.Splash">
