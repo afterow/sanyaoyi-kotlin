@@ -1,0 +1,167 @@
+package com.afterow.sanyaoyi.paipan
+
+import android.content.Context
+import android.content.SharedPreferences
+
+/**
+ * 排盘配置（偏好设置）：选项、默认值与存取。
+ *
+ * 字段口径对齐「阿轩八字」线上排盘配置，便于对照算法一致：
+ *  - sect           晚子时界定（1=次日，2=今日）
+ *  - renYuanType    人元司令流派（取用事天干，影响细盘司令）
+ *  - blockOrder     整体切换：四柱/流运 谁在前
+ *  - natalOrder     四柱切换：年月日时 / 时日月年
+ *  - tendOrder      流年大运切换：大运→流年→流月 或反序
+ *  - basic/major    基本命盘、专业细盘 的字段显示开关
+ *
+ * 与 [Appearance] 一致，走 SharedPreferences；默认值集中在 [reset]，
+ * 「重置」恢复默认但**不清除真太阳时地区**（该地区在 BaziActivity 里单独存）。
+ */
+object PaipanPrefs {
+
+    private const val PREFS = "paipan"
+
+    // ---- 存储键 ----
+    private const val K_SECT = "sect"
+    private const val K_REN_YUAN = "ren_yuan_type"
+    private const val K_BLOCK_ORDER = "block_order"
+    private const val K_NATAL_ORDER = "natal_order"
+    private const val K_TEND_ORDER = "tend_order"
+    private const val K_FULL_YEAR_VIEW = "full_year_view"
+    private const val K_SAVE_CHART = "save_chart"
+    private const val K_BASIC = "basic_"        // 前缀 + 字段名
+    private const val K_MAJOR = "major_"        // 前缀 + 字段名
+
+    // ---- 取值常量 ----
+    const val SECT_NEXT_DAY = 1      // 次日（晚子时日柱算次日）
+    const val SECT_SAME_DAY = 2      // 今日（晚子时日柱算当日）
+
+    const val BLOCK_NATAL_FIRST = "natal_first"   // 四柱 | 流运
+    const val BLOCK_TEND_FIRST = "tend_first"     // 流运 | 四柱
+
+    const val NATAL_YEAR_FIRST = "year_first"     // 年月日时
+    const val NATAL_TIME_FIRST = "time_first"     // 时日月年
+
+    const val TEND_FORWARD = "forward"            // 大运 流年 流月
+    const val TEND_REVERSE = "reverse"            // 流月 流年 大运
+
+    // 人元司令六大流派（value -> 显示名/短名/说明）
+    val REN_YUAN = listOf(
+        RenYuan("ziping", "子平真诠", "子平", "默认流派"),
+        RenYuan("yuanhai", "渊海子平", "渊海", "渊海法诀"),
+        RenYuan("sanming", "三命通会", "三命", "三命法诀"),
+        RenYuan("shenfeng", "神峰通考", "神峰", "神峰法诀"),
+        RenYuan("xingping", "星平会海", "星平", "星平法诀"),
+        RenYuan("wanyuwu", "万育吾", "万氏", "万氏法诀"),
+    )
+
+    // 基本命盘可隐藏字段（key -> 名称）
+    val BASIC_FIELDS = listOf(
+        "main" to "主星",
+        "bottom_hide" to "藏干",
+        "assist" to "副星",
+        "trend" to "星运",
+        "self_seat" to "自坐",
+        "pillar_voids" to "空亡",
+        "melodic_element" to "纳音",
+        "gods" to "神煞",
+    )
+    // 基本命盘附加图示（默认开）
+    val BASIC_EXTRA = listOf(
+        "relation_chart" to "智能图示",
+        "book_excerpt" to "典籍摘录",
+    )
+
+    // 专业细盘字段（key -> 名称）
+    val MAJOR_FIELDS = listOf(
+        "main" to "主星",
+        "trend" to "星运",
+        "self_seat" to "自坐",
+        "pillar_voids" to "空亡",
+        "melodic_element" to "纳音",
+        "gods" to "神煞",
+        "scroll_dayun" to "大运",
+        "scroll_year" to "流年",
+        "scroll_month" to "流月",
+        "scroll_day" to "流日",
+        "scroll_time" to "流时",
+        "prosperity_decline" to "旺相休囚死",
+        "tend_relation" to "流运合冲",
+        "gods_panel" to "神煞汇总",
+    )
+
+    data class RenYuan(val value: String, val label: String, val short: String, val hint: String)
+
+    private fun prefs(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // ---------------- 读取 ----------------
+    fun sect(context: Context): Int = prefs(context).getInt(K_SECT, SECT_NEXT_DAY)
+
+    fun renYuanType(context: Context): String =
+        prefs(context).getString(K_REN_YUAN, "ziping") ?: "ziping"
+
+    fun renYuan(context: Context): RenYuan =
+        REN_YUAN.firstOrNull { it.value == renYuanType(context) } ?: REN_YUAN.first()
+
+    fun blockOrder(context: Context): String =
+        prefs(context).getString(K_BLOCK_ORDER, BLOCK_NATAL_FIRST) ?: BLOCK_NATAL_FIRST
+
+    fun natalOrder(context: Context): String =
+        prefs(context).getString(K_NATAL_ORDER, NATAL_YEAR_FIRST) ?: NATAL_YEAR_FIRST
+
+    fun tendOrder(context: Context): String =
+        prefs(context).getString(K_TEND_ORDER, TEND_FORWARD) ?: TEND_FORWARD
+
+    fun fullYearView(context: Context): Boolean = prefs(context).getBoolean(K_FULL_YEAR_VIEW, false)
+
+    fun saveChart(context: Context): Boolean = prefs(context).getBoolean(K_SAVE_CHART, true)
+
+    /** 读取某字段是否显示；默认 true */
+    fun basic(context: Context, key: String): Boolean =
+        prefs(context).getBoolean(K_BASIC + key, true)
+
+    fun major(context: Context, key: String): Boolean =
+        prefs(context).getBoolean(K_MAJOR + key, true)
+
+    // ---------------- 写入 ----------------
+    fun setSect(context: Context, value: Int) = edit(context) { putInt(K_SECT, value) }
+
+    fun setRenYuanType(context: Context, value: String) = edit(context) { putString(K_REN_YUAN, value) }
+
+    fun setBlockOrder(context: Context, value: String) = edit(context) { putString(K_BLOCK_ORDER, value) }
+
+    fun setNatalOrder(context: Context, value: String) = edit(context) { putString(K_NATAL_ORDER, value) }
+
+    fun setTendOrder(context: Context, value: String) = edit(context) { putString(K_TEND_ORDER, value) }
+
+    fun setFullYearView(context: Context, value: Boolean) = edit(context) { putBoolean(K_FULL_YEAR_VIEW, value) }
+
+    fun setSaveChart(context: Context, value: Boolean) = edit(context) { putBoolean(K_SAVE_CHART, value) }
+
+    fun setBasic(context: Context, key: String, value: Boolean) = edit(context) { putBoolean(K_BASIC + key, value) }
+
+    fun setMajor(context: Context, key: String, value: Boolean) = edit(context) { putBoolean(K_MAJOR + key, value) }
+
+    /**
+     * 恢复默认偏好。
+     * 注意：不清除真太阳时地区（city/longitude，存于 BaziActivity 的 bazi 偏好），
+     * 也不动 [Appearance] 的深浅色。
+     */
+    fun reset(context: Context) = edit(context) {
+        clear()
+        putInt(K_SECT, SECT_NEXT_DAY)
+        putString(K_REN_YUAN, "ziping")
+        putString(K_BLOCK_ORDER, BLOCK_NATAL_FIRST)
+        putString(K_NATAL_ORDER, NATAL_YEAR_FIRST)
+        putString(K_TEND_ORDER, TEND_FORWARD)
+        putBoolean(K_FULL_YEAR_VIEW, false)
+        putBoolean(K_SAVE_CHART, true)
+        for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)
+        for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, true)
+    }
+
+    private inline fun edit(context: Context, block: SharedPreferences.Editor.() -> Unit) {
+        prefs(context).edit().apply(block).apply()
+    }
+}

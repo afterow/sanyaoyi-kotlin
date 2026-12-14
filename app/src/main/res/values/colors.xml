@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ===== 排盘配置弹层专用色：与八字排盘页同款设计语言（暖白纸 / 墨色 / 绿色强调）=====
+         恒为浅色纸面，与 bazi_bg「固定纸色不随主题偏移」理念一致 -->
+    <color name="cfg_paper">#FFFDFBF7</color>
+    <color name="cfg_card">#FFFFFFFF</color>
+    <color name="cfg_paper_deep">#FFFBF8F2</color>
+    <color name="cfg_ink">#FF1A1A1A</color>
+    <color name="cfg_ink_2">#FF5A5A5A</color>
+    <color name="cfg_ink_3">#FF9A9A9A</color>
+    <color name="cfg_line">#FFF0EAE0</color>
+    <color name="cfg_green">#FF2E7D32</color>
+    <color name="cfg_green_pale">#FFE9F3EA</color>
+
     <!-- 兼容旧引用 -->
     <color name="purple_200">#FFBB86FC</color>
     <color name="purple_500">#FF6200EE</color>
