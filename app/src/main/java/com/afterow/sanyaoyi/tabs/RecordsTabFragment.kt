@@ -6,8 +6,10 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.CaseActivity
 import com.afterow.sanyaoyi.R
+import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.NoteStore
+import com.afterow.sanyaoyi.data.Verification
 import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.paipan.PaipanSettingsActivity
 import com.afterow.sanyaoyi.paipan.SealSettingsActivity
@@ -24,15 +26,23 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private lateinit var summary: TextView
     private lateinit var paipanSummary: TextView
     private lateinit var sealSummary: TextView
+    private lateinit var calendarSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         summary = view.findViewById(R.id.caseSummary)
         paipanSummary = view.findViewById(R.id.paipanSummary)
         sealSummary = view.findViewById(R.id.sealSummary)
+        calendarSummary = view.findViewById(R.id.calendarSummary)
         view.findViewById<View>(R.id.caseEntry).setOnClickListener {
             startActivity(CaseActivity.createIntent(requireContext()))
         }
+
+        // 应期日历：按月回顾卦例应验情况
+        view.findViewById<View>(R.id.calendarEntry).setOnClickListener {
+            startActivity(VerifyCalendarActivity.createIntent(requireContext()))
+        }
+        updateCalendarSummary()
 
         // 印章配置：自定义水墨分享图的朱砂闲章文字
         view.findViewById<View>(R.id.sealEntry).setOnClickListener {
@@ -66,6 +76,22 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         if (::summary.isInitialized) loadSummary()
         if (::paipanSummary.isInitialized) updatePaipanSummary()
         if (::sealSummary.isInitialized) updateSealSummary()
+        if (::calendarSummary.isInitialized) updateCalendarSummary()
+    }
+
+    /** 应期日历入口副标题：本月已应验条数 */
+    private fun updateCalendarSummary() {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val verified = withContext(Dispatchers.IO) {
+                runCatching {
+                    AppDatabase.get(context).recordDao().getAll()
+                        .count { it.verification == Verification.YES }
+                }.getOrDefault(0)
+            }
+            calendarSummary.text = if (verified == 0) "按月回顾卦例的应验情况"
+            else "已应验 $verified 条 · 点按查看应期日历"
+        }
     }
 
     /** 排盘配置入口副标题：当前生效的晚子时与人元司令流派 */

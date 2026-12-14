@@ -11,7 +11,7 @@ import java.util.concurrent.ExecutorService
 
 @Database(
     entities = [DivinationRecord::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -33,6 +33,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3：卦例补充应验状态与应验时间（默认待验证，旧数据不丢） */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE divination_record ADD COLUMN verification TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE divination_record ADD COLUMN verifyDate TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
@@ -42,7 +50,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     DB_NAME
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }

@@ -104,6 +104,171 @@
                     android:orientation="horizontal" />
             </LinearLayout>
 
+            <!-- 应验反馈：状态三选一 + 应验时间 + 后续发展 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/card_white"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="4dp"
+                        android:layout_height="18dp"
+                        android:background="@color/app_accent" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="9dp"
+                        android:text="应验反馈"
+                        android:textColor="@color/app_text"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_verify_new"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="2dp"
+                        android:text="记录结果"
+                        android:textColor="@color/app_accent"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="应验结果"
+                    android:textColor="@color/app_text_2"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/verifyYes"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="✓ 应验"
+                        android:textColor="@color/app_text_2"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/verifyPart"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="≈ 部分应验"
+                        android:textColor="@color/app_text_2"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/verifyNo"
+                        android:layout_width="0dp"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="✕ 未应验"
+                        android:textColor="@color/app_text_2"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="应验时间"
+                    android:textColor="@color/app_text_2"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/verifyDateRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="9dp"
+                    android:background="@drawable/bg_verify_input"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp">
+
+                    <TextView
+                        android:id="@+id/verifyDateText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="未选择"
+                        android:textColor="@color/app_text_3"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="选择日期 ›"
+                        android:textColor="@color/app_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="后续发展（事情有了结果，回头补记）"
+                    android:textColor="@color/app_text_2"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/feedbackInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:background="@drawable/bg_verify_input"
+                    android:gravity="top"
+                    android:hint="例如：某月收到 offer，所测之事应验"
+                    android:inputType="textMultiLine"
+                    android:minLines="3"
+                    android:padding="13dp"
+                    android:textColor="@color/app_text"
+                    android:textColorHint="#FFB0B0B0"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
             <EditText
                 android:id="@+id/questionInput"
                 android:layout_width="match_parent"
@@ -129,21 +294,6 @@
                 android:hint="断语、分析"
                 android:inputType="textMultiLine"
                 android:minLines="5"
-                android:padding="16dp"
-                android:textColor="@color/app_text"
-                android:textColorHint="#FFB0B0B0"
-                android:textSize="15sp" />
-
-            <EditText
-                android:id="@+id/feedbackInput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/card_white"
-                android:gravity="top"
-                android:hint="反馈、应验（可留空）"
-                android:inputType="textMultiLine"
-                android:minLines="3"
                 android:padding="16dp"
                 android:textColor="@color/app_text"
                 android:textColorHint="#FFB0B0B0"

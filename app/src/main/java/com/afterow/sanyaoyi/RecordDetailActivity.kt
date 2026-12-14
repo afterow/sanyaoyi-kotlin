@@ -18,6 +18,7 @@ import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.DivinationRecord
 import com.afterow.sanyaoyi.data.RecordCodec
 import com.afterow.sanyaoyi.data.RecordSource
+import com.afterow.sanyaoyi.data.Verification
 import com.afterow.sanyaoyi.databinding.ActivityRecordDetailBinding
 import com.afterow.sanyaoyi.utils.ElementColors
 import com.afterow.sanyaoyi.utils.GuaCalculator
@@ -68,6 +69,8 @@ class RecordDetailActivity : AppCompatActivity() {
     private var chartTime: LocalDateTime = LocalDateTime.now()
     private var source: String = RecordSource.MANUAL
     private var existing: DivinationRecord? = null
+    private var verification: String = Verification.PENDING
+    private var verifyDate: String = ""
 
     private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
@@ -86,6 +89,13 @@ class RecordDetailActivity : AppCompatActivity() {
         binding.backButton.setOnClickListener { finish() }
         binding.deleteButton.setOnClickListener { confirmDelete() }
         binding.saveButton.setOnClickListener { save() }
+
+        // 应验反馈：三选一胶囊（再点一次取消）
+        binding.verifyYes.setOnClickListener { toggleVerification(Verification.YES) }
+        binding.verifyPart.setOnClickListener { toggleVerification(Verification.PART) }
+        binding.verifyNo.setOnClickListener { toggleVerification(Verification.NO) }
+        binding.verifyDateRow.setOnClickListener { pickVerifyDate() }
+        renderVerification()
 
         recordId = intent.getLongExtra(EXTRA_ID, 0L)
         if (recordId > 0) {
@@ -130,6 +140,9 @@ class RecordDetailActivity : AppCompatActivity() {
             binding.questionInput.setText(data.question)
             binding.judgmentInput.setText(data.judgment)
             binding.feedbackInput.setText(data.feedback)
+            verification = data.verification
+            verifyDate = data.verifyDate
+            renderVerification()
             renderHeader()
             renderGua(computeChart())
         }
@@ -294,6 +307,45 @@ class RecordDetailActivity : AppCompatActivity() {
 
     private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
 
+    /** 点击状态胶囊：选中该项，再点一次取消为待验证 */
+    private fun toggleVerification(value: String) {
+        verification = if (verification == value) Verification.PENDING else value
+        renderVerification()
+    }
+
+    /** 同步三个胶囊的选中样式与应验时间文本 */
+    private fun renderVerification() {
+        fun style(view: TextView, active: Boolean, onBg: Int, color: Int) {
+            view.setBackgroundResource(if (active) onBg else R.drawable.bg_verify_off)
+            view.setTextColor(if (active) color else AppColors.c(R.color.app_text_2))
+        }
+        style(binding.verifyYes, verification == Verification.YES,
+            R.drawable.bg_verify_yes, AppColors.c(R.color.c_2e7d32))
+        style(binding.verifyPart, verification == Verification.PART,
+            R.drawable.bg_verify_part, android.graphics.Color.parseColor("#C97A15"))
+        style(binding.verifyNo, verification == Verification.NO,
+            R.drawable.bg_verify_no, AppColors.c(R.color.bazi_red))
+        binding.verifyDateText.text = verifyDate.ifBlank { "未选择" }
+        binding.verifyDateText.setTextColor(
+            if (verifyDate.isBlank()) AppColors.c(R.color.app_text_3)
+            else AppColors.c(R.color.app_text)
+        )
+    }
+
+    /** 弹出日期选择器，选中后写入应验时间（yyyy-MM-dd） */
+    private fun pickVerifyDate() {
+        val today = runCatching { java.time.LocalDate.parse(verifyDate) }
+            .getOrDefault(java.time.LocalDate.now())
+        android.app.DatePickerDialog(
+            this,
+            { _, year, month, dayOfMonth ->
+                verifyDate = java.time.LocalDate.of(year, month + 1, dayOfMonth).toString()
+                renderVerification()
+            },
+            today.year, today.monthValue - 1, today.dayOfMonth
+        ).show()
+    }
+
     private fun save() {
         val question = binding.questionInput.text.toString().trim()
         val judgment = binding.judgmentInput.text.toString().trim()
@@ -305,7 +357,9 @@ class RecordDetailActivity : AppCompatActivity() {
             val updated = current.copy(
                 question = question,
                 judgment = judgment,
-                feedback = feedback
+                feedback = feedback,
+                verification = verification,
+                verifyDate = verifyDate
             )
             lifecycleScope.launch {
                 val result = withContext(Dispatchers.IO) {
@@ -339,7 +393,9 @@ class RecordDetailActivity : AppCompatActivity() {
             bianGua = chart[GuaCalculator.INDEX_BIAN_GUA],
             question = question,
             judgment = judgment,
-            feedback = feedback
+            feedback = feedback,
+            verification = verification,
+            verifyDate = verifyDate
         )
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {

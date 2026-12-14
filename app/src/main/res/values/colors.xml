@@ -99,6 +99,8 @@
     <color name="c_2e2a22">#FF2E2A22</color>
     <color name="c_2e3b33">#FF2E3B33</color>
     <color name="c_2e7d32">#FF2E7D32</color>
+    <color name="verify_orange">#FFE0912C</color>
+    <color name="verify_orange_text">#FFC97A15</color>
     <color name="c_2f4a5e">#FF2F4A5E</color>
     <color name="c_339a7b3f">#339A7B3F</color>
     <color name="c_33e0c58a">#33E0C58A</color>

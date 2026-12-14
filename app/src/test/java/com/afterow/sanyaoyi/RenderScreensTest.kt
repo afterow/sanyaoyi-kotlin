@@ -717,6 +717,146 @@ class RenderScreensTest {
         shot(activity.window.decorView, "38_seal_settings_page")
     }
 
+    /** 应验字段：数据库写入与读回，验证迁移后新列可用且状态正确 */
+    @Test
+    fun verificationRoundTrip() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dao = com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao()
+        com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit {
+            dao.getAll().forEach { dao.deleteById(it.id) }
+        }.get()
+        val id = com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit<Long> {
+            dao.insert(
+                com.afterow.sanyaoyi.data.DivinationRecord(
+                    createdAt = System.currentTimeMillis(),
+                    source = com.afterow.sanyaoyi.data.RecordSource.TIME,
+                    dateTime = "2026-12-13T12:27",
+                    lines = "[1,0,1]", changingLines = "[1]", chart = "[]",
+                    manGua = "兑", bianGua = "巽",
+                    question = "换工作的时机", judgment = "",
+                    feedback = "收到 offer，薪资涨 30%",
+                    verification = com.afterow.sanyaoyi.data.Verification.YES,
+                    verifyDate = "2026-12-22"
+                )
+            )
+        }.get()
+        val loaded = com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit<com.afterow.sanyaoyi.data.DivinationRecord?> {
+            dao.getById(id)
+        }.get()
+        org.junit.Assert.assertEquals(com.afterow.sanyaoyi.data.Verification.YES, loaded?.verification)
+        org.junit.Assert.assertEquals("2026-12-22", loaded?.verifyDate)
+        org.junit.Assert.assertEquals("收到 offer，薪资涨 30%", loaded?.feedback)
+        // 默认状态应为待验证
+        val fresh = com.afterow.sanyaoyi.data.DivinationRecord(
+            createdAt = 0, source = "time", dateTime = "", lines = "",
+            changingLines = "", chart = "", manGua = "", bianGua = ""
+        )
+        org.junit.Assert.assertEquals(com.afterow.sanyaoyi.data.Verification.PENDING, fresh.verification)
+    }
+
+    /** 应验反馈详情页：载入已应验卦例并截图，验证胶囊与日期回显 */
+    @Test
+    fun recordDetailWithVerification() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dao = com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao()
+        val id = com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit<Long> {
+            dao.insert(
+                com.afterow.sanyaoyi.data.DivinationRecord(
+                    createdAt = System.currentTimeMillis(),
+                    source = com.afterow.sanyaoyi.data.RecordSource.TIME,
+                    dateTime = "2026-12-13T12:27", lines = "[1,0,1]",
+                    changingLines = "[1]", chart = "[]",
+                    manGua = "兑", bianGua = "巽",
+                    question = "下个月的项目能顺利上线吗", judgment = "",
+                    feedback = "12月22日收到新公司 offer，薪资涨约 30%，已在年前离职入职。",
+                    verification = com.afterow.sanyaoyi.data.Verification.YES,
+                    verifyDate = "2026-12-22"
+                )
+            )
+        }.get()
+        val intent = RecordDetailActivity.createIntent(context, id)
+        val activity = Robolectric.buildActivity(RecordDetailActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals("2026-12-22", activity.findViewById<android.widget.TextView>(R.id.verifyDateText).text.toString())
+        org.junit.Assert.assertEquals(
+            "✓ 应验", activity.findViewById<android.widget.TextView>(R.id.verifyYes).text.toString()
+        )
+        shot(activity.window.decorView, "39_record_detail_verification")
+    }
+
+    /** 应期日历页：塞入四种状态的卦例并截图，验证统计与详情 */
+    @Test
+    fun verifyCalendarPage() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dao = com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao()
+        com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit {
+            // 清空历史测试数据，保证统计断言独立
+            dao.getAll().forEach { dao.deleteById(it.id) }
+            // 13 号放三条不同状态（应验/部分/未验），16 号一条待验证：统计仍是 1/1/1/1
+            val rows = listOf(
+                Triple(com.afterow.sanyaoyi.data.Verification.YES, "2026-12-13", "换工作的时机"),
+                Triple(com.afterow.sanyaoyi.data.Verification.PART, "2026-12-13", "投资时机"),
+                Triple(com.afterow.sanyaoyi.data.Verification.NO, "2026-12-13", "出行平安"),
+                Triple(com.afterow.sanyaoyi.data.Verification.PENDING, "2026-12-16", "感情走向")
+            )
+            rows.forEachIndexed { i, (state, day, q) ->
+                dao.insert(
+                    com.afterow.sanyaoyi.data.DivinationRecord(
+                        createdAt = 1765500000000L + i,
+                        source = com.afterow.sanyaoyi.data.RecordSource.TIME,
+                        dateTime = "${day}T12:27", lines = "[1,0,1]",
+                        changingLines = "[1]", chart = "[]",
+                        manGua = "水雷屯", bianGua = "水泽节",
+                        question = q, judgment = "",
+                        feedback = if (state == com.afterow.sanyaoyi.data.Verification.YES)
+                            "收到新公司 offer，薪资涨约 30%，年前入职。" else "",
+                        verification = state,
+                        verifyDate = if (state == com.afterow.sanyaoyi.data.Verification.YES) "2026-12-22" else ""
+                    )
+                )
+            }
+        }.get()
+        val intent = VerifyCalendarActivity.createIntent(context)
+        val activity = Robolectric.buildActivity(VerifyCalendarActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals("1", activity.findViewById<android.widget.TextView>(R.id.statYes).text.toString())
+        org.junit.Assert.assertEquals("1", activity.findViewById<android.widget.TextView>(R.id.statPart).text.toString())
+        // 选中 13 日应验卦例，展示详情卡片
+        val grid = activity.findViewById<android.widget.GridLayout>(R.id.calendarGrid)
+        val cell13 = grid.findViewWithTag<android.view.View>("cal_2026-12-13")
+        org.junit.Assert.assertNotNull("13 日格子应存在", cell13)
+        cell13.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals(
+            android.view.View.VISIBLE,
+            activity.findViewById<android.view.View>(R.id.detailCard).visibility
+        )
+        // 13 号当天三条不同状态：详情列出全部 3 条，数量文本与圆点角标正确
+        val detailList = activity.findViewById<android.widget.LinearLayout>(R.id.detailList)
+        org.junit.Assert.assertEquals("详情应列出当天全部 3 条", 3, detailList.childCount)
+        org.junit.Assert.assertEquals("共 3 条",
+            activity.findViewById<android.widget.TextView>(R.id.detailCount).text.toString())
+        val badgeCount = cell13.findViewWithTag<android.view.View>("count_3")
+        org.junit.Assert.assertNotNull("13 号应显示数量角标 3", badgeCount)
+        val dots = cell13.findViewWithTag<android.view.View>("dots_3") as android.view.ViewGroup
+        org.junit.Assert.assertNotNull("13 号应显示多色圆点容器", dots)
+        val dotRow = dots.findViewWithTag<android.view.View>("dotRow") as android.view.ViewGroup
+        org.junit.Assert.assertEquals("三种状态应画三个色点", 3, dotRow.childCount)
+        // 验证圆点行严格居中：圆点行中心与格子中心偏差 <= 2px
+        val cellVg = cell13 as android.view.ViewGroup
+        val cellCenter = cellVg.width / 2f
+        val dotRowCenter = dotRow.left + dotRow.width / 2f
+        org.junit.Assert.assertTrue(
+            "圆点行应居中：cellCenter=$cellCenter dotRowCenter=$dotRowCenter",
+            kotlin.math.abs(cellCenter - dotRowCenter) <= 2f
+        )
+        shot(activity.window.decorView, "40_verify_calendar")
+    }
+
     /** 反射读取预览页当前水墨 bitmap，验证切换确实生成了图 */
     private fun inkField(activity: BaziSharePreviewActivity): android.graphics.Bitmap? = runCatching {
         val f = BaziSharePreviewActivity::class.java.getDeclaredField("inkBitmap")
