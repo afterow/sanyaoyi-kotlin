@@ -181,11 +181,17 @@ class DivinationActivity : AppCompatActivity() {
         val saveButton: Button = findViewById(R.id.save_button2)
 
         saveButton.setOnClickListener {
-            // 捕获并显示屏幕截图
+            // 生成长图后进入内置预览页（与八字页「分享命盘」同一页），
+            // 用户可先看清内容再保存到相册或系统分享，返回直接回本页。
             val fragment = viewPagerAdapter.createFragment(viewPager.currentItem)
             val scrollView2: View = fragment.requireView().findViewById(R.id.scrollView2)
             val scrollView1: View = findViewById(R.id.scrollView1)
-            ScreenshotUtils.captureAndShowScreenshot(this, scrollView1, scrollView2, fileName = now.toString())
+            ScreenshotUtils.captureAndPreview(
+                this, scrollView1, scrollView2,
+                title = "卦象预览",
+                savePrefix = "三爻卦",
+                chooserLabel = "分享卦象"
+            )
         }
 
         binding.saveRecordButton.setOnClickListener {

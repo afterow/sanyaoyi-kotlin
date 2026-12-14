@@ -11,17 +11,48 @@ import androidx.appcompat.app.AppCompatActivity
 import android.content.Intent
 import android.provider.MediaStore
 import android.view.View
+import com.afterow.sanyaoyi.R
 
 object ScreenshotUtils {
 
     // 使用可变参数来支持一个或多个 View
     fun captureAndShowScreenshot(activity: AppCompatActivity, vararg views: View, fileName: String) {
-        val bitmap = createBitmapFromViews(*views) // 使用展开运算符传递 View 数组
+        val bg = androidx.core.content.ContextCompat.getColor(activity, R.color.app_bg)
+        val bitmap = createBitmapFromViews(bg, *views) // 使用展开运算符传递 View 数组
         showImageDialog(activity, bitmap, fileName)
     }
 
-    // 修改为接受可变数量的 View
-    private fun createBitmapFromViews(vararg views: View): Bitmap {
+    /**
+     * 生成长图后进入 APP 内置预览页（与八字页「分享命盘」同一页），
+     * 不再直接弹「生成的图片」对话框 + 系统分享面板。
+     * @param title 预览页标题，如「卦象预览」
+     * @param savePrefix 保存到相册的文件名前缀，如「三爻卦」
+     * @param chooserLabel 系统分享面板标题
+     */
+    fun captureAndPreview(
+        activity: AppCompatActivity,
+        vararg views: View,
+        title: String,
+        savePrefix: String,
+        chooserLabel: String
+    ) {
+        val bg = androidx.core.content.ContextCompat.getColor(activity, R.color.app_bg)
+        val bitmap = createBitmapFromViews(bg, *views)
+        val file = java.io.File(activity.cacheDir, "share_${System.currentTimeMillis()}.png")
+        runCatching {
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            activity.startActivity(
+                com.afterow.sanyaoyi.BaziSharePreviewActivity.createIntent(
+                    activity, file.absolutePath, title, savePrefix, chooserLabel
+                )
+            )
+        }.onFailure {
+            Toast.makeText(activity, "生成图片失败：${it.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // 拼接多个 View 为一张长图；bgColor 先铺满画布，确保圆角/留白处有页面底色而非透明
+    private fun createBitmapFromViews(bgColor: Int, vararg views: View): Bitmap {
         // 计算 Bitmap 的总宽度和高度
         var totalWidth = 0
         var totalHeight = 0
@@ -29,17 +60,24 @@ object ScreenshotUtils {
             totalWidth = Math.max(totalWidth, view.width)
             totalHeight += view.height
         }
+        // 防御：View 尚未 measure 时宽高为 0，避免创建 0 尺寸 Bitmap 崩溃
+        totalWidth = totalWidth.coerceAtLeast(1)
+        totalHeight = totalHeight.coerceAtLeast(1)
 
         // 创建一个足够大的 Bitmap 来容纳所有 View
         val bitmap = Bitmap.createBitmap(totalWidth, totalHeight, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        // 关键：先铺页面底色（app_bg），否则卡片圆角外/留白处透明，保存后发黑
+        canvas.drawColor(bgColor)
 
-        // 依次绘制每个 View，注意调整 y 坐标以避免重叠
+        // 依次绘制每个 View；每次 save/restore 防止 translate 累加导致后续 View 错位
         var currentY = 0
         views.forEach { view ->
-            canvas.translate(0f, currentY.toFloat()) // 移动到当前 y 位置
+            canvas.save()
+            canvas.translate(0f, currentY.toFloat())
             view.draw(canvas)
-            currentY += view.height // 更新 y 位置
+            canvas.restore()
+            currentY += view.height
         }
 
         return bitmap
