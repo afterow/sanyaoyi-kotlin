@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.afterow.sanyaoyi.databinding.ActivityBaziBinding
 import com.afterow.sanyaoyi.utils.ShenSha
+import com.afterow.sanyaoyi.utils.GanZhiRelation
 import com.afterow.sanyaoyi.utils.ElementColors
 import com.afterow.sanyaoyi.utils.BaziTextUtils
 import com.tyme.enums.Gender
@@ -152,6 +153,12 @@ internal fun BaziActivity.buildBasicTable() {
     val xiong = allShenSha.count { ShenSha.kindOf(it) == "凶煞" }
     val other = allShenSha.size - ji - xiong
     addWideRow(table, "吉凶", "吉神 $ji · 凶煞 $xiong · 其他 $other")
+
+    // 原局干支关系（问真基本排盘在神煞之后的三行）：天干、地支、整柱
+    val relation = GanZhiRelation.calculate(pillars.map { it.name })
+    addWideRow(table, "原局天干", relation.stems.joinToString("、"))
+    addWideRow(table, "原局地支", relation.branches.joinToString("、"))
+    addWideRow(table, "原局整柱", relation.pillars.joinToString("、"))
 }
 
 /** 元男/元女所在列：默认日柱，换太极点后跟着太极点那一柱走 */

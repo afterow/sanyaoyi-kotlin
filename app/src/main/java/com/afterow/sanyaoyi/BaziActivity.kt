@@ -373,6 +373,8 @@ class BaziActivity : AppCompatActivity() {
         // 运程卡（大运/小运/流年/流月/流日）只在专业细盘展示；基本命盘只保留四柱命盘，
         // 与问真一致——基本盘不显示大运、流年，小运归入细盘的大运组
         binding.fortuneSection.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
+        // 起运/交运/司令属运程信息，问真仅在专业细盘展示，基本命盘隐藏
+        binding.fortuneMetaBar.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
         binding.elementText.visibility = if (isInfo) View.GONE else View.VISIBLE
         binding.extraText.visibility = if (isInfo) View.GONE else View.VISIBLE
         binding.taijiBar.visibility = if (isTable && taijiPicking) View.VISIBLE else View.GONE
@@ -461,6 +463,18 @@ class BaziActivity : AppCompatActivity() {
 
         val lunarHour = solarTime.lunarHour
         val isMale = gender == Gender.MAN
+        // 星宿：按农历日查二十八宿，index 每 7 宿为一象（东苍龙/北玄武/西白虎/南朱雀），与问真一致
+        val star = lunarDayObj.getTwentyEightStar()
+        val starSymbol = when (star.index / 7) {
+            0 -> "东方苍龙"
+            1 -> "北方玄武"
+            2 -> "西方白虎"
+            else -> "南方朱雀"
+        }
+        val starText = "${star.name}宿 $starSymbol"
+        // 空亡：年柱旬空 + 日柱旬空（问真基本信息展示两者）
+        val voidText = eightChar.year.extraEarthBranches.joinToString("") { it.name } +
+            " " + eightChar.day.extraEarthBranches.joinToString("") { it.name }
         val rows: List<Pair<String, CharSequence>> = listOf(
             "性别" to (if (isMale) "男（乾造）" else "女（坤造）"),
             "公历" to String.format(
@@ -477,11 +491,14 @@ class BaziActivity : AppCompatActivity() {
             ),
             "生肖" to zodiacOf(eightChar.year.earthBranch.name),
             "星座" to constellationOf(birthTime.monthValue, birthTime.dayOfMonth),
+            "星宿" to starText,
             "年龄" to ageText(),
             "节气" to buildTermText(),
             "四柱" to listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
                 .joinToString(" ") { it.name },
+            "胎息" to coloredSign(eightChar.fetalBreath),
             "胎元" to coloredSign(eightChar.fetalOrigin),
+            "空亡" to voidText,
             "命宫" to coloredSign(eightChar.ownSign),
             "身宫" to coloredSign(eightChar.bodySign)
         )
