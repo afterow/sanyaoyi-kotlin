@@ -33,10 +33,6 @@
                 <TextView
                     style="@style/PageTitle"
                     android:text="三爻易" />
-
-                <TextView
-                    style="@style/PageSubtitle"
-                    android:text="梅花易数 · 六爻排盘" />
             </LinearLayout>
 
             <!-- 双环时钟：外环分钟、内环小时，与出生天体图同一画法 -->

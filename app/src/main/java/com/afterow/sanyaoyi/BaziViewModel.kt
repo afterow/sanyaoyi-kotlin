@@ -142,6 +142,19 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
         return "虚岁 $virtual　周岁 ${actual.coerceAtLeast(0)}"
     }
 
+    /** 出生当日所处的节气名（水墨分享图背景用） */
+    fun birthTermName(): String {
+        val birthDate = LocalDate.of(birthTime.year, birthTime.monthValue, birthTime.dayOfMonth)
+        return (-1..1).flatMap { offset ->
+            (0 until 24).map { SolarTerm.fromIndex(birthTime.year + offset, it) }
+        }.filter {
+            val d = LocalDate.of(it.solarDay.year, it.solarDay.month, it.solarDay.day)
+            !d.isAfter(birthDate)
+        }.maxByOrNull {
+            LocalDate.of(it.solarDay.year, it.solarDay.month, it.solarDay.day)
+        }?.name ?: "立春"
+    }
+
     /** 出生所处节气与下一个节气 */
     fun buildTermText(): String {
         val birthDate = LocalDate.of(birthTime.year, birthTime.monthValue, birthTime.dayOfMonth)

@@ -31,6 +31,11 @@ object PaipanPrefs {
     private const val K_SAVE_CHART = "save_chart"
     private const val K_BASIC = "basic_"        // 前缀 + 字段名
     private const val K_MAJOR = "major_"        // 前缀 + 字段名
+    private const val K_SEAL_1 = "seal_1"       // 水墨分享印章一
+    private const val K_SEAL_2 = "seal_2"       // 水墨分享印章二
+
+    const val DEFAULT_SEAL_1 = "清和子"
+    const val DEFAULT_SEAL_2 = "观命"
 
     // ---- 取值常量 ----
     const val SECT_NEXT_DAY = 1      // 次日（晚子时日柱算次日）
@@ -117,6 +122,13 @@ object PaipanPrefs {
 
     fun saveChart(context: Context): Boolean = prefs(context).getBoolean(K_SAVE_CHART, true)
 
+    /** 水墨分享印章文字（去掉首尾空白，空串回退默认值） */
+    fun seal1(context: Context): String =
+        prefs(context).getString(K_SEAL_1, DEFAULT_SEAL_1)?.trim()?.ifBlank { DEFAULT_SEAL_1 } ?: DEFAULT_SEAL_1
+
+    fun seal2(context: Context): String =
+        prefs(context).getString(K_SEAL_2, DEFAULT_SEAL_2)?.trim()?.ifBlank { DEFAULT_SEAL_2 } ?: DEFAULT_SEAL_2
+
     /** 读取某字段是否显示；默认 true */
     fun basic(context: Context, key: String): Boolean =
         prefs(context).getBoolean(K_BASIC + key, true)
@@ -139,6 +151,11 @@ object PaipanPrefs {
 
     fun setSaveChart(context: Context, value: Boolean) = edit(context) { putBoolean(K_SAVE_CHART, value) }
 
+    fun setSeals(context: Context, s1: String, s2: String) = edit(context) {
+        putString(K_SEAL_1, s1.trim())
+        putString(K_SEAL_2, s2.trim())
+    }
+
     fun setBasic(context: Context, key: String, value: Boolean) = edit(context) { putBoolean(K_BASIC + key, value) }
 
     fun setMajor(context: Context, key: String, value: Boolean) = edit(context) { putBoolean(K_MAJOR + key, value) }
@@ -157,6 +174,8 @@ object PaipanPrefs {
         putString(K_TEND_ORDER, TEND_FORWARD)
         putBoolean(K_FULL_YEAR_VIEW, false)
         putBoolean(K_SAVE_CHART, true)
+        putString(K_SEAL_1, DEFAULT_SEAL_1)
+        putString(K_SEAL_2, DEFAULT_SEAL_2)
         for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)
         for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, true)
     }

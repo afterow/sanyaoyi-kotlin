@@ -38,6 +38,10 @@ class BaziSharePreviewActivity : AppCompatActivity() {
         private const val EXTRA_TITLE = "shareTitle"
         private const val EXTRA_SAVE_PREFIX = "shareSavePrefix"
         private const val EXTRA_CHOOSER = "shareChooserLabel"
+        /** 水墨风格所需的真实排盘数据：每柱「干|支|天干十神|地支十神」，多柱用 ; 连接 */
+        private const val EXTRA_PILLARS = "inkPillars"
+        /** 节气名（选水墨背景图） */
+        private const val EXTRA_TERM = "inkTerm"
 
         private const val DEFAULT_TITLE = "命盘预览"
         private const val DEFAULT_SAVE_PREFIX = "三曜命盘"
@@ -46,6 +50,20 @@ class BaziSharePreviewActivity : AppCompatActivity() {
         /** 八字页入口：保持原有默认文案 */
         fun createIntent(context: Context, imagePath: String): Intent =
             createIntent(context, imagePath, DEFAULT_TITLE, DEFAULT_SAVE_PREFIX, DEFAULT_CHOOSER)
+
+        /**
+         * 八字页入口（含水墨风格真实数据）：预览页会出现「原图 / 宋代水墨」切换。
+         * @param pillars 每柱「干|支|天干十神|地支十神」，多柱用 ; 连接
+         * @param termName 出生节气名，用于选水墨背景
+         */
+        fun createIntent(
+            context: Context,
+            imagePath: String,
+            pillars: String,
+            termName: String
+        ): Intent = createIntent(context, imagePath, DEFAULT_TITLE, DEFAULT_SAVE_PREFIX, DEFAULT_CHOOSER)
+            .putExtra(EXTRA_PILLARS, pillars)
+            .putExtra(EXTRA_TERM, termName)
 
         /**
          * 通用入口：三爻卦等其它长图复用同一预览页，自定义标题/相册文件名/分享面板标题。
@@ -68,6 +86,16 @@ class BaziSharePreviewActivity : AppCompatActivity() {
     private var titleText: String = DEFAULT_TITLE
     private var savePrefix: String = DEFAULT_SAVE_PREFIX
     private var chooserLabel: String = DEFAULT_CHOOSER
+    private var pillarsText: String = ""
+    private var termName: String = ""
+
+    /** 当前预览/保存/分享所用 Bitmap（原图或水墨图） */
+    private var currentBitmap: android.graphics.Bitmap? = null
+    private var inkBitmap: android.graphics.Bitmap? = null
+    private var originBitmap: android.graphics.Bitmap? = null
+    private lateinit var imageView: ImageView
+    private var originTabView: TextView? = null
+    private var inkTabView: TextView? = null
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Float): Int = (v * density).toInt()
@@ -79,6 +107,8 @@ class BaziSharePreviewActivity : AppCompatActivity() {
         titleText = intent.getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: DEFAULT_TITLE
         savePrefix = intent.getStringExtra(EXTRA_SAVE_PREFIX)?.takeIf { it.isNotBlank() } ?: DEFAULT_SAVE_PREFIX
         chooserLabel = intent.getStringExtra(EXTRA_CHOOSER)?.takeIf { it.isNotBlank() } ?: DEFAULT_CHOOSER
+        pillarsText = intent.getStringExtra(EXTRA_PILLARS).orEmpty()
+        termName = intent.getStringExtra(EXTRA_TERM).orEmpty()
 
         fun color(name: String): Int = when (name) {
             "paper" -> 0xFFFDFBF7.toInt()
@@ -123,15 +153,54 @@ class BaziSharePreviewActivity : AppCompatActivity() {
         root.addView(View(this).apply { setBackgroundColor(color("line")) },
             LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1))
 
+        // ---- 风格切换：有水墨真实数据时显示「原图 / 宋代水墨」----
+        val hasInk = pillarsText.isNotBlank()
+        if (hasInk) {
+            val tabs = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+                setPadding(dp(12f), dp(10f), dp(12f), dp(10f))
+            }
+            fun tab(label: String, selected: Boolean, onClick: () -> Unit) = TextView(this).apply {
+                text = label
+                textSize = 14f
+                gravity = Gravity.CENTER
+                setPadding(dp(20f), dp(8f), dp(20f), dp(8f))
+                setTextColor(if (selected) Color.WHITE else color("green"))
+                typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                background = GradientDrawable().apply {
+                    cornerRadius = 18f * resources.displayMetrics.density
+                    setColor(if (selected) color("green") else Color.WHITE)
+                    if (!selected) setStroke(dp(1f), color("green"))
+                }
+                setOnClickListener { onClick() }
+            }
+            val originTab = tab("原图", true) { showOrigin() }
+            val inkTab = tab("宋代水墨", false) { showInk() }
+            tabs.addView(originTab)
+            tabs.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10f), 1) })
+            tabs.addView(inkTab)
+            root.addView(tabs, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ))
+            originTabView = originTab
+            inkTabView = inkTab
+        }
+
         // ---- 中部：长图（可上下滑动查看）----
-        val imageView = ImageView(this).apply {
+        imageView = ImageView(this).apply {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_XY
             contentDescription = "${titleText}长图"
         }
+        // 先解码原图作为默认展示
         val path = imagePath
         if (path.isNotEmpty()) {
-            runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.let { imageView.setImageBitmap(it) }
+            runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.let {
+                originBitmap = it
+                currentBitmap = it
+                imageView.setImageBitmap(it)
+            }
         }
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
@@ -169,6 +238,60 @@ class BaziSharePreviewActivity : AppCompatActivity() {
         setContentView(root)
     }
 
+    /** 切到原图 */
+    private fun showOrigin() {
+        originBitmap?.let {
+            currentBitmap = it
+            imageView.setImageBitmap(it)
+            updateTabs(ink = false)
+        }
+    }
+
+    /** 切到宋代水墨：首次按真实数据即时渲染并缓存 */
+    private fun showInk() {
+        if (inkBitmap == null) {
+            val pillars = parsePillars(pillarsText)
+            if (pillars.isNotEmpty()) {
+                val bg = com.afterow.sanyaoyi.utils.SolarTermBackground.res(termName)
+                val seal1 = com.afterow.sanyaoyi.paipan.PaipanPrefs.seal1(this)
+                val seal2 = com.afterow.sanyaoyi.paipan.PaipanPrefs.seal2(this)
+                inkBitmap = runCatching {
+                    com.afterow.sanyaoyi.utils.InkShareRenderer.render(this, pillars, bg, seal1, seal2)
+                }.getOrNull()
+            }
+        }
+        inkBitmap?.let {
+            currentBitmap = it
+            imageView.setImageBitmap(it)
+            updateTabs(ink = true)
+        } ?: Toast.makeText(this, "水墨图生成失败，已保留原图", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun updateTabs(ink: Boolean) {
+        val green = colorGreen()
+        fun style(tv: TextView?, selected: Boolean) {
+            tv ?: return
+            tv.setTextColor(if (selected) Color.WHITE else green)
+            tv.typeface = if (selected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            tv.background = GradientDrawable().apply {
+                cornerRadius = 18f * resources.displayMetrics.density
+                setColor(if (selected) green else Color.WHITE)
+                if (!selected) setStroke(dp(1f), green)
+            }
+        }
+        style(originTabView, !ink)
+        style(inkTabView, ink)
+    }
+
+    private fun colorGreen(): Int = androidx.core.content.ContextCompat.getColor(this, R.color.bazi_green)
+
+    /** 解析「干|支|天干十神|地支十神;...」为水墨渲染数据 */
+    private fun parsePillars(text: String): List<com.afterow.sanyaoyi.utils.InkShareRenderer.Pillar> =
+        text.split(";").mapNotNull { seg ->
+            val p = seg.split("|")
+            if (p.size >= 4) com.afterow.sanyaoyi.utils.InkShareRenderer.Pillar(p[0], p[1], p[2], p[3]) else null
+        }
+
     private fun bottomButton(
         label: String,
         filled: Boolean,
@@ -191,27 +314,27 @@ class BaziSharePreviewActivity : AppCompatActivity() {
     }
 
     private fun shareUri(): Uri? {
-        val path = imagePath
-        if (path.isEmpty()) return null
-        val file = java.io.File(path)
-        if (!file.exists()) return null
+        val bmp = currentBitmap ?: return null
+        // 原图直接复用已有文件；水墨图需先写临时文件
+        val file = if (bmp === originBitmap && imagePath.isNotEmpty()) {
+            java.io.File(imagePath).takeIf { it.exists() }
+        } else {
+            val f = java.io.File(cacheDir, "ink_share_${System.currentTimeMillis()}.png")
+            runCatching { f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) } }
+            f.takeIf { it.exists() }
+        } ?: return null
         return runCatching {
             FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
         }.getOrNull()
     }
 
     private fun saveToGallery() {
-        val path = imagePath
-        if (path.isEmpty()) {
+        val bitmap = currentBitmap
+        if (bitmap == null) {
             Toast.makeText(this, "图片不存在", Toast.LENGTH_SHORT).show()
             return
         }
         runCatching {
-            val bitmap = BitmapFactory.decodeFile(path)
-            if (bitmap == null) {
-                Toast.makeText(this, "图片读取失败", Toast.LENGTH_SHORT).show()
-                return@runCatching
-            }
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, "${savePrefix}_${System.currentTimeMillis()}.png")
                 put(MediaStore.Images.Media.MIME_TYPE, "image/png")

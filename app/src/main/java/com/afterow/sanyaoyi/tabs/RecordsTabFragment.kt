@@ -10,6 +10,7 @@ import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.NoteStore
 import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.paipan.PaipanSettingsActivity
+import com.afterow.sanyaoyi.paipan.SealSettingsActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,14 +23,22 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
 
     private lateinit var summary: TextView
     private lateinit var paipanSummary: TextView
+    private lateinit var sealSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         summary = view.findViewById(R.id.caseSummary)
         paipanSummary = view.findViewById(R.id.paipanSummary)
+        sealSummary = view.findViewById(R.id.sealSummary)
         view.findViewById<View>(R.id.caseEntry).setOnClickListener {
             startActivity(CaseActivity.createIntent(requireContext()))
         }
+
+        // 印章配置：自定义水墨分享图的朱砂闲章文字
+        view.findViewById<View>(R.id.sealEntry).setOnClickListener {
+            startActivity(SealSettingsActivity.createIntent(requireContext()))
+        }
+        updateSealSummary()
 
         // 排盘配置：晚子时、人元司令、四柱流运格式与显示字段（独立页面）
         view.findViewById<View>(R.id.paipanEntry).setOnClickListener {
@@ -56,6 +65,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         super.onResume()
         if (::summary.isInitialized) loadSummary()
         if (::paipanSummary.isInitialized) updatePaipanSummary()
+        if (::sealSummary.isInitialized) updateSealSummary()
     }
 
     /** 排盘配置入口副标题：当前生效的晚子时与人元司令流派 */
@@ -64,6 +74,12 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         val sect = if (PaipanPrefs.sect(ctx) == PaipanPrefs.SECT_NEXT_DAY) "次日" else "今日"
         val ren = PaipanPrefs.renYuan(ctx).label
         paipanSummary.text = "晚子时$sect · 人元司令$ren"
+    }
+
+    /** 印章配置入口副标题：当前两枚闲章文字 */
+    private fun updateSealSummary() {
+        val ctx = requireContext()
+        sealSummary.text = "${PaipanPrefs.seal1(ctx)} · ${PaipanPrefs.seal2(ctx)}"
     }
 
     /** 入口副标题：笔记盘数与卦例条数 */

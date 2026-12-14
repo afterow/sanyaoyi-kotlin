@@ -641,4 +641,86 @@ class RenderScreensTest {
         org.junit.Assert.assertTrue("上滑展开后节气卡压缩", hero.layoutParams.height < heroHeightBefore)
         com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = null
     }
+
+    /** 宋代水墨分享图：用真实排盘数据渲染并落盘，核对内容来自 eightChar */
+    @Test
+    fun inkShareRealData() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val intent = BaziActivity.createIntent(
+            context, LocalDateTime.of(1996, 8, 1, 18, 0)
+        )
+        val activity = Robolectric.buildActivity(BaziActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val vm = activity.vm
+        val dayStem = vm.baseStem
+        val pillars = listOf(vm.eightChar.year, vm.eightChar.month, vm.eightChar.day, vm.eightChar.hour)
+            .map { p ->
+                val stemStar = dayStem.getTenStar(p.heavenStem).name
+                val branchStar = p.earthBranch.hideHeavenStems.firstOrNull()?.heavenStem
+                    ?.let { dayStem.getTenStar(it).name } ?: ""
+                com.afterow.sanyaoyi.utils.InkShareRenderer.Pillar(
+                    p.heavenStem.name, p.earthBranch.name, stemStar, branchStar
+                )
+            }
+        // 断言：干支来自真实 eightChar（四柱齐全）
+        org.junit.Assert.assertEquals(4, pillars.size)
+        org.junit.Assert.assertTrue(pillars.all { it.stem.isNotBlank() && it.branch.isNotBlank() })
+
+        // 印章配置：写入自定义文字，渲染应读取该配置
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setSeals(context, "静观", "知命")
+        org.junit.Assert.assertEquals("静观", com.afterow.sanyaoyi.paipan.PaipanPrefs.seal1(context))
+        org.junit.Assert.assertEquals("知命", com.afterow.sanyaoyi.paipan.PaipanPrefs.seal2(context))
+
+        val bg = com.afterow.sanyaoyi.utils.SolarTermBackground.res(vm.birthTermName())
+        val bmp = com.afterow.sanyaoyi.utils.InkShareRenderer.render(
+            context, pillars, bg,
+            com.afterow.sanyaoyi.paipan.PaipanPrefs.seal1(context),
+            com.afterow.sanyaoyi.paipan.PaipanPrefs.seal2(context)
+        )
+        org.junit.Assert.assertTrue(bmp.width > 0 && bmp.height > 0)
+
+        val outDir = System.getProperty("screenshot.dir")?.let { File(it) }
+        if (outDir != null) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, File(outDir, "36_ink_share.png").outputStream())
+        }
+
+        // 预览页：带真实数据启动，应出现「宋代水墨」切换；点击后 imageview 换成水墨图
+        val fake = File(context.cacheDir, "preview_origin.png")
+        bmp.compress(Bitmap.CompressFormat.PNG, 100, fake.outputStream())
+        val pillarsText = pillars.joinToString(";") { "${it.stem}|${it.branch}|${it.stemStar}|${it.branchStar}" }
+        val pIntent = BaziSharePreviewActivity.createIntent(context, fake.absolutePath, pillarsText, vm.birthTermName())
+        val preview = Robolectric.buildActivity(BaziSharePreviewActivity::class.java, pIntent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        val inkTab = findText(preview.window.decorView, "宋代水墨")
+        org.junit.Assert.assertNotNull("预览页应有「宋代水墨」切换", inkTab)
+        inkTab!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(preview.window.decorView, "37_ink_preview_page")
+        org.junit.Assert.assertNotNull("切换后应有水墨 Bitmap", inkField(preview))
+    }
+
+    /** 印章配置页：截图并核对输入框回显已保存的偏好 */
+    @Test
+    fun sealSettingsPage() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setSeals(context, "静观", "知命")
+        val intent = com.afterow.sanyaoyi.paipan.SealSettingsActivity.createIntent(context)
+        val activity = Robolectric.buildActivity(
+            com.afterow.sanyaoyi.paipan.SealSettingsActivity::class.java, intent
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        val e1 = activity.findViewById<android.widget.EditText>(R.id.seal1Edit)
+        val e2 = activity.findViewById<android.widget.EditText>(R.id.seal2Edit)
+        org.junit.Assert.assertEquals("静观", e1.text.toString())
+        org.junit.Assert.assertEquals("知命", e2.text.toString())
+        shot(activity.window.decorView, "38_seal_settings_page")
+    }
+
+    /** 反射读取预览页当前水墨 bitmap，验证切换确实生成了图 */
+    private fun inkField(activity: BaziSharePreviewActivity): android.graphics.Bitmap? = runCatching {
+        val f = BaziSharePreviewActivity::class.java.getDeclaredField("inkBitmap")
+        f.isAccessible = true
+        f.get(activity) as? android.graphics.Bitmap
+    }.getOrNull()
 }

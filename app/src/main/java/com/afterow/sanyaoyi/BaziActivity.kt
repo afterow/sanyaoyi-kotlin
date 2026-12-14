@@ -928,9 +928,19 @@ class BaziActivity : AppCompatActivity() {
         val file = File(cacheDir, "bazi_chart_${System.currentTimeMillis()}.png")
         runCatching {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            // 组装水墨风格所需的真实排盘数据：每柱「干|支|天干十神|地支本气十神」
+            val dayStem = baseStem
+            val pillarData = listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
+                .joinToString(";") { p ->
+                    val stemStar = dayStem.getTenStar(p.heavenStem).name
+                    val branchStar = p.earthBranch.hideHeavenStems.firstOrNull()?.heavenStem
+                        ?.let { dayStem.getTenStar(it).name } ?: ""
+                    "${p.heavenStem.name}|${p.earthBranch.name}|$stemStar|$branchStar"
+                }
+            val termName = runCatching { vm.birthTermName() }.getOrDefault("立春")
             // 先进入内置预览页：用户看清长图后再决定保存相册或系统分享，
             // 返回可直接回八字页，不会卡在系统的孤立图片编辑器里。
-            startActivity(BaziSharePreviewActivity.createIntent(this, file.absolutePath))
+            startActivity(BaziSharePreviewActivity.createIntent(this, file.absolutePath, pillarData, termName))
         }.onFailure {
             Toast.makeText(this, "生成图片失败：${it.message}", Toast.LENGTH_SHORT).show()
         }
