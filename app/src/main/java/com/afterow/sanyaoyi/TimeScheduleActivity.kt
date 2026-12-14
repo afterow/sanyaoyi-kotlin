@@ -1,7 +1,5 @@
 package com.afterow.sanyaoyi
 
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.os.Bundle
 import android.widget.Button
 import android.widget.LinearLayout
@@ -15,7 +13,6 @@ import com.afterow.sanyaoyi.utils.ScreenshotUtils
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 
 /**
  * 时间排盘：选择性别与日期时间后，按所选时间起卦，并进入与「指定排盘」相同的排盘页。
@@ -76,42 +73,34 @@ class TimeScheduleActivity : AppCompatActivity() {
     }
 
     private fun showDatePicker() {
-        val calendar = Calendar.getInstance()
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-        DatePickerDialog(this, { _, selectedYear, selectedMonth, selectedDay ->
-            this.selectedYear = selectedYear
-            this.selectedMonth = selectedMonth + 1 // 月份从0开始
-            this.selectedDay = selectedDay
-            showTimePicker(selectedYear, selectedMonth + 1, selectedDay)
-        }, year, month, day).show()
+        // 问真风格三模式时间选择器（公历/农历/四柱），替代原生日期+时间弹窗
+        val initial = LocalDateTime.of(
+            if (selectedYear != 0) selectedYear else LocalDateTime.now().year,
+            if (selectedMonth != 0) selectedMonth else LocalDateTime.now().monthValue,
+            if (selectedDay != 0) selectedDay else LocalDateTime.now().dayOfMonth,
+            selectedHour, selectedMinute
+        )
+        com.afterow.sanyaoyi.widgets.DateTimePickerDialog(this, initial) { picked ->
+            onTimePicked(picked)
+        }.show()
     }
 
-    private fun showTimePicker(year: Int, month: Int, day: Int) {
-        val calendar = Calendar.getInstance()
-        val hour = calendar.get(Calendar.HOUR_OF_DAY)
-        val minute = calendar.get(Calendar.MINUTE)
+    /** 选定时间后计算三才数、同步页头、起卦跳转 */
+    private fun onTimePicked(picked: LocalDateTime) {
+        selectedYear = picked.year
+        selectedMonth = picked.monthValue
+        selectedDay = picked.dayOfMonth
+        selectedHour = picked.hour
+        selectedMinute = picked.minute
 
-        TimePickerDialog(this, { _, selectedHour, selectedMinute ->
-            this.selectedHour = selectedHour
-            this.selectedMinute = selectedMinute
-
-            // 按所选时间计算三才数与排盘
-            val chart = LunarUtils.getLunarData(
-                year, month, day,
-                selectedHour, selectedMinute, 0, selectedGender
-            )
-            val selectedDateTime = LocalDateTime.of(year, month, day, selectedHour, selectedMinute)
-
-            // 页头同步为所选时间
-            gregorianDateTextView.text = selectedDateTime.format(dateTimeFormatter)
-            lunarDateTextView.text = chart.lunarHour.toString()
-            fourValuesTextView.text = chart.eightChar.toString()
-
-            openDivination(chart, selectedDateTime)
-        }, hour, minute, true).show()
+        val chart = LunarUtils.getLunarData(
+            picked.year, picked.monthValue, picked.dayOfMonth,
+            picked.hour, picked.minute, 0, selectedGender
+        )
+        gregorianDateTextView.text = picked.format(dateTimeFormatter)
+        lunarDateTextView.text = chart.lunarHour.toString()
+        fourValuesTextView.text = chart.eightChar.toString()
+        openDivination(chart, picked)
     }
 
     /**

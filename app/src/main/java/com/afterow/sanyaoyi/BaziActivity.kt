@@ -66,8 +66,6 @@ import androidx.core.content.FileProvider
 import com.afterow.sanyaoyi.bazi.FlowLayout
 import com.afterow.sanyaoyi.bazi.NatalChartView
 import android.app.Dialog
-import android.app.DatePickerDialog
-import android.app.TimePickerDialog
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.ColorDrawable
 import android.view.Window
@@ -840,25 +838,12 @@ class BaziActivity : AppCompatActivity() {
 
     private fun editBirthTime() {
         val context = this
-        DatePickerDialog(
-            context,
-            { _, year, month, day ->
-                TimePickerDialog(
-                    context,
-                    { _, hour, minute ->
-                        val newTime = LocalDateTime.of(year, month + 1, day, hour, minute)
-                        // 笔记跟着案例走：改了出生时间不算新案例，不新增一条笔记
-                        NoteStore.move(NoteStore.prefs(context), birthTime, newTime)
-                        startActivity(createIntent(context, newTime, if (gender == Gender.MAN) "男" else "女"))
-                        finish()
-                    },
-                    birthTime.hour, birthTime.minute, true
-                ).show()
-            },
-            birthTime.year, birthTime.monthValue - 1, birthTime.dayOfMonth
-        ).apply {
-            // 农历生日按阳历对照录入，避免与排盘口径错位
-            setTitle("选择出生日期（阳历）")
+        // 问真风格三模式时间选择器：公历/农历/四柱，顶部实时四柱预览
+        com.afterow.sanyaoyi.widgets.DateTimePickerDialog(context, birthTime) { newTime ->
+            // 笔记跟着案例走：改了出生时间不算新案例，不新增一条笔记
+            NoteStore.move(NoteStore.prefs(context), birthTime, newTime)
+            startActivity(createIntent(context, newTime, if (gender == Gender.MAN) "男" else "女"))
+            finish()
         }.show()
     }
 

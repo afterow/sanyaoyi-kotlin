@@ -1,6 +1,5 @@
 package com.afterow.sanyaoyi
 
-import android.app.DatePickerDialog
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
@@ -18,7 +17,7 @@ import java.time.LocalDateTime
 class BaziEditBirthTest {
 
     @Test
-    fun `点击编辑按钮弹出日期选择`() {
+    fun `点击编辑按钮弹出问真风格时间选择器`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = BaziActivity.createIntent(
             context, LocalDateTime.of(2026, 12, 12, 12, 27), null
@@ -29,7 +28,7 @@ class BaziEditBirthTest {
             .apply { isAccessible = true }
             .invoke(activity)
         val dialog = ShadowDialog.getLatestDialog()
-        assertTrue(dialog is DatePickerDialog)
+        assertTrue(dialog is com.afterow.sanyaoyi.widgets.DateTimePickerDialog)
         assertTrue(dialog.isShowing)
     }
 }
