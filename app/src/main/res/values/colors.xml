@@ -117,6 +117,17 @@
     <color name="c_2e7d32">#FF2E7D32</color>
     <color name="verify_orange">#FFE0912C</color>
     <color name="verify_orange_text">#FFC97A15</color>
+
+    <!-- 应验反馈/设置按钮：抽成资源以便夜间覆盖 -->
+    <color name="verify_input_bg">#FFF5F5F7</color>
+    <color name="verify_off_bg">#FFFFFFFF</color>
+    <color name="verify_off_stroke">#FFE3E3E8</color>
+    <color name="verify_yes_bg">#FFE9F3EA</color>
+    <color name="verify_yes_stroke">#FF2E7D32</color>
+    <color name="verify_part_bg">#FFFDF3E5</color>
+    <color name="verify_part_stroke">#FFE0912C</color>
+    <color name="verify_no_bg">#FFFBEDEB</color>
+    <color name="verify_no_stroke">#FFB2453A</color>
     <color name="c_2f4a5e">#FF2F4A5E</color>
     <color name="c_339a7b3f">#339A7B3F</color>
     <color name="c_33e0c58a">#33E0C58A</color>

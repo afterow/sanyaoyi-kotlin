@@ -161,6 +161,22 @@ class RenderScreensTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun recordDetailNight() {
+        val intent = RecordDetailActivity.createNewIntent(
+            ApplicationProvider.getApplicationContext(),
+            listOf(2, 7, 5),
+            listOf(1),
+            LocalDateTime.of(2026, 12, 12, 12, 27),
+            "TIME"
+        )
+        val activity = Robolectric.buildActivity(RecordDetailActivity::class.java, intent).setup().get()
+        activity.findViewById<android.widget.EditText>(R.id.questionInput)
+            .setText("下月的项目能顺利上线吗")
+        shot(activity.window.decorView, "01_record_detail_night")
+    }
+
+    @Test
     fun recordDetail() {
         val intent = RecordDetailActivity.createNewIntent(
             ApplicationProvider.getApplicationContext(),

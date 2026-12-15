@@ -44,6 +44,16 @@ class RenderAiTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun aiSettingsNight() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AiConfig.save(context, "sk-demo1234567890abcdef", "https://api.deepseek.com", "deepseek-chat")
+        val settings = Robolectric.buildActivity(AiSettingsActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(settings.window.decorView, "ai_settings_night")
+    }
+
+    @Test
     fun aiPages() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 

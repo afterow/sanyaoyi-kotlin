@@ -49,6 +49,17 @@ class NightColorsTest {
     }
 
     @Test
+    fun `应验按钮与输入框夜间为深色`() {
+        val c = ctx()
+        val input = ContextCompat.getColor(c, R.color.verify_input_bg)
+        val off = ContextCompat.getColor(c, R.color.verify_off_bg)
+        val yes = ContextCompat.getColor(c, R.color.verify_yes_bg)
+        assertTrue("输入框夜间应为深底", luminance(input) < 0.25f)
+        assertTrue("未选按钮夜间应为深底", luminance(off) < 0.2f)
+        assertTrue("已应验按钮夜间应为深底", luminance(yes) < 0.25f)
+    }
+
+    @Test
     fun `书架隔板夜间为深木色`() {
         val c = ctx()
         val wood = ContextCompat.getColor(c, R.color.shelf_wood_mid)

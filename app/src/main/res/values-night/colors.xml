@@ -89,4 +89,15 @@
     <color name="c_c62828">#FFE0806F</color>
     <color name="verify_orange">#FFF0B45A</color>
     <color name="verify_orange_text">#FFF0B45A</color>
+
+    <!-- 应验反馈/设置按钮 · 夜间：深底 + 提亮描边 -->
+    <color name="verify_input_bg">#FF2C2C2E</color>
+    <color name="verify_off_bg">#FF1C1C1E</color>
+    <color name="verify_off_stroke">#FF3A3A3C</color>
+    <color name="verify_yes_bg">#FF1F3324</color>
+    <color name="verify_yes_stroke">#FF74C78A</color>
+    <color name="verify_part_bg">#FF33291A</color>
+    <color name="verify_part_stroke">#FFF0B45A</color>
+    <color name="verify_no_bg">#FF33211F</color>
+    <color name="verify_no_stroke">#FFE0806F</color>
 </resources>

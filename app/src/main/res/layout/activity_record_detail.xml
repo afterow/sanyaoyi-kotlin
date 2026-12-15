@@ -39,7 +39,7 @@
             android:gravity="center"
             android:minWidth="44dp"
             android:text="删除"
-            android:textColor="#FFC62828"
+            android:textColor="@color/verify_no_stroke"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -259,7 +259,7 @@
                     android:minLines="3"
                     android:padding="13dp"
                     android:textColor="@color/app_text"
-                    android:textColorHint="#FFB0B0B0"
+                    android:textColorHint="@color/app_text_3"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -291,7 +291,7 @@
                     android:minLines="3"
                     android:padding="13dp"
                     android:textColor="@color/app_text"
-                    android:textColorHint="#FFB0B0B0"
+                    android:textColorHint="@color/app_text_3"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -344,7 +344,7 @@
                     android:minLines="5"
                     android:padding="13dp"
                     android:textColor="@color/app_text"
-                    android:textColorHint="#FFB0B0B0"
+                    android:textColorHint="@color/app_text_3"
                     android:textSize="14sp" />
             </LinearLayout>
 
