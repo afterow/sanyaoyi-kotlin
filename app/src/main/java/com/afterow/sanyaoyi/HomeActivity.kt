@@ -7,12 +7,12 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.databinding.ActivityMainBinding
-import com.afterow.sanyaoyi.tabs.HexagramTabFragment
+import com.afterow.sanyaoyi.tabs.BooksTabFragment
 import com.afterow.sanyaoyi.tabs.HomeTabFragment
 import com.afterow.sanyaoyi.tabs.RecordsTabFragment
 
 /**
- * 主界面容器：底部导航切换「首页 / 发现 / 我的」
+ * 主界面容器：底部导航切换「排盘 / 学堂 / 我的」
  */
 class HomeActivity : AppCompatActivity() {
 
@@ -38,8 +38,8 @@ class HomeActivity : AppCompatActivity() {
                     true
                 }
 
-                R.id.nav_hexagram -> {
-                    show(HexagramTabFragment())
+                R.id.nav_school -> {
+                    show(BooksTabFragment())
                     true
                 }
 

@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/school_paper"
+    android:orientation="vertical">
+
+    <!-- Masthead：宋体标题 + 朱砂短线（Editorial 刊头，收紧） -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="20dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:text="学堂"
+            android:textColor="@color/school_ink"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="20dp"
+            android:layout_height="2dp"
+            android:layout_marginStart="10dp"
+            android:layout_marginTop="3dp"
+            android:background="@color/school_accent" />
+
+        <!-- 引首闲章：朱砂阳文印，小篆节气字，盖于刊头右上角 -->
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/pageSeal"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_school_seal_solid"
+            android:clickable="true"
+            android:contentDescription="应期日历"
+            android:focusable="true"
+            android:fontFamily="@font/lxgw_seal_subset"
+            android:gravity="center"
+            android:paddingBottom="2dp"
+            android:text="雪"
+            android:textColor="@color/white"
+            android:textSize="19sp" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="21dp"
+        android:layout_marginTop="3dp"
+        android:layout_marginEnd="20dp"
+        android:fontFamily="@font/noto_serif_sc_subset"
+        android:letterSpacing="0.1"
+        android:text="命理古籍 · 承古阅典"
+        android:textColor="@color/school_accent"
+        android:textSize="11sp" />
+
+    <!-- 搜索：下划线式，收紧高度与间距 -->
+    <EditText
+        android:id="@+id/bookSearch"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_book_search"
+        android:hint="搜索书名或作者"
+        android:imeOptions="actionSearch"
+        android:maxLines="1"
+        android:paddingStart="26dp"
+        android:paddingEnd="2dp"
+        android:singleLine="true"
+        android:fontFamily="@font/noto_serif_sc_subset"
+        android:textColor="@color/school_ink"
+        android:textColorHint="@color/school_ink_3"
+        android:textSize="13sp" />
+
+    <!-- 山医命相卜：纯文字 tab（无容器），铺满等分 -->
+    <LinearLayout
+        android:id="@+id/categoryRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="20dp"
+        android:orientation="horizontal" />
+
+    <!-- 卷目标签：水平居中 -->
+    <LinearLayout
+        android:id="@+id/volumeRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:gravity="center_horizontal"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp" />
+
+    <!-- 分隔细线 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="20dp"
+        android:background="@color/school_line" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/bookList"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp" />
+
+</LinearLayout>

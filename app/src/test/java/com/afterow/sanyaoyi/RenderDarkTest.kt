@@ -44,8 +44,8 @@ class RenderDarkTest {
         shot(activity.window.decorView, "21_records_dark")
 
         activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
-            .selectedItemId = R.id.nav_hexagram
+            .selectedItemId = R.id.nav_school
         shadowOf(Looper.getMainLooper()).idle()
-        shot(activity.window.decorView, "22_discover_dark")
+        shot(activity.window.decorView, "22_school_dark")
     }
 }

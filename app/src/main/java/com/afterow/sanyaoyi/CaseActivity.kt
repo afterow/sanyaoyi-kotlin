@@ -101,8 +101,9 @@ class CaseActivity : AppCompatActivity() {
     }
 
     private fun paintTab(view: TextView, active: Boolean) {
-        view.setTextColor(if (active) getColor(R.color.white) else getColor(R.color.app_text_2))
-        view.setBackgroundResource(if (active) R.drawable.bg_seg_on else R.drawable.bg_seg_off)
+        view.setTextColor(if (active) getColor(R.color.bazi_ink) else getColor(R.color.bazi_ink3))
+        view.setBackgroundResource(if (active) R.drawable.bg_chip_on else R.drawable.bg_book_cat_off)
+        view.setTypeface(view.typeface, if (active) Typeface.BOLD else Typeface.NORMAL)
     }
 
     private fun updateEmpty() {
@@ -136,7 +137,7 @@ class CaseActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(16.dp(), 14.dp(), 14.dp(), 14.dp())
-            setBackgroundResource(R.drawable.bg_card)
+            setBackgroundResource(R.drawable.bg_book_item)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = 10.dp() }
@@ -154,13 +155,13 @@ class CaseActivity : AppCompatActivity() {
         titleRow.addView(TextView(this).apply {
             text = "命盘$no"
             textSize = 17f
-            setTextColor(getColor(R.color.app_text))
+            setTextColor(getColor(R.color.bazi_ink))
             setTypeface(typeface, Typeface.BOLD)
         })
         titleRow.addView(TextView(this).apply {
             text = if (isMale()) "男" else "女"
             textSize = 12f
-            setTextColor(getColor(R.color.app_text_3))
+            setTextColor(getColor(R.color.bazi_ink3))
             setPadding(6.dp(), 0, 0, 0)
         })
         info.addView(titleRow)
@@ -169,14 +170,14 @@ class CaseActivity : AppCompatActivity() {
             text = "阳历${time.year}年${time.monthValue}月${time.dayOfMonth}日 " +
                 "%02d:%02d".format(time.hour, time.minute)
             textSize = 12.5f
-            setTextColor(getColor(R.color.app_text_3))
+            setTextColor(getColor(R.color.bazi_ink3))
             setPadding(0, 5.dp(), 0, 0)
         })
 
         info.addView(TextView(this).apply {
             text = "断事笔记 ${entries.size} 条"
             textSize = 11f
-            setTextColor(if (isDark()) AppColors.c(R.color.c_c9a227) else AppColors.c(R.color.c_a08a5a))
+            setTextColor(AppColors.c(R.color.bazi_green))
             setPadding(0, 4.dp(), 0, 0)
         })
         row.addView(info)

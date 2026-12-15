@@ -2,7 +2,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
-    android:background="@drawable/bg_card"
+    android:background="@drawable/bg_book_item"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
@@ -12,7 +12,7 @@
         android:id="@+id/recordTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/app_text"
+        android:textColor="@color/bazi_ink"
         android:textSize="17sp"
         android:textStyle="bold" />
 
@@ -23,7 +23,7 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="@color/app_text_2"
+        android:textColor="@color/bazi_ink2"
         android:textSize="14sp"
         android:visibility="gone" />
 
@@ -32,7 +32,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:textColor="@color/app_text_3"
+        android:textColor="@color/bazi_ink3"
         android:textSize="13sp" />
 
 </LinearLayout>

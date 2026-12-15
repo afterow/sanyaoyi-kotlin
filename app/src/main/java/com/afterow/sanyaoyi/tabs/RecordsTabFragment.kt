@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.CaseActivity
+import com.afterow.sanyaoyi.DiscoverActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.AppDatabase
@@ -36,6 +37,11 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         calendarSummary = view.findViewById(R.id.calendarSummary)
         view.findViewById<View>(R.id.caseEntry).setOnClickListener {
             startActivity(CaseActivity.createIntent(requireContext()))
+        }
+
+        // 六十四卦 · 节气历（原「发现」页入口）
+        view.findViewById<View>(R.id.discoverEntry).setOnClickListener {
+            startActivity(DiscoverActivity.createIntent(requireContext()))
         }
 
         // 应期日历：按月回顾卦例应验情况

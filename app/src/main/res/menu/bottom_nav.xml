@@ -3,11 +3,11 @@
     <item
         android:id="@+id/nav_home"
         android:icon="@drawable/ic_tab_home"
-        android:title="首页" />
+        android:title="排盘" />
     <item
-        android:id="@+id/nav_hexagram"
-        android:icon="@drawable/ic_tab_hexagram"
-        android:title="发现" />
+        android:id="@+id/nav_school"
+        android:icon="@drawable/ic_tab_book"
+        android:title="学堂" />
     <item
         android:id="@+id/nav_profile"
         android:icon="@drawable/ic_tab_profile"

@@ -375,9 +375,9 @@ class RenderScreensTest {
         shadowOf(Looper.getMainLooper()).idle()
         shot(activity.window.decorView, "04_records")
         activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
-            .selectedItemId = R.id.nav_hexagram
+            .selectedItemId = R.id.nav_school
         shadowOf(Looper.getMainLooper()).idle()
-        shot(activity.window.decorView, "23_discover")
+        shot(activity.window.decorView, "23_school")
     }
 
     @Test

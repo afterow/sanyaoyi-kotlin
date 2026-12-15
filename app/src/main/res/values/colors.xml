@@ -21,6 +21,16 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
+    <!-- 学堂 · Editorial 书卷编辑风：暖白纸 / 深墨 / 朱砂强调（衬线标题 + 留白 + 细线） -->
+    <color name="school_paper">#FFF9F6F6</color>
+    <color name="school_surface">#FFFFFFFF</color>
+    <color name="school_ink">#FF1F1C1A</color>
+    <color name="school_ink_2">#FF6B625B</color>
+    <color name="school_ink_3">#FFA79E96</color>
+    <color name="school_accent">#FFA74444</color>
+    <color name="school_accent_soft">#FFF3E7E4</color>
+    <color name="school_line">#FFE8E2DA</color>
+
     <!-- 设计令牌：浅色（苹果式中性灰白 + 单一系统蓝强调） -->
     <color name="app_bg">#FFF5F5F7</color>
     <color name="app_surface">#FFFFFFFF</color>

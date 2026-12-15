@@ -47,6 +47,15 @@
             android:name=".VerifyCalendarActivity"
             android:exported="false" />
         <activity
+            android:name=".BookDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".BookReaderActivity"
+            android:exported="false" />
+        <activity
+            android:name=".DiscoverActivity"
+            android:exported="false" />
+        <activity
             android:name=".paipan.PaipanSettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Sanyaoyi.Paper" />
@@ -80,4 +89,5 @@
     </application>
 
 <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.INTERNET" />
 </manifest>
