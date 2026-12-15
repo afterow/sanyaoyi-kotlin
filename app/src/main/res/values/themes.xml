@@ -102,4 +102,19 @@
         <item name="cornerSizeBottomRight">0dp</item>
     </style>
 
+    <!-- 记录编辑底部浮窗：全宽、从底部滑入、顶部圆角 -->
+    <style name="RecordSheetDialog" parent="Theme.MaterialComponents.Light.Dialog.Alert">
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowMinWidthMajor">100%</item>
+        <item name="android:windowMinWidthMinor">100%</item>
+        <item name="android:windowAnimationStyle">@style/RecordSheetAnimation</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+    </style>
+
+    <style name="RecordSheetAnimation" parent="@android:style/Animation.Dialog">
+        <item name="android:windowEnterAnimation">@anim/sheet_slide_in</item>
+        <item name="android:windowExitAnimation">@anim/sheet_slide_out</item>
+    </style>
+
 </resources>

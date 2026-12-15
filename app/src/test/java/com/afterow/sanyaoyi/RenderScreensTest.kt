@@ -536,6 +536,8 @@ class RenderScreensTest {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val saveExecutor = Executors.newSingleThreadExecutor()
         com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = saveExecutor.asCoroutineDispatcher()
+        com.afterow.sanyaoyi.RecordEditorSheet.testSaveDispatcher = saveExecutor.asCoroutineDispatcher()
+        com.afterow.sanyaoyi.RecordEditorSheet.clearAllDrafts(context)
         // 清空历史，保证断言稳定（Room 禁止主线程访问，切到后台线程）
         runBlocking(saveExecutor.asCoroutineDispatcher()) {
             com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().let { dao ->
@@ -554,41 +556,59 @@ class RenderScreensTest {
             .setup().get()
         shadowOf(Looper.getMainLooper()).idle()
 
-        // 底部「记录」「分享图片」按钮均已删除；分享只保留节气卡右上角箭头图标
-        org.junit.Assert.assertNull("底部不应再有「记录」按钮", findText(activity.window.decorView, "收起记录"))
-        org.junit.Assert.assertNull("底部不应再有「分享图片」按钮", findText(activity.window.decorView, "分享图片"))
+        // 分享只保留节气卡右上角箭头图标
         org.junit.Assert.assertNotNull("节气卡内应有分享图标", activity.findViewById<android.view.View>(R.id.cardShareButton))
 
-        // 长按卦盘正中心应在页面内展开记录区，而非弹窗/跳页
-        val panel = activity.findViewById<android.view.View>(R.id.recordPanel)
+        // 长按卦盘正中心应弹出记录浮窗（而非内嵌面板/跳页）；节气卡不被压缩
         val hero = activity.findViewById<android.view.View>(R.id.scrollView1)
         val heroHeightBefore = hero.layoutParams.height
-        org.junit.Assert.assertEquals("初始记录区应隐藏", android.view.View.GONE, panel.visibility)
         longPressGuaCenter(activity)
-        org.junit.Assert.assertEquals("长按卦盘中心应展开记录区", android.view.View.VISIBLE, panel.visibility)
-        org.junit.Assert.assertTrue("展开后节气卡应压缩", hero.layoutParams.height < heroHeightBefore)
-        org.junit.Assert.assertNull(
-            "不应弹出任何对话框",
-            org.robolectric.shadows.ShadowDialog.getLatestDialog()
-        )
-        org.junit.Assert.assertNull(
-            "不应跳转到独立详情页",
-            shadowOf(activity).nextStartedActivity?.component?.className
-        )
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        org.junit.Assert.assertNotNull("长按卦盘应弹出记录浮窗", dialog)
+        org.junit.Assert.assertEquals("弹出浮窗不应跳转独立页", null,
+            shadowOf(activity).nextStartedActivity?.component?.className)
+        org.junit.Assert.assertEquals("节气卡高度不应被挤压", heroHeightBefore, hero.layoutParams.height)
 
-        val dView = activity.window.decorView
-        org.junit.Assert.assertNotNull("记录区应有标题「记录卦例」", findText(dView, "记录卦例"))
-        val question = activity.findViewById<android.widget.EditText>(R.id.questionInput)!!
-        val judgment = activity.findViewById<android.widget.EditText>(R.id.judgmentInput)!!
-        val feedback = activity.findViewById<android.widget.EditText>(R.id.feedbackInput)!!
+        val sheetView = dialog!!.window!!.decorView
+        org.junit.Assert.assertNotNull("浮窗应有标题「记录卦例」", findText(sheetView, "记录卦例"))
+        org.junit.Assert.assertNotNull("浮窗应含应验结果选项", findText(sheetView, "应验结果"))
+        org.junit.Assert.assertNotNull("浮窗应含应验时间", findText(sheetView, "应验时间"))
+        val question = sheetView.findViewById<android.widget.EditText>(R.id.questionInput)!!
+        val judgment = sheetView.findViewById<android.widget.EditText>(R.id.judgmentInput)!!
+        val feedback = sheetView.findViewById<android.widget.EditText>(R.id.feedbackInput)!!
         question.setText("这次面试能否通过")
         judgment.setText("本卦得旺，面试顺利")
         feedback.setText("")
+        // 选「应验」并回填所问/断语，验证草稿会连同应验状态一起保留
+        sheetView.findViewById<android.view.View>(R.id.verifyYes).performClick()
         shadowOf(Looper.getMainLooper()).idle()
-        shot(dView, "26_divination_record_inline")
+        shot(sheetView, "26_divination_record_sheet")
 
-        // 点保存后直接入库（不跳页），字段完整
-        activity.findViewById<android.view.View>(R.id.recordSaveButton)!!.performClick()
+        // 未保存直接关闭浮窗，再打开：输入状态应保留（草稿不丢）
+        dialog.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
+        longPressGuaCenter(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+        val reopened = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!.window!!.decorView
+        org.junit.Assert.assertEquals("关闭未保存后所问应回填", "这次面试能否通过",
+            reopened.findViewById<android.widget.EditText>(R.id.questionInput).text.toString())
+        org.junit.Assert.assertEquals("关闭未保存后断语应回填", "本卦得旺，面试顺利",
+            reopened.findViewById<android.widget.EditText>(R.id.judgmentInput).text.toString())
+        org.junit.Assert.assertEquals("关闭未保存后应验结果应回填", "✓ 应验",
+            reopened.findViewById<android.widget.TextView>(R.id.verifyYes).text.toString())
+        // 回到「重开后的浮窗」继续走保存流程
+        val sheetView2 = reopened
+        sheetView2.findViewById<android.widget.EditText>(R.id.feedbackInput).setText("")
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 点保存入库（浮窗内保存，不跳页），字段完整
+        val qSaved = sheetView2.findViewById<android.widget.EditText>(R.id.questionInput)
+        val jSaved = sheetView2.findViewById<android.widget.EditText>(R.id.judgmentInput)
+        qSaved.setText("这次面试能否通过")
+        jSaved.setText("本卦得旺，面试顺利")
+        shadowOf(Looper.getMainLooper()).idle()
+        sheetView2.findViewById<android.view.View>(R.id.saveButton)!!.performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val records = runBlocking(saveExecutor.asCoroutineDispatcher()) {
             com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().getAll()
@@ -603,43 +623,36 @@ class RenderScreensTest {
             "三爻原始", listOf(2, 7, 5),
             com.afterow.sanyaoyi.data.RecordCodec.decodeInts(rec.lines)
         )
-        org.junit.Assert.assertNull("保存后仍停留在本页", shadowOf(activity).nextStartedActivity)
 
-        // 关键：保存后文字保留、面板不收起，可继续编辑
-        org.junit.Assert.assertEquals("保存后输入文字应保留", "这次面试能否通过", question.text.toString())
-        org.junit.Assert.assertEquals("断语文字应保留", "本卦得旺，面试顺利", judgment.text.toString())
-        org.junit.Assert.assertEquals("保存后面板应保持展开", android.view.View.VISIBLE, panel.visibility)
-
-        // 继续编辑后再保存：更新同一条，不新增重复记录
-        judgment.setText("本卦得旺，面试顺利（事后补记：已通过）")
+        // 再次长按卦盘：浮窗载入同一条继续编辑，更新而非新增
+        longPressGuaCenter(activity)
         shadowOf(Looper.getMainLooper()).idle()
-        activity.findViewById<android.view.View>(R.id.recordSaveButton)!!.performClick()
+        // 等待浮窗异步 load（走 testSaveDispatcher）落地后再断言
+        runBlocking(saveExecutor.asCoroutineDispatcher()) { kotlinx.coroutines.delay(1) }
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        val dialog2 = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        val sheet2 = dialog2!!.window!!.decorView
+        org.junit.Assert.assertEquals("再次打开应载入已存所问", "这次面试能否通过",
+            sheet2.findViewById<android.widget.EditText>(R.id.questionInput).text.toString())
+        val judgment2 = sheet2.findViewById<android.widget.EditText>(R.id.judgmentInput)!!
+        judgment2.setText("本卦得旺，面试顺利（事后补记：已通过）")
+        sheet2.findViewById<android.view.View>(R.id.saveButton)!!.performClick()
         shadowOf(Looper.getMainLooper()).idle()
         val records2 = runBlocking(saveExecutor.asCoroutineDispatcher()) {
             com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao().getAll()
         }
         org.junit.Assert.assertEquals("再次保存应更新同一条，不新增", 1, records2.size)
         org.junit.Assert.assertEquals("断语应已更新", "本卦得旺，面试顺利（事后补记：已通过）", records2.first().judgment)
-        org.junit.Assert.assertEquals("编辑后文字仍保留", "本卦得旺，面试顺利（事后补记：已通过）", judgment.text.toString())
 
-        // 长按卦盘中心收起，再长按展开，文字仍在，节气卡随之还原/压缩
-        longPressGuaCenter(activity)
-        org.junit.Assert.assertEquals("收起", android.view.View.GONE, panel.visibility)
-        org.junit.Assert.assertEquals("收起后节气卡还原", heroHeightBefore, hero.layoutParams.height)
-        longPressGuaCenter(activity)
-        org.junit.Assert.assertEquals("重开", android.view.View.VISIBLE, panel.visibility)
-        org.junit.Assert.assertEquals("重开后文字仍在", "这次面试能否通过",
-            activity.findViewById<android.widget.EditText>(R.id.questionInput).text.toString())
-        shot(activity.window.decorView, "26_divination_record_inline")
-
-        // 另一种入口：在卦盘上向上滑同样能收起/展开，并联动节气卡高度
+        // 上滑卦盘同样弹出浮窗
         swipeUpOnGua(activity)
-        org.junit.Assert.assertEquals("上滑应收起记录", android.view.View.GONE, panel.visibility)
-        org.junit.Assert.assertEquals("上滑收起后节气卡还原", heroHeightBefore, hero.layoutParams.height)
-        swipeUpOnGua(activity)
-        org.junit.Assert.assertEquals("上滑应再次展开记录", android.view.View.VISIBLE, panel.visibility)
-        org.junit.Assert.assertTrue("上滑展开后节气卡压缩", hero.layoutParams.height < heroHeightBefore)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertNotNull("上滑卦盘应弹出记录浮窗",
+            org.robolectric.shadows.ShadowDialog.getLatestDialog())
         com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = null
+        com.afterow.sanyaoyi.RecordEditorSheet.testSaveDispatcher = null
     }
 
     /** 宋代水墨分享图：用真实排盘数据渲染并落盘，核对内容来自 eightChar */
@@ -854,6 +867,19 @@ class RenderScreensTest {
             "圆点行应居中：cellCenter=$cellCenter dotRowCenter=$dotRowCenter",
             kotlin.math.abs(cellCenter - dotRowCenter) <= 2f
         )
+        // 点详情里的卦例应弹出编辑浮窗，且浮窗含应验结果/时间、所问、断语
+        detailList.getChildAt(0).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val editDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+        org.junit.Assert.assertNotNull("点卦例应弹出编辑浮窗", editDialog)
+        val sheetView = editDialog!!.window!!.decorView
+        org.junit.Assert.assertNotNull("浮窗应含应验结果选项", findText(sheetView, "应验结果"))
+        org.junit.Assert.assertNotNull("浮窗应含应验时间", findText(sheetView, "应验时间"))
+        org.junit.Assert.assertNotNull("浮窗应含所问输入框", sheetView.findViewById<android.view.View>(R.id.questionInput))
+        org.junit.Assert.assertNotNull("浮窗应含断语输入框", sheetView.findViewById<android.view.View>(R.id.judgmentInput))
+        org.junit.Assert.assertNotNull("浮窗应含后续发展输入框", sheetView.findViewById<android.view.View>(R.id.feedbackInput))
+        editDialog.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
         shot(activity.window.decorView, "40_verify_calendar")
     }
 

@@ -268,7 +268,8 @@ class CaseActivity : AppCompatActivity() {
     }
 
     private fun openRecord(record: DivinationRecord) {
-        startActivity(RecordDetailActivity.createIntent(this, record.id))
+        // 编辑卦例统一走浮窗，保存/删除后刷新列表
+        RecordEditorSheet.edit(this, record.id) { loadRecords() }.show()
     }
 
     private fun confirmDelete(record: DivinationRecord) {

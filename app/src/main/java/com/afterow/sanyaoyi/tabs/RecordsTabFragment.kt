@@ -4,13 +4,14 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.BackupActivity
 import com.afterow.sanyaoyi.CaseActivity
-import com.afterow.sanyaoyi.DiscoverActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.NoteStore
 import com.afterow.sanyaoyi.data.Verification
+import com.afterow.sanyaoyi.data.WebDavConfig
 import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.paipan.PaipanSettingsActivity
 import com.afterow.sanyaoyi.paipan.SealSettingsActivity
@@ -28,6 +29,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private lateinit var paipanSummary: TextView
     private lateinit var sealSummary: TextView
     private lateinit var calendarSummary: TextView
+    private lateinit var backupSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -35,13 +37,16 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         paipanSummary = view.findViewById(R.id.paipanSummary)
         sealSummary = view.findViewById(R.id.sealSummary)
         calendarSummary = view.findViewById(R.id.calendarSummary)
+        backupSummary = view.findViewById(R.id.backupSummary)
+
+        // 数据备份：本地导出导入 + WebDAV 云备份
+        view.findViewById<View>(R.id.backupEntry).setOnClickListener {
+            startActivity(BackupActivity.createIntent(requireContext()))
+        }
+        updateBackupSummary()
+
         view.findViewById<View>(R.id.caseEntry).setOnClickListener {
             startActivity(CaseActivity.createIntent(requireContext()))
-        }
-
-        // 六十四卦 · 节气历（原「发现」页入口）
-        view.findViewById<View>(R.id.discoverEntry).setOnClickListener {
-            startActivity(DiscoverActivity.createIntent(requireContext()))
         }
 
         // 应期日历：按月回顾卦例应验情况
@@ -83,6 +88,13 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         if (::paipanSummary.isInitialized) updatePaipanSummary()
         if (::sealSummary.isInitialized) updateSealSummary()
         if (::calendarSummary.isInitialized) updateCalendarSummary()
+        if (::backupSummary.isInitialized) updateBackupSummary()
+    }
+
+    /** 备份入口副标题：是否已配置 WebDAV */
+    private fun updateBackupSummary() {
+        val cfg = WebDavConfig.get(requireContext())
+        backupSummary.text = if (cfg.isValid) "已配置 WebDAV · ${cfg.url}" else "本地导出导入 · WebDAV 云备份"
     }
 
     /** 应期日历入口副标题：本月已应验条数 */

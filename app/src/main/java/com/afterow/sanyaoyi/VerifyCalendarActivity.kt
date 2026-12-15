@@ -89,6 +89,11 @@ class VerifyCalendarActivity : AppCompatActivity() {
         }
     }
 
+    /** 浮窗保存/删除后：重读卦例并重绘月历与详情 */
+    private fun reloadAfterEdit() {
+        loadRecords()
+    }
+
     /** 取记录的起卦日期（dateTime 为 LocalDateTime 字符串） */
     private fun DivinationRecord.recordDate(): LocalDate? =
         runCatching { LocalDateTime.parse(dateTime).toLocalDate() }.getOrNull()
@@ -288,6 +293,15 @@ class VerifyCalendarActivity : AppCompatActivity() {
         list.removeAllViews()
         records.forEachIndexed { index, rec ->
             val item = layoutInflater.inflate(R.layout.item_verify_record, list, false)
+            // 点条目弹出编辑浮窗：可修改应验结果/时间、所问、断语、后续发展
+            item.isClickable = true
+            item.isFocusable = true
+            val ta = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            item.foreground = ta.getDrawable(0)
+            ta.recycle()
+            item.setOnClickListener {
+                RecordEditorSheet.edit(this, rec.id) { reloadAfterEdit() }.show()
+            }
             item.findViewById<TextView>(R.id.itemGua).text = "${rec.manGua} 之 ${rec.bianGua}"
             item.findViewById<TextView>(R.id.itemQuestion).text = rec.question.takeIf { it.isNotBlank() }
                 ?.let { "所问：$it" } ?: "（未填写所问之事）"

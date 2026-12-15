@@ -95,7 +95,7 @@ class DivinationActivity : AppCompatActivity() {
     /** 本页已保存的卦例 id：>0 表示再次保存走更新，避免重复插入 */
     private var savedRecordId: Long = 0L
 
-    /** 记录区手势状态：在卦盘上滑 / 长按中心展开；放在 Activity 顶层捕获，避开 ViewPager2 的事件消费 */
+    /** 记录手势状态：在卦盘上滑 / 长按中心弹出记录浮窗；放在 Activity 顶层捕获，避开 ViewPager2 的事件消费 */
     private var gestureDownX = 0f
     private var gestureDownY = 0f
     private var gestureFired = false
@@ -103,7 +103,7 @@ class DivinationActivity : AppCompatActivity() {
     private val recordLongPressRunnable = Runnable {
         if (!gestureFired) {
             gestureFired = true
-            toggleRecordPanel()
+            openRecordSheet()
         }
     }
 
@@ -204,10 +204,7 @@ class DivinationActivity : AppCompatActivity() {
         // 分享入口：节气卡右上角箭头图标（透明底），点击分享卦象
         binding.cardShareButton.setOnClickListener { shareChart() }
 
-        // 展开记录由 Activity.dispatchTouchEvent 顶层捕获：卦盘上滑 / 长按卦盘中心
-
-        // 页内「保存卦例」：直接入库；再次保存更新同一条
-        binding.recordSaveButton.setOnClickListener { saveRecordFromPanel() }
+        // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：卦盘上滑 / 长按卦盘中心
     }
 
     /** 生成卦象长图并进入内置预览页（与八字页「分享命盘」同一页） */
@@ -263,7 +260,7 @@ class DivinationActivity : AppCompatActivity() {
                     if (dy < -48 && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
                         gestureFired = true
                         gestureHandler.removeCallbacks(recordLongPressRunnable)
-                        toggleRecordPanel()
+                        openRecordSheet()
                     }
                 }
             }
@@ -288,23 +285,9 @@ class DivinationActivity : AppCompatActivity() {
         } catch (_: Exception) { }
     }
 
-    /** 展开/收起页内记录区，并同步压缩/还原节气卡高度 */
-    private fun toggleRecordPanel() {
+    /** 弹出记录编辑浮窗：不再内嵌面板、不压缩节气卡，从根源避免输入法挤压卦盘 */
+    private fun openRecordSheet() {
         gestureFeedback()
-        val expand = binding.recordPanel.visibility != View.VISIBLE
-        binding.recordPanel.visibility = if (expand) View.VISIBLE else View.GONE
-        val hero = binding.scrollView1
-        val targetDp = if (expand) 120 else 214
-        hero.layoutParams.height = (targetDp * resources.displayMetrics.density).toInt()
-        hero.requestLayout()
-        // 压缩态只留节气名与时间，隐藏公历/农历并缩小时间字号，避免上下两组文字重叠
-        binding.gregorianDateTextView.visibility = if (expand) View.GONE else View.VISIBLE
-        binding.lunarDateTextView.visibility = if (expand) View.GONE else View.VISIBLE
-        binding.timeText.textSize = if (expand) 24f else 32f
-    }
-
-    /** 把页内记录区的三项内容存入卦例库；再次保存更新同一条，不清空、不收起，便于继续编辑 */
-    private fun saveRecordFromPanel() {
         val lines = intent.getStringExtra(EXTRA_LIST_DATA)
             ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
         val changing = intent.getStringExtra(EXTRA_YAOBIAN_LIST)
@@ -313,44 +296,14 @@ class DivinationActivity : AppCompatActivity() {
             Toast.makeText(this, "起卦数据不完整", Toast.LENGTH_SHORT).show()
             return
         }
-        val chart = GuaCalculator().toggleElement(lines, changing)
-        if (chart.size < RESULT_SIZE) {
-            Toast.makeText(this, "排盘结果异常，无法保存", Toast.LENGTH_SHORT).show()
-            return
-        }
-        val question = binding.questionInput.text.toString().trim()
-        val judgment = binding.judgmentInput.text.toString().trim()
-        val feedback = binding.feedbackInput.text.toString().trim()
-        val record = DivinationRecord(
-            id = if (savedRecordId > 0) savedRecordId else 0,
-            createdAt = System.currentTimeMillis(),
-            source = intent.getStringExtra(EXTRA_SOURCE) ?: RecordSource.MANUAL,
-            dateTime = chartTime.toString(),
-            lines = RecordCodec.encodeInts(lines),
-            changingLines = RecordCodec.encodeInts(changing),
-            chart = RecordCodec.encodeStrings(chart),
-            manGua = chart[GuaCalculator.INDEX_MAN_GUA],
-            bianGua = chart[GuaCalculator.INDEX_BIAN_GUA],
-            question = question,
-            judgment = judgment,
-            feedback = feedback
-        )
-        val isUpdate = savedRecordId > 0
-        val appContext = applicationContext
-        lifecycleScope.launch {
-            val result = withContext(testSaveDispatcher ?: Dispatchers.IO) {
-                runCatching {
-                    val dao = AppDatabase.get(appContext).recordDao()
-                    if (isUpdate) dao.update(record) else savedRecordId = dao.insert(record)
-                }
-            }
-            result.onSuccess {
-                Toast.makeText(appContext, if (isUpdate) "已更新「我的」记录" else "已保存到「我的」", Toast.LENGTH_SHORT).show()
-                // 保留输入文字、面板不收起：用户可继续编辑后再保存
-            }.onFailure {
-                Toast.makeText(appContext, "保存失败：${it.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
+        RecordEditorSheet.create(
+            this, lines, changing, chartTime,
+            intent.getStringExtra(EXTRA_SOURCE) ?: RecordSource.MANUAL,
+            existingId = savedRecordId
+        ) { saved ->
+            // 浮窗保存/删除后回传 id：保存记住以便再次编辑同一条，删除则清零
+            savedRecordId = saved
+        }.show()
     }
 
 }

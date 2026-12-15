@@ -9,6 +9,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:usesCleartextTraffic="true"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sanyaoyi"
@@ -45,6 +46,9 @@
             android:exported="false" />
         <activity
             android:name=".VerifyCalendarActivity"
+            android:exported="false" />
+        <activity
+            android:name=".BackupActivity"
             android:exported="false" />
         <activity
             android:name=".BookDetailActivity"

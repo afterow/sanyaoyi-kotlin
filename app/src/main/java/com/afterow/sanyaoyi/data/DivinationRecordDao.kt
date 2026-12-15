@@ -11,6 +11,9 @@ interface DivinationRecordDao {
     @Insert
     fun insert(record: DivinationRecord): Long
 
+    @Insert
+    fun insertAll(records: List<DivinationRecord>)
+
     @Query("SELECT * FROM divination_record ORDER BY createdAt DESC")
     fun getAll(): List<DivinationRecord>
 
