@@ -2,6 +2,7 @@ package com.afterow.sanyaoyi.widgets
 
 import android.content.Context
 import android.graphics.Canvas
+import com.afterow.sanyaoyi.Appearance
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
@@ -34,7 +35,11 @@ class WheelView @JvmOverloads constructor(
 
     var onSelectedListener: ((index: Int, value: String) -> Unit)? = null
 
-    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调
+    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
+    private val dark = Appearance.isDark(context)
+    private val selectedColor = if (dark) 0xFFEDEAE3.toInt() else 0xFF1C1C1E.toInt()
+    private val normalColor = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAAAE.toInt()
+    private val centerBarColor = if (dark) 0xFF3A3A3C.toInt() else 0xFFE2E2E8.toInt()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15f * density
@@ -44,11 +49,10 @@ class WheelView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         textSize = 28f * density
         isFakeBoldText = true
-        color = 0xFF1C1C1E.toInt()
+        color = selectedColor
     }
-    private val normalColor = 0xFFAEAAAE.toInt()
     private val centerBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFFE2E2E8.toInt()   // 底色台阶（明确深于容器），不是描边
+        color = centerBarColor   // 底色台阶（明确深于容器），不是描边
         style = Paint.Style.FILL
     }
 
@@ -168,7 +172,7 @@ class WheelView @JvmOverloads constructor(
             }
             val paint = if (dist < 0.5f) selectedPaint else textPaint
             paint.alpha = alpha
-            paint.color = if (dist < 0.5f) 0xFF1A1A1A.toInt()
+            paint.color = if (dist < 0.5f) selectedColor
                 else (normalColor and 0x00FFFFFF) or (alpha shl 24)
             val fm = paint.fontMetrics
             val baseline = y - (fm.ascent + fm.descent) / 2f

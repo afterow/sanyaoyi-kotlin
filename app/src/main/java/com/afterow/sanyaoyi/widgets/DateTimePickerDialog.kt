@@ -13,6 +13,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import com.afterow.sanyaoyi.Appearance
 import com.afterow.sanyaoyi.utils.PillarTimeResolver
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
@@ -49,12 +50,16 @@ class DateTimePickerDialog(
     private fun dp(v: Float) = (v * dp).toInt()
     private fun fmt2(v: Int) = "%02d".format(v)
 
-    // 一地一墨一强调：地=白，两级冷灰台阶，墨=近黑，强调=墨本身
-    private val ink = 0xFF16161A.toInt()       // 墨 / 强调（确定底、选中字）
-    private val ink2 = 0xFF6E6E73.toInt()      // 常规次级字
-    private val ink3 = 0xFFAEAEB2.toInt()      // 注脚字
-    private val step1 = 0xFFF2F2F5.toInt()     // 台阶一：分段容器 / 输入框
-    private val step2 = 0xFFECECF0.toInt()     // 台阶二：滚轮选中行
+    // 一地一墨一强调：随 Night 反色。地=白/深，台阶=冷灰两级，墨=近黑/浅
+    private val dark = Appearance.isDark(context)
+    private val ink = if (dark) 0xFFEDEAE3.toInt() else 0xFF16161A.toInt()       // 主文字 / 选中字
+    private val ink2 = if (dark) 0xFFB6B6B3.toInt() else 0xFF6E6E73.toInt()      // 常规次级字
+    private val ink3 = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAEB2.toInt()      // 注脚字
+    private val step1 = if (dark) 0xFF2C2C2E.toInt() else 0xFFF2F2F5.toInt()     // 台阶一：分段容器 / 输入框
+    private val step2 = if (dark) 0xFF1C1C1E.toInt() else 0xFFECECF0.toInt()     // 台阶二：滚轮选中行
+    private val surface = if (dark) 0xFF1C1C1E.toInt() else Color.WHITE          // 面板底色
+    private val accent = if (dark) 0xFF2E7D32.toInt() else 0xFF16161A.toInt()    // 确定按钮底（配白字）
+    private val onStep = if (dark) 0xFF3A3A3C.toInt() else Color.WHITE           // 选中 pill 底（配 ink 字）
 
     // 字号三档
     private val sizeHero = 28f      // 特大：滚轮选中（在 WheelView）
@@ -76,7 +81,7 @@ class DateTimePickerDialog(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(Color.WHITE)
+                setColor(surface)
                 cornerRadii = floatArrayOf(
                     18f * dp(1f), 18f * dp(1f), 18f * dp(1f), 18f * dp(1f), 0f, 0f, 0f, 0f
                 )
@@ -115,7 +120,7 @@ class DateTimePickerDialog(
         val okBtn = TextView(context).apply {
             text = "确定"; textSize = sizeBody; typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            background = GradientDrawable().apply { setColor(ink); cornerRadius = dp(19f).toFloat() }
+            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(19f).toFloat() }
             layoutParams = LinearLayout.LayoutParams(dp(76f), dp(38f)).apply { marginStart = dp(10f) }
             setOnClickListener { onConfirm(current); dismiss() }
         }
@@ -247,7 +252,7 @@ class DateTimePickerDialog(
     private fun updateTabStyle() {
         fun style(t: TextView, active: Boolean) {
             t.background = if (active) GradientDrawable().apply {
-                setColor(Color.WHITE); cornerRadius = dp(19f).toFloat()
+                setColor(onStep); cornerRadius = dp(19f).toFloat()
             } else null
             t.setTextColor(if (active) ink else ink3)
             t.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT

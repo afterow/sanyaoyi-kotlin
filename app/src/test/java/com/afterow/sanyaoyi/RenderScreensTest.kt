@@ -922,6 +922,20 @@ class RenderScreensTest {
         shot(activity.window.decorView, "40_verify_calendar")
     }
 
+    /** 编辑出生时间弹窗：夜间全深色 + 滚轮反色 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun dateTimePickerNight() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val dialog = com.afterow.sanyaoyi.widgets.DateTimePickerDialog(
+            ctx, LocalDateTime.of(2026, 12, 12, 12, 27)
+        ) { }
+        dialog.show()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(dialog.window!!.decorView, "41_datetime_picker_night")
+        dialog.dismiss()
+    }
+
     /** 反射读取预览页当前水墨 bitmap，验证切换确实生成了图 */
     private fun inkField(activity: BaziSharePreviewActivity): android.graphics.Bitmap? = runCatching {
         val f = BaziSharePreviewActivity::class.java.getDeclaredField("inkBitmap")

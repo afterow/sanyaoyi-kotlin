@@ -16,6 +16,7 @@
     <color name="page_bg">#FF000000</color>
     <color name="bazi_bg">#FF121214</color>
     <color name="bazi_card">#FF1A1B1E</color>
+    <color name="tab_group_bg">#FF222327</color>
     <!-- 八字夜间：暖白正文 + 降饱和金 -->
     <color name="bazi_ink">#FFEDEAE3</color>
     <color name="bazi_ink2">#FFB6B6B3</color>

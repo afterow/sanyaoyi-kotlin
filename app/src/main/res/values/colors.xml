@@ -52,6 +52,8 @@
 
     <!-- 八字页固定问真纸色（不随整体主题偏移） -->
     <color name="bazi_bg">#FFFDFBF7</color>
+    <!-- 分段页签容器底：日间暖灰，夜间比页面背景稍亮的台阶色 -->
+    <color name="tab_group_bg">#FFF0ECE3</color>
     <color name="bazi_card">#FFFFFFFF</color>
     <!-- 八字正文语义色：随昼夜切换 -->
     <color name="bazi_ink">#FF1A1A1A</color>

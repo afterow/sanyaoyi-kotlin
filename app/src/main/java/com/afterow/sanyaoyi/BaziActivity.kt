@@ -831,7 +831,7 @@ class BaziActivity : AppCompatActivity() {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(AppColors.c(R.color.c_ffffff))
+                setColor(AppColors.c(R.color.bazi_card))
                 cornerRadius = 16.dp().toFloat()
             }
             setPadding(0, 4.dp(), 0, 4.dp())
