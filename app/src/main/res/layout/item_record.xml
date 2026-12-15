@@ -1,38 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/recordItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    android:background="@drawable/bg_book_item"
+    android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:paddingTop="15dp"
+    android:paddingBottom="15dp">
 
-    <TextView
-        android:id="@+id/recordTitle"
+    <!-- 第一行：所问之事（衬线墨色）+ 相对时间 -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="@color/bazi_ink"
-        android:textSize="17sp"
-        android:textStyle="bold" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/recordQuestion"
+        <TextView
+            android:id="@+id/recordQuestion"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:maxLines="1"
+            android:text="所问之事"
+            android:textColor="@color/bazi_ink"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/recordTime"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="刚刚"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 第二行：本卦三爻图 + 卦名 → 朱砂箭头 → 变卦三爻图 + 卦名 + 动爻 -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textColor="@color/bazi_ink2"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-    <TextView
-        android:id="@+id/recordMeta"
+        <com.afterow.sanyaoyi.widgets.HexagramGlyphView
+            android:id="@+id/glyphBen"
+            android:layout_width="26dp"
+            android:layout_height="30dp" />
+
+        <TextView
+            android:id="@+id/recordBenName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:text="本卦"
+            android:textColor="@color/bazi_ink"
+            android:textSize="15sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="12dp"
+            android:text="→"
+            android:textColor="@color/bazi_red"
+            android:textSize="16sp" />
+
+        <com.afterow.sanyaoyi.widgets.HexagramGlyphView
+            android:id="@+id/glyphBian"
+            android:layout_width="26dp"
+            android:layout_height="30dp" />
+
+        <TextView
+            android:id="@+id/recordBianName"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:text="变卦"
+            android:textColor="@color/bazi_ink"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/recordChanging"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="11dp"
+            android:text="动初"
+            android:textColor="@color/bazi_red"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <!-- 第三行：来源分类 + 应验状态（朱砂） -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="@color/bazi_ink3"
-        android:textSize="13sp" />
+        android:layout_marginTop="9dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
+        <TextView
+            android:id="@+id/recordSource"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="时间卦"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/recordDot"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text="·"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="12sp" />
+
+        <!-- 应验状态小圆点：颜色沿用应验日历四色（绿/橙/红/灰） -->
+        <View
+            android:id="@+id/verifyDot"
+            android:layout_width="6dp"
+            android:layout_height="6dp"
+            android:layout_marginStart="8dp"
+            android:background="@color/app_text_3" />
+
+        <TextView
+            android:id="@+id/recordVerify"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:text="待验证"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 细线分隔 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="15dp"
+        android:background="@color/bazi_sep" />
 </LinearLayout>

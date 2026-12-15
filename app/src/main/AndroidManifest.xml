@@ -51,6 +51,10 @@
             android:name=".BackupActivity"
             android:exported="false" />
         <activity
+            android:name=".AiSettingsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Sanyaoyi.Paper" />
+        <activity
             android:name=".BookDetailActivity"
             android:exported="false" />
         <activity

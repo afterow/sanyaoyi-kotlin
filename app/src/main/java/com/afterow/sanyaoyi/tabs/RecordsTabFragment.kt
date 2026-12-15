@@ -4,10 +4,12 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.AiSettingsActivity
 import com.afterow.sanyaoyi.BackupActivity
 import com.afterow.sanyaoyi.CaseActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.VerifyCalendarActivity
+import com.afterow.sanyaoyi.data.AiConfig
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.NoteStore
 import com.afterow.sanyaoyi.data.Verification
@@ -30,6 +32,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private lateinit var sealSummary: TextView
     private lateinit var calendarSummary: TextView
     private lateinit var backupSummary: TextView
+    private lateinit var aiSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -38,6 +41,13 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         sealSummary = view.findViewById(R.id.sealSummary)
         calendarSummary = view.findViewById(R.id.calendarSummary)
         backupSummary = view.findViewById(R.id.backupSummary)
+        aiSummary = view.findViewById(R.id.aiSummary)
+
+        // AI 解读设置：自带 Key 的解卦与八字解读
+        view.findViewById<View>(R.id.aiEntry).setOnClickListener {
+            startActivity(AiSettingsActivity.createIntent(requireContext()))
+        }
+        updateAiSummary()
 
         // 数据备份：本地导出导入 + WebDAV 云备份
         view.findViewById<View>(R.id.backupEntry).setOnClickListener {
@@ -89,6 +99,13 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         if (::sealSummary.isInitialized) updateSealSummary()
         if (::calendarSummary.isInitialized) updateCalendarSummary()
         if (::backupSummary.isInitialized) updateBackupSummary()
+        if (::aiSummary.isInitialized) updateAiSummary()
+    }
+
+    /** AI 入口副标题：是否已配置 Key */
+    private fun updateAiSummary() {
+        val cfg = AiConfig.get(requireContext())
+        aiSummary.text = if (cfg.isValid) "已配置 · ${cfg.maskedKey} · ${cfg.model}" else "自带 API Key · 解卦与八字解读"
     }
 
     /** 备份入口副标题：是否已配置 WebDAV */

@@ -425,12 +425,14 @@ class RenderScreensTest {
                         createdAt = 1765500000000L + i,
                         source = com.afterow.sanyaoyi.data.RecordSource.TIME,
                         dateTime = "2026-12-1${2 + i}T12:27",
-                        lines = "1,0,1,1,0,1",
-                        changingLines = "2",
+                        lines = if (i == 0) "[1,0,1]" else "[0,1,0]",
+                        changingLines = if (i == 0) "[0]" else "[2]",
                         chart = "",
-                        manGua = if (i == 0) "山火贲" else "水雷屯",
-                        bianGua = if (i == 0) "风火家人" else "水泽节",
-                        question = if (i == 0) "年底这笔款能不能到账" else "换工作的时机"
+                        manGua = if (i == 0) "离" else "坎",
+                        bianGua = if (i == 0) "艮" else "巽",
+                        question = if (i == 0) "年底这笔款能不能到账" else "换工作的时机",
+                        verification = if (i == 0) com.afterow.sanyaoyi.data.Verification.YES
+                                       else com.afterow.sanyaoyi.data.Verification.PART
                     )
                 )
             }
@@ -458,6 +460,27 @@ class RenderScreensTest {
         val activity = Robolectric.buildActivity(CaseActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(activity.window.decorView, "36_case_night")
+
+        // 夜间「我的卦例」：验证卦图暗色主题下仍可见
+        com.afterow.sanyaoyi.data.AppDatabase.ioExecutor.submit {
+            val dao = com.afterow.sanyaoyi.data.AppDatabase.get(context).recordDao()
+            dao.insert(
+                com.afterow.sanyaoyi.data.DivinationRecord(
+                    createdAt = 1765500000000L,
+                    source = com.afterow.sanyaoyi.data.RecordSource.TIME,
+                    dateTime = "2026-12-16T12:27",
+                    lines = "[1,0,0]", changingLines = "[1]", chart = "[]",
+                    manGua = "震", bianGua = "兑",
+                    question = "换工作的时机",
+                    verification = com.afterow.sanyaoyi.data.Verification.NO
+                )
+            )
+        }.get()
+        activity.findViewById<android.view.View>(R.id.tabRecord).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        Thread.sleep(600)
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(activity.window.decorView, "37_case_records_night")
     }
 
     private fun divinationAt(page: Int, name: String) {

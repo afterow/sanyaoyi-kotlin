@@ -204,7 +204,60 @@ class DivinationActivity : AppCompatActivity() {
         // 分享入口：节气卡右上角箭头图标（透明底），点击分享卦象
         binding.cardShareButton.setOnClickListener { shareChart() }
 
+        // AI 解卦：把当前卦象组装成 prompt 交 AI 解读
+        binding.aiDivinationButton.setOnClickListener { openAiReading() }
+
         // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：卦盘上滑 / 长按卦盘中心
+    }
+
+    /** 组装当前卦象的结构化数据，交给 AI 解读浮窗 */
+    private fun openAiReading() {
+        val lines = intent.getStringExtra(EXTRA_LIST_DATA)
+            ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        val changing = intent.getStringExtra(EXTRA_YAOBIAN_LIST)
+            ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
+        if (lines.size < 3) {
+            android.widget.Toast.makeText(this, "卦象数据异常，无法解读", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        val result = com.afterow.sanyaoyi.utils.GuaCalculator().toggleElement(lines, changing)
+        if (result.size < com.afterow.sanyaoyi.utils.GuaCalculator.RESULT_SIZE) {
+            android.widget.Toast.makeText(this, "卦象数据异常，无法解读", android.widget.Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 四柱用当前页头已算好的八字（八个字），直接取展示文本
+        val stemText = binding.stemRowText.text?.toString().orEmpty().replace("  ", " ")
+        val branchText = binding.branchRowText.text?.toString().orEmpty().replace("  ", " ")
+        val pillarText = stemText.split(" ").zip(branchText.split(" "))
+            .take(4).joinToString(" ") { (s, b) -> "$s$b" }
+        val savedId = savedRecordId
+
+        // 若本卦例已保存，在 IO 线程取回所问之事作为解读背景；否则跳过
+        lifecycleScope.launch {
+            val question = if (savedId > 0) withContext(Dispatchers.IO) {
+                runCatching {
+                    com.afterow.sanyaoyi.data.AppDatabase.get(applicationContext)
+                        .recordDao().getAll().firstOrNull { it.id == savedId }?.question
+                }.getOrNull().orEmpty()
+            } else ""
+
+            val prompt = com.afterow.sanyaoyi.data.AiPrompts.buildGuaPrompt(
+                question = question,
+                benGua = result[GuaCalculator.INDEX_MAN_GUA],
+                bianGua = result[GuaCalculator.INDEX_BIAN_GUA],
+                huBen = result[GuaCalculator.INDEX_HU_BEN],
+                huBian = result[GuaCalculator.INDEX_HU_BIAN],
+                lines = lines.map { if (it % 2 == 0) 0 else 1 },
+                changingLines = changing,
+                pillars = pillarText
+            )
+            AiResultSheet.open(
+                this@DivinationActivity,
+                title = "AI 解卦 · ${result[GuaCalculator.INDEX_MAN_GUA]}之${result[GuaCalculator.INDEX_BIAN_GUA]}",
+                systemPrompt = com.afterow.sanyaoyi.data.AiPrompts.SYSTEM_GUA,
+                userPrompt = prompt
+            )
+        }
     }
 
     /** 生成卦象长图并进入内置预览页（与八字页「分享命盘」同一页） */

@@ -822,6 +822,7 @@ class BaziActivity : AppCompatActivity() {
         val items = mutableListOf("换太极点")
         if (taijiStem != null) items.add("回到日主立极")
         items.add("编辑出生时间")
+        items.add("AI 解读八字")
         items.add("分享命盘")
 
         val dialog = Dialog(this)
@@ -861,6 +862,7 @@ class BaziActivity : AppCompatActivity() {
                         }
                         "回到日主立极" -> resetTaiji()
                         "编辑出生时间" -> editBirthTime()
+                        "AI 解读八字" -> openAiBaziReading()
                         "分享命盘" -> shareChart()
                     }
                 }
@@ -873,6 +875,53 @@ class BaziActivity : AppCompatActivity() {
             setGravity(Gravity.CENTER)
         }
         dialog.show()
+    }
+
+    /** 组装当前命盘的结构化数据，交给 AI 解读浮窗 */
+    private fun openAiBaziReading() {
+        val dayStem = baseStem
+        // 四柱 + 每柱天干十神 / 地支本气十神（复用分享图的组装逻辑）
+        val pillarParts = eightChar.let { ec ->
+            listOf(ec.year, ec.month, ec.day, ec.hour).map { p ->
+                val stemStar = dayStem.getTenStar(p.heavenStem).name
+                val branchStar = p.earthBranch.hideHeavenStems.firstOrNull()?.heavenStem
+                    ?.let { dayStem.getTenStar(it).name } ?: ""
+                "${p.heavenStem.name}${p.earthBranch.name}（$stemStar${if (branchStar.isNotBlank()) "/$branchStar" else ""}）"
+            }
+        }
+        val pillarsText = pillarParts.joinToString("  ")
+        val elementText = binding.elementText.text?.toString()?.trim().orEmpty()
+        val dayMasterText = "${dayStem.name}${dayStem.element.name}"
+        val shenShaText = shenShaColumns.flatten().distinct().take(12).joinToString("、")
+        val fortuneText = buildString {
+            if (decades.indices.contains(decadeIndex)) {
+                append("大运：").append(decades[decadeIndex].sixtyCycle.name).append("　")
+            }
+            if (years.indices.contains(yearIndex)) {
+                append("流年：").append(years[yearIndex].sixtyCycle.name)
+            }
+        }
+        val genderText = if (gender == com.tyme.enums.Gender.MAN) "男" else "女"
+        val birthText = birthTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm"))
+        val noteText = binding.noteInput.text?.toString()?.trim().orEmpty()
+
+        val prompt = com.afterow.sanyaoyi.data.AiPrompts.buildBaziPrompt(
+            gender = genderText,
+            birth = birthText,
+            pillarsText = pillarsText,
+            dayMaster = dayMasterText,
+            tenGods = "", // 十神已随每柱标注
+            elements = elementText,
+            shenSha = shenShaText,
+            fortune = fortuneText,
+            note = noteText
+        )
+        AiResultSheet.open(
+            this,
+            title = "AI 解读八字",
+            systemPrompt = com.afterow.sanyaoyi.data.AiPrompts.SYSTEM_BAZI,
+            userPrompt = prompt
+        )
     }
 
     private fun editBirthTime() {

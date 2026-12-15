@@ -193,8 +193,25 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="6dp"
-        android:layout_marginBottom="28dp"
+        android:layout_marginBottom="8dp"
         android:layout_weight="1000" />
+
+    <!-- AI 解卦入口 -->
+    <TextView
+        android:id="@+id/aiDivinationButton"
+        android:layout_width="match_parent"
+        android:layout_height="42dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/btn_outline_green"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center"
+        android:text="✦  AI 解卦"
+        android:textColor="@color/bazi_green"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
     <!-- 页内记录区：像八字页「断事笔记」一样直接内嵌在页面中，上滑或长按卦盘中心展开 -->
     <LinearLayout
