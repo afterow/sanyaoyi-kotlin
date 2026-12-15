@@ -15,10 +15,15 @@ android {
         applicationId = "com.afterow.sanyaoyi"
         minSdk = 30
         targetSdk = 35
-        versionCode = 20
-        versionName = "1.16.8"
+        versionCode = 22
+        versionName = "1.17.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // 正文已是 Brotli 压缩，避免打包时二次 deflate（否则省不下体积）
+    androidResources {
+        noCompress += "br"
     }
     
     signingConfigs {
@@ -69,6 +74,7 @@ dependencies {
     implementation(libs.androidx.navigation.ui.ktx)
 
     implementation(libs.tyme4j)
+    implementation(libs.brotli.dec) // 学堂正文 Brotli 解压
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

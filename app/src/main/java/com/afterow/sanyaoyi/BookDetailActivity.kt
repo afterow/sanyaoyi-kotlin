@@ -37,18 +37,19 @@ class BookDetailActivity : AppCompatActivity() {
             }
         } catch (e: Exception) {}
 
-        findViewById<View>(R.id.btnToc).setOnClickListener { openWeb(book.detailUrl) }
-        findViewById<View>(R.id.btnRead).setOnClickListener { openWeb(book.detailUrl) }
+        val readAction = View.OnClickListener {
+            startActivity(BookReaderActivity.createIntent(this, bookName))
+        }
+        findViewById<View>(R.id.btnToc).setOnClickListener {
+            startActivity(BookReaderActivity.createIntent(this, bookName, openToc = true))
+        }
+        findViewById<View>(R.id.btnRead).setOnClickListener(readAction)
     }
 
     private fun formatNum(s: String): String = try {
         val n = s.toInt()
         if (n >= 10000) String.format("%.1f万", n / 10000f) else s
     } catch (e: Exception) { s }
-
-    private fun openWeb(url: String) {
-        startActivity(BookReaderActivity.createIntent(this, url, bookName))
-    }
 
     companion object {
         fun createIntent(context: Context, bookName: String): Intent =

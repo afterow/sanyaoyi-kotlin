@@ -49,7 +49,7 @@ class RenderSchoolTest {
         shadowOf(Looper.getMainLooper()).idle()
         org.junit.Assert.assertEquals("渊海子平", activity.findViewById<android.widget.TextView>(R.id.detailName).text.toString())
         org.junit.Assert.assertEquals("[宋]徐大升", activity.findViewById<android.widget.TextView>(R.id.detailAuthor).text.toString())
-        org.junit.Assert.assertEquals("26.9万", activity.findViewById<android.widget.TextView>(R.id.detailWords).text.toString())
+        org.junit.Assert.assertEquals("6.1万", activity.findViewById<android.widget.TextView>(R.id.detailWords).text.toString())
         shot(activity.window.decorView, "school_detail")
     }
     @Test
@@ -62,8 +62,34 @@ class RenderSchoolTest {
         val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.bookList)
         shadowOf(Looper.getMainLooper()).idle()
         println("bookList items: ${rv?.adapter?.itemCount}")
-        org.junit.Assert.assertEquals(31, rv?.adapter?.itemCount)
+        org.junit.Assert.assertEquals(34, rv?.adapter?.itemCount)
         shot(activity.window.decorView, "school_books")
+    }
+
+    @Test
+    fun 五类分类切换显示对应书单() {
+        val activity = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
+            .selectedItemId = R.id.nav_school
+        shadowOf(Looper.getMainLooper()).idle()
+        val catRow = activity.findViewById<android.view.ViewGroup>(R.id.categoryRow)
+        val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.bookList)
+        // categoryRow 5 个子项：山医命相卜（据正文核查后：山44/医45/命34/相45/卜49）
+        org.junit.Assert.assertEquals(5, catRow.childCount)
+        org.junit.Assert.assertEquals(34, rv.adapter?.itemCount)
+        // 切到「医」-> 45 本
+        catRow.getChildAt(1).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals(45, rv.adapter?.itemCount)
+        // 切到「卜」-> 49 本
+        catRow.getChildAt(4).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals(49, rv.adapter?.itemCount)
+        // 切到「山」-> 44 本
+        catRow.getChildAt(0).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals(44, rv.adapter?.itemCount)
+        shot(activity.window.decorView, "school_shan")
     }
 
     @Test

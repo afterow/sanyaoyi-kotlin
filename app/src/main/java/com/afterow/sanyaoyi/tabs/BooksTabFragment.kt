@@ -6,7 +6,6 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -19,15 +18,22 @@ import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
 
 /**
- * 学堂：山医命相卜分类 + 卷目 + 命理古籍 31 册。
+ * 学堂：山医命相卜分类 + 卷目 + 五术古籍 225 册。
  * 简洁风格，与 App 苹果式中性灰白设计语言统一。
  */
 class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
 
-    private val categories = listOf("山", "医", "命", "相", "卜")
+    private val categories = BookCatalog.categories
     private var currentCategory = "命"
-    private val volumes = listOf("八字命理", "紫微斗数", "七政四余")
-    private var currentVolume = "八字命理"
+    /** 每个分类一个卷目名（名实相符），切换分类时卷目随之切换 */
+    private val volumeMap = mapOf(
+        "山" to "丹道养生",
+        "医" to "医家经典",
+        "命" to "命理星占",
+        "相" to "相术风水",
+        "卜" to "易占壬遁"
+    )
+    private val currentVolume: String get() = volumeMap[currentCategory].orEmpty()
     private var keyword = ""
 
     private lateinit var recyclerView: RecyclerView
@@ -44,7 +50,7 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
         searchEdit = view.findViewById(R.id.bookSearch)
 
         adapter = BookAdapter(emptyList()) { openBook(it) }
-        recyclerView.layoutManager = GridLayoutManager(requireContext(), 3)
+        recyclerView.layoutManager = GridLayoutManager(requireContext(), 4)
         recyclerView.adapter = adapter
 
         buildCategoryRow()
@@ -80,11 +86,11 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
                 setOnClickListener {
                     if (currentCategory != cat) {
                         currentCategory = cat
+                        keyword = ""
+                        searchEdit.setText("")
                         buildCategoryRow()
+                        buildVolumeRow()
                         refreshList()
-                        if (cat != "命") {
-                            Toast.makeText(requireContext(), "$cat 门典籍整理中", Toast.LENGTH_SHORT).show()
-                        }
                     }
                 }
             }
@@ -112,38 +118,22 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
 
     private fun buildVolumeRow() {
         volumeRow.removeAllViews()
-        volumes.forEach { vol ->
-            val on = vol == currentVolume
-            // Editorial 卷目：纯文字，选中朱砂加粗 + 下划线
-            val tv = TextView(requireContext()).apply {
-                text = vol
-                textSize = 14f
-                gravity = android.view.Gravity.CENTER
-                isSingleLine = true
-                typeface = try {
-                    androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.noto_serif_sc_subset)
-                } catch (e: Exception) { typeface }
-                setTypeface(typeface, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                setTextColor(resources.getColor(
-                    if (on) R.color.school_accent else R.color.school_ink_3, null))
-                setPadding(16, 5, 16, 7)
-                setOnClickListener {
-                    if (currentVolume != vol) {
-                        currentVolume = vol
-                        buildVolumeRow()
-                        refreshList()
-                        if (vol != "八字命理") {
-                            Toast.makeText(requireContext(), "$vol 卷目整理中", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            }
-            volumeRow.addView(tv, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                leftMargin = dp(4); rightMargin = dp(4)
-            })
-        }
+        // 每个分类一个卷目名，仅作当前分类的说明，不再显示其它分类的卷目
+        val vol = currentVolume
+        volumeRow.visibility = if (vol.isEmpty()) android.view.View.GONE else android.view.View.VISIBLE
+        if (vol.isEmpty()) return
+        volumeRow.addView(TextView(requireContext()).apply {
+            text = vol
+            textSize = 14f
+            gravity = android.view.Gravity.CENTER
+            isSingleLine = true
+            typeface = try {
+                androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.noto_serif_sc_subset)
+            } catch (e: Exception) { typeface }
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(resources.getColor(R.color.school_accent, null))
+            setPadding(16, 5, 16, 7)
+        })
     }
 
     /** 刊头引首闲章：朱砂阳文小篆，显示当前节气末字（大雪→雪、冬至→至） */
@@ -168,12 +158,7 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
     }
 
     private fun refreshList() {
-        if (currentCategory != "命" || currentVolume != "八字命理") {
-            adapter = BookAdapter(emptyList()) { openBook(it) }
-            recyclerView.adapter = adapter
-            return
-        }
-        val base = BookCatalog.bazi
+        val base = BookCatalog.forCategory(currentCategory)
         val filtered = if (keyword.isBlank()) base else base.filter {
             it.name.contains(keyword, ignoreCase = true) || it.author.contains(keyword, ignoreCase = true)
         }

@@ -6,12 +6,12 @@
     android:background="@color/school_paper"
     android:orientation="vertical">
 
-    <!-- Masthead：宋体标题 + 朱砂短线（Editorial 刊头，收紧） -->
+    <!-- Masthead：宋体标题 + 朱砂短线（收紧：上边距 10→8、标题 26→23sp、闲章 34→30dp） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="10dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
@@ -22,7 +22,7 @@
             android:fontFamily="@font/noto_serif_sc_subset"
             android:text="学堂"
             android:textColor="@color/school_ink"
-            android:textSize="26sp"
+            android:textSize="23sp"
             android:textStyle="bold" />
 
         <View
@@ -32,16 +32,16 @@
             android:layout_marginTop="3dp"
             android:background="@color/school_accent" />
 
-        <!-- 引首闲章：朱砂阳文印，小篆节气字，盖于刊头右上角 -->
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1" />
 
+        <!-- 引首闲章：应期日历入口 -->
         <TextView
             android:id="@+id/pageSeal"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
             android:background="@drawable/bg_school_seal_solid"
             android:clickable="true"
             android:contentDescription="应期日历"
@@ -51,28 +51,16 @@
             android:paddingBottom="2dp"
             android:text="雪"
             android:textColor="@color/white"
-            android:textSize="19sp" />
+            android:textSize="17sp" />
     </LinearLayout>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="21dp"
-        android:layout_marginTop="3dp"
-        android:layout_marginEnd="20dp"
-        android:fontFamily="@font/noto_serif_sc_subset"
-        android:letterSpacing="0.1"
-        android:text="命理古籍 · 承古阅典"
-        android:textColor="@color/school_accent"
-        android:textSize="11sp" />
-
-    <!-- 搜索：下划线式，收紧高度与间距 -->
+    <!-- 搜索：下划线式，高度 38→34dp，去掉冗余副标题以省垂直空间 -->
     <EditText
         android:id="@+id/bookSearch"
         android:layout_width="match_parent"
-        android:layout_height="38dp"
+        android:layout_height="34dp"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="6dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_book_search"
         android:hint="搜索书名或作者"
@@ -86,45 +74,37 @@
         android:textColorHint="@color/school_ink_3"
         android:textSize="13sp" />
 
-    <!-- 山医命相卜：纯文字 tab（无容器），铺满等分 -->
+    <!-- 山医命相卜：纯文字 tab，等分铺满 -->
     <LinearLayout
         android:id="@+id/categoryRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:orientation="horizontal" />
 
-    <!-- 卷目标签：水平居中 -->
+    <!-- 卷目标签：水平居中，收紧上边距与内边距 -->
     <LinearLayout
         android:id="@+id/volumeRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_horizontal"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp" />
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp" />
 
-    <!-- 分隔细线 -->
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginEnd="20dp"
-        android:background="@color/school_line" />
-
+    <!-- 书本网格：去掉分隔线、上边距 12→6dp，左右内边距 16→12dp -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/bookList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="16dp" />
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="12dp" />
 
 </LinearLayout>

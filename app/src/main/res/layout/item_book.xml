@@ -4,11 +4,11 @@
     android:id="@+id/bookItemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
+    android:layout_marginBottom="8dp"
     android:clipChildren="false"
     android:orientation="vertical">
 
-    <!-- 书封 + 隔板：书底紧贴隔板，同排拼接成连续书架 -->
+    <!-- 书封 + 隔板：书底紧贴隔板，同排拼接成连续书架（4列缩小：封面 156→118dp） -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -18,16 +18,16 @@
         <com.afterow.sanyaoyi.widgets.RoundedImageView
             android:id="@+id/bookCover"
             android:layout_width="match_parent"
-            android:layout_height="156dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginEnd="10dp"
+            android:layout_height="118dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginEnd="6dp"
             android:contentDescription="@null"
             android:scaleType="fitXY"
             app:rivCornerRadius="2dp" />
 
         <View
             android:layout_width="match_parent"
-            android:layout_height="10dp"
+            android:layout_height="8dp"
             android:background="@drawable/bg_book_shelf" />
     </LinearLayout>
 
@@ -35,35 +35,35 @@
         android:id="@+id/bookName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="9dp"
+        android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:fontFamily="@font/noto_serif_sc_subset"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
         android:textColor="@color/school_ink"
-        android:textSize="13sp"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
     <View
-        android:layout_width="12dp"
+        android:layout_width="10dp"
         android:layout_height="1dp"
         android:layout_gravity="center"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="3dp"
         android:background="@color/school_accent" />
 
     <TextView
         android:id="@+id/bookAuthor"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="1"
-        android:paddingStart="4dp"
-        android:paddingEnd="4dp"
+        android:paddingStart="2dp"
+        android:paddingEnd="2dp"
         android:textColor="@color/school_ink_2"
-        android:textSize="10sp" />
+        android:textSize="9sp" />
 
 </LinearLayout>

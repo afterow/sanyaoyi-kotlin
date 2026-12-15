@@ -1,26 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/readerRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bazi_bg"
-    android:orientation="vertical">
+    android:background="@color/bazi_bg">
 
-    <LinearLayout
+    <!-- 正文：铺满全屏，点击三分区由代码处理 -->
+    <ScrollView
+        android:id="@+id/readerScroll"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <TextView
+            android:id="@+id/readerText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:lineSpacingExtra="8dp"
+            android:paddingStart="22dp"
+            android:paddingTop="30dp"
+            android:paddingEnd="22dp"
+            android:paddingBottom="140dp"
+            android:textColor="@color/bazi_ink"
+            android:textSize="18sp" />
+    </ScrollView>
+
+    <!-- 顶部菜单浮层（默认隐藏） -->
+    <LinearLayout
+        android:id="@+id/readerTopBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@color/bazi_bg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp">
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:visibility="gone">
 
         <ImageView
             android:id="@+id/readerBack"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:contentDescription="返回"
-            android:padding="10dp"
+            android:padding="11dp"
             android:src="@drawable/ic_back" />
 
         <TextView
@@ -36,40 +64,149 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <ImageView
-            android:id="@+id/readerRefresh"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+        <TextView
+            android:id="@+id/readerCatalog"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="刷新"
-            android:padding="11dp"
-            android:src="@drawable/ic_refresh" />
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="目录"
+            android:textColor="@color/bazi_ink2"
+            android:textSize="15sp" />
 
-        <ImageView
-            android:id="@+id/readerExternal"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+        <TextView
+            android:id="@+id/readerSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
-            android:contentDescription="浏览器打开"
-            android:padding="10dp"
-            android:src="@drawable/ic_external" />
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:text="设置"
+            android:textColor="@color/bazi_ink2"
+            android:textSize="15sp" />
     </LinearLayout>
 
-    <ProgressBar
-        android:id="@+id/readerProgress"
-        style="?android:attr/progressBarStyleHorizontal"
+    <!-- 底部菜单浮层（默认隐藏）：上一节 / 进度 / 下一节 + 快捷排版 -->
+    <LinearLayout
+        android:id="@+id/readerBottomBar"
         android:layout_width="match_parent"
-        android:layout_height="2dp"
-        android:indeterminate="false"
-        android:max="100"
-        android:progressTint="@color/bazi_green" />
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@color/bazi_bg"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="14dp"
+        android:visibility="gone">
 
-    <WebView
-        android:id="@+id/readerWebView"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-</LinearLayout>
+            <TextView
+                android:id="@+id/readerPrev"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:text="上一节"
+                android:textColor="@color/bazi_ink2"
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/readerSeek"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="1000"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp" />
+
+            <TextView
+                android:id="@+id/readerNext"
+                android:layout_width="wrap_content"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:gravity="center"
+                android:minWidth="64dp"
+                android:text="下一节"
+                android:textColor="@color/bazi_ink2"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/readerSizeDown"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:gravity="center"
+                android:text="A−"
+                android:textColor="@color/bazi_ink2"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/readerSizeUp"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:gravity="center"
+                android:text="A＋"
+                android:textColor="@color/bazi_ink2"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/readerThemeToggle"
+                android:layout_width="0dp"
+                android:layout_height="40dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:gravity="center"
+                android:text="夜间"
+                android:textColor="@color/bazi_ink2"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/readerProgress"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:text="0%"
+                android:textColor="@color/bazi_ink3"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:text="点击屏幕中部显示菜单 · 上翻 / 下翻"
+            android:textColor="@color/bazi_ink3"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+</FrameLayout>
