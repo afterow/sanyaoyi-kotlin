@@ -14,5 +14,7 @@ internal data class BaziCell(
     val alignStart: Boolean = false,
     val verticalTop: Boolean = false,
     /** 换太极点：当前太极点所在的字用金褐色实心胶囊标出（与问真同款） */
-    val mark: Boolean = false
+    val mark: Boolean = false,
+    /** 干支关系聚焦列：淡色底框标出当前连线聚焦的柱 */
+    val focus: Boolean = false
 )

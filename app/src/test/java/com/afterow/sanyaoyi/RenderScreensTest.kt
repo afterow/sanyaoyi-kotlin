@@ -936,6 +936,123 @@ class RenderScreensTest {
         dialog.dismiss()
     }
 
+    /** 专业细盘完整功能预览：胎命身 + 流时 + 干支关系连线（所有两两） */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun baziDetailFullFeatures() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.reset(ctx)
+        // 开启流时开关
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_time", true)
+        // 开启所有细盘字段，便于观察
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_day", true)
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_month", true)
+        val intent = BaziActivity.createIntent(ctx, LocalDateTime.of(2026, 12, 12, 12, 27, 36))
+        val activity = Robolectric.buildActivity(BaziActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        // 开胎命身
+        activity.fetalBodyMode = true
+        // 选中流月/流日/流时，使细盘出现流运列
+        activity.vm.monthIndex = 0
+        activity.vm.dayIndex = 0
+        val yr = activity.years.getOrNull(activity.vm.yearIndex)
+        val mo = yr?.months?.getOrNull(0)
+        if (mo != null && mo.days.isNotEmpty()) {
+            activity.days = mo.days
+            activity.vm.dayIndex = 0
+            activity.hours = activity.days[0].getHours()
+            activity.hourIndex = 0
+        }
+        val tabs = activity.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs)
+        tabs.getTabAt(2)?.select()
+        shadowOf(Looper.getMainLooper()).idle()
+        scrollTop(activity)
+        shot(activity.window.decorView, "50_bazi_detail_full_features_night")
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.reset(ctx)
+    }
+
+    /** 干支关系图：细盘神煞下方入口按钮 → 点击进入独立页 → 独立页类型按钮显隐 */
+    @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun relationGraphInteractions() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.reset(ctx)
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_time", true)
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_day", true)
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setMajor(ctx, "scroll_month", true)
+        val intent = BaziActivity.createIntent(ctx, LocalDateTime.of(2026, 12, 12, 12, 27, 36))
+        val activity = Robolectric.buildActivity(BaziActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        activity.fetalBodyMode = true
+        activity.vm.monthIndex = 0
+        activity.vm.dayIndex = 0
+        val yr = activity.years.getOrNull(activity.vm.yearIndex)
+        val mo = yr?.months?.getOrNull(0)
+        if (mo != null && mo.days.isNotEmpty()) {
+            activity.days = mo.days
+            activity.vm.dayIndex = 0
+            activity.hours = activity.days[0].getHours()
+            activity.hourIndex = 0
+        }
+        val tabs = activity.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs)
+        tabs.getTabAt(2)?.select()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        fun findView(v: View, predicate: (View) -> Boolean): View? {
+            if (predicate(v)) return v
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findView(v.getChildAt(i), predicate)?.let { return it }
+            return null
+        }
+
+        // 1) 细盘里应有入口按钮，且不再是常驻的关系图画布
+        val entry = findView(activity.window.decorView) { v ->
+            v is android.widget.TextView && v.text?.toString()?.contains("干支关系图") == true && v.isClickable
+        }
+        org.junit.Assert.assertNotNull("细盘应有干支关系图入口按钮", entry)
+        // 细盘不再内嵌类型筛选按钮（合冲刑害克生那排已迁到独立页）
+        val inlineKindBtn = findView(activity.window.decorView) { v ->
+            v is android.widget.TextView && v.isClickable &&
+                v.text?.toString() in setOf("合", "冲", "刑", "害", "克", "生")
+        }
+        org.junit.Assert.assertNull("细盘不应再内嵌关系类型按钮", inlineKindBtn)
+        scrollBottom(activity)
+        shot(activity.window.decorView, "53_detail_graph_entry")
+
+        // 2) 点击入口 → 启动独立页
+        entry!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val started = shadowOf(activity).nextStartedActivity
+        org.junit.Assert.assertEquals(
+            RelationGraphActivity::class.java.name,
+            started?.component?.className
+        )
+        val graphActivity = Robolectric.buildActivity(
+            RelationGraphActivity::class.java, started
+        ).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        // 3) 独立页默认全类型，连线用主表的 RelationDrawable
+        var drawableCount = 0
+        fun countDrawables(v: View) {
+            if (v.background is RelationDrawable) drawableCount++
+            if (v is android.view.ViewGroup) for (i in 0 until v.childCount) countDrawables(v.getChildAt(i))
+        }
+        countDrawables(graphActivity.window.decorView)
+        org.junit.Assert.assertTrue("独立页应含 RelationDrawable 连线", drawableCount >= 2)
+        shot(graphActivity.window.decorView, "54_graph_page_all")
+
+        // 4) 点击「生」按钮关掉生链，连线重绘但不减少画布
+        val shengBtn = findView(graphActivity.window.decorView) { v ->
+            v is android.widget.TextView && v.text?.toString() == "生" && v.isClickable
+        }
+        org.junit.Assert.assertNotNull("独立页应有生类型按钮", shengBtn)
+        shengBtn!!.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(graphActivity.window.decorView, "55_graph_page_no_sheng")
+
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.reset(ctx)
+    }
+
     /** 反射读取预览页当前水墨 bitmap，验证切换确实生成了图 */
     private fun inkField(activity: BaziSharePreviewActivity): android.graphics.Bitmap? = runCatching {
         val f = BaziSharePreviewActivity::class.java.getDeclaredField("inkBitmap")

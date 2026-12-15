@@ -23,6 +23,8 @@
     <color name="bazi_ink3">#FF8A8B8F</color>
     <color name="bazi_sep">#FF2A2B2F</color>
     <color name="bazi_gold">#FFC9A227</color>
+    <color name="bazi_focus_bg">#FF3A3020</color>
+    <color name="bazi_focus_stroke">#FFC9A227</color>
     <color name="bazi_green">#FF74C78A</color>
     <color name="bazi_card_alt">#FF232428</color>
     <color name="bazi_selector">#FF3A321D</color>
@@ -81,6 +83,7 @@
     <color name="cfg_ink_2">#FFB6B6B3</color>
     <color name="cfg_ink_3">#FF8A8B8F</color>
     <color name="cfg_line">#FF2E2F33</color>
+    <color name="cfg_row_alt">#FF242529</color>
     <color name="cfg_green">#FF74C78A</color>
     <color name="cfg_green_pale">#FF23332A</color>
 

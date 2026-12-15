@@ -134,7 +134,8 @@ object PaipanPrefs {
         prefs(context).getBoolean(K_BASIC + key, true)
 
     fun major(context: Context, key: String): Boolean =
-        prefs(context).getBoolean(K_MAJOR + key, true)
+        // 流时默认关闭：需用户主动开启 + 选中流日才显示
+        prefs(context).getBoolean(K_MAJOR + key, key != "scroll_time")
 
     // ---------------- 写入 ----------------
     fun setSect(context: Context, value: Int) = edit(context) { putInt(K_SECT, value) }
@@ -177,7 +178,7 @@ object PaipanPrefs {
         putString(K_SEAL_1, DEFAULT_SEAL_1)
         putString(K_SEAL_2, DEFAULT_SEAL_2)
         for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)
-        for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, true)
+        for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, k != "scroll_time")
     }
 
     private inline fun edit(context: Context, block: SharedPreferences.Editor.() -> Unit) {

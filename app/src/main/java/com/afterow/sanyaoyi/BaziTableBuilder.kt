@@ -319,6 +319,7 @@ internal fun BaziActivity.buildDetailTable() {
     val year = years.getOrNull(yearIndex)
     val month = year?.months?.getOrNull(monthIndex)
     val dayFortune = if (monthIndex >= 0) days.getOrNull(dayIndex) else null
+    val hourFortune = if (dayIndex >= 0 && PaipanPrefs.major(this, "scroll_time")) hours.getOrNull(hourIndex) else null
 
     // 「四柱流运格式」配置：整体块序、四柱序、流运序均由 PaipanPrefs 决定。
     // 每列携带自身 header / 岁年格 / 神煞源索引，重排时整列一起搬运，避免行与列错位。
@@ -326,14 +327,21 @@ internal fun BaziActivity.buildDetailTable() {
         val pillar: SixtyCycle,
         val header: String,
         val ageCell: BaziCell,
-        val srcIndex: Int,      // ShenSha.calculateWith 结果中的源列索引
-        val isNatal: Boolean,   // 四柱=true（大字 21f），流运=false（19f）
+        val srcIndex: Int,      // ShenSha.calculateWith 结果中的源列索引；-1 表示无神煞（胎命身）
+        val isNatal: Boolean,   // 四柱/胎命身=true（大字 21f），流运=false（19f）
+        val isFetal: Boolean = false,  // 胎命身列：固定在最左侧，不参与四柱/流运重排
     )
 
     val natalHeaders = listOf("年柱", "月柱", "日柱", "时柱")
     val natalCols = pillars.mapIndexed { i, p ->
         DetailColumn(p, natalHeaders[i], BaziCell("", 10f, baziInk3()), i, true)
     }
+    // 胎命身：身宫/命宫/胎元，放最左侧（与基本盘一致），无神煞源（srcIndex=-1）
+    val fetalCols = if (fetalBodyMode) {
+        listOf(eightChar.bodySign, eightChar.ownSign, eightChar.fetalOrigin)
+            .map { DetailColumn(it, "", BaziCell("", 10f, baziInk3()), -1, true, true) }
+            .mapIndexed { i, col -> col.copy(header = listOf("身宫", "命宫", "胎元")[i]) }
+    } else emptyList()
     val rawTend = listOfNotNull(
         decade?.let { Triple(it.sixtyCycle, "大运", "${it.startAge}岁\n${it.startSixtyCycleYear.year}") },
         year?.let { Triple(it.sixtyCycle, "流年", "${it.year - birthTime.year + 1}岁\n${it.year}") },
@@ -341,6 +349,8 @@ internal fun BaziActivity.buildDetailTable() {
             "${BaziActivity.TERMS.getOrElse(monthIndex) { "" }}\n${month.sixtyCycle.earthBranch.name}月") },
         dayFortune?.let { Triple(it.sixtyCycle, "流日",
             "${it.solarDay.month}/${it.solarDay.day}\n日") },
+        hourFortune?.let { Triple(it.sixtyCycle, "流时",
+            "${it.sixtyCycle.earthBranch.name}时") },
     )
     val extras = rawTend.map { it.first }
     val tendCols = rawTend.mapIndexed { i, t ->
@@ -350,14 +360,31 @@ internal fun BaziActivity.buildDetailTable() {
         natalCols.asReversed() else natalCols
     val tendOrdered = if (PaipanPrefs.tendOrder(this) == PaipanPrefs.TEND_REVERSE)
         tendCols.asReversed() else tendCols
-    val ordered = if (PaipanPrefs.blockOrder(this) == PaipanPrefs.BLOCK_TEND_FIRST)
+    val coreOrdered = if (PaipanPrefs.blockOrder(this) == PaipanPrefs.BLOCK_TEND_FIRST)
         tendOrdered + natalOrdered else natalOrdered + tendOrdered
+    // 胎命身恒在最左；其余按配置重排
+    val ordered = fetalCols + coreOrdered
 
     val columns = ordered.map { it.pillar }
     val headers = ordered.map { it.header }
     val ageCells = ordered.map { it.ageCell }
     // 日主（元男/元女）所在列：原日柱在重排后的新位置
     val dayPos = ordered.indexOfFirst { it.isNatal && it.srcIndex == 2 }.coerceAtLeast(0)
+
+    // 干支关系连线：对当前列顺序的所有两两组合计算（含胎命身/流运），与表格列对齐
+    val relDark = Appearance.isDark(this)
+    val relDensity = resources.displayMetrics.density
+    val cycleTexts = columns.map { it.name }
+    val allLinks = GanZhiRelation.linksFor(cycleTexts, allPairs = true)
+    // 主表格只画「聚焦列」相关的连线：默认聚焦日主，点某柱后切换聚焦（不做满屏两两）
+    val focusCol = if (relationFocusCol in columns.indices) relationFocusCol else dayPos
+    fun focusLinks(links: List<GanZhiRelation.Link>) =
+        links.filter { it.from == focusCol || it.to == focusCol }
+    val linkResult = GanZhiRelation.LinkResult(
+        focusLinks(allLinks.stemLinks), focusLinks(allLinks.branchLinks)
+    )
+    fun relDrawable(links: List<GanZhiRelation.Link>, top: Boolean) =
+        RelationDrawable(columns.size, 40.dp(), links, relDensity, above = top, dark = relDark)
 
     addRow(
         table, "日期",
@@ -386,6 +413,13 @@ internal fun BaziActivity.buildDetailTable() {
         )
     }
 
+    // 点击干支切换连线聚焦列（太极点选取模式下仍走选太极点）
+    val focusClick: (Int) -> Unit = { index ->
+        if (!taijiPicking) {
+            relationFocusCol = if (relationFocusCol == index) -1 else index
+            buildDetailTable()
+        }
+    }
     addRow(
         table, "天干",
         columns.mapIndexed { index, pillar ->
@@ -394,12 +428,14 @@ internal fun BaziActivity.buildDetailTable() {
                 if (ordered[index].isNatal) 21f else 19f,
                 elementColor(pillar.heavenStem.element.name),
                 true,
-                mark = !isDayMaster && pillar.heavenStem.name == dayStem.name
+                mark = !isDayMaster && pillar.heavenStem.name == dayStem.name,
+                focus = !taijiPicking && index == focusCol
             )
         },
         onCellClick = if (taijiPicking) {
             { index -> pickStem(columns[index].heavenStem) }
-        } else null
+        } else focusClick,
+        relationDrawable = relDrawable(linkResult.stemLinks, top = true)
     )
 
     addRow(
@@ -409,9 +445,12 @@ internal fun BaziActivity.buildDetailTable() {
                 pillar.earthBranch.name,
                 if (ordered[index].isNatal) 21f else 19f,
                 elementColor(pillar.earthBranch.element.name),
-                true
+                true,
+                focus = !taijiPicking && index == focusCol
             )
-        }
+        },
+        onCellClick = if (taijiPicking) null else focusClick,
+        relationDrawable = relDrawable(linkResult.branchLinks, top = false)
     )
 
     addHiddenRow(table, columns, dayStem, taijiPicking)
@@ -487,8 +526,45 @@ internal fun BaziActivity.buildDetailTable() {
             linked = true
         )
     }
+
+    // 神煞下方入口：点击进入独立「干支关系图」页面（线用主表同一套 RelationDrawable）
+    buildRelationGraphEntry(table, columns.map { it.name }, headers)
     buildFortuneHint()
 }
+
+/** 神煞下方的入口按钮：点击进入独立「干支关系图」页面 */
+internal fun BaziActivity.buildRelationGraphEntry(
+    table: LinearLayout,
+    cycles: List<String>,
+    headers: List<String>
+) {
+    val btn = TextView(this).apply {
+        text = "干支关系图  ›"
+        textSize = 12.5f
+        setTextColor(baziGold())
+        typeface = android.graphics.Typeface.DEFAULT_BOLD
+        gravity = android.view.Gravity.CENTER_VERTICAL
+        setPadding(12.dp(), 10.dp(), 12.dp(), 10.dp())
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = 10.dp().toFloat()
+            setColor(baziCardBg())
+            setStroke(1.dp(), baziSep())
+        }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = 8.dp() }
+        isClickable = true
+        setOnClickListener {
+            startActivity(RelationGraphActivity.createIntent(this@buildRelationGraphEntry, cycles, headers))
+        }
+    }
+    table.addView(btn)
+}
+
+/** 细盘表格卡片底色 */
+internal fun BaziActivity.baziCardBg(): Int = AppColors.c(R.color.bazi_card)
+
 
 
 /** 天克地冲提示：流年与四柱、大运逐一对照 */
@@ -716,6 +792,15 @@ internal fun BaziActivity.addRow(
                 background = getDrawable(R.drawable.bg_taiji_mark)
                 setTextColor(AppColors.c(R.color.c_fffbf2))
                 setPadding(11.dp(), 2.dp(), 11.dp(), 2.dp())
+            } else if (cell.focus) {
+                // 连线聚焦列：淡金底 + 圆角描边，标示当前聚焦柱
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 6.dp().toFloat()
+                    setColor(baziFocusBg())
+                    setStroke(1.dp(), baziFocusStroke())
+                }
+                setPadding(2.dp(), 1.dp(), 2.dp(), 1.dp())
             }
             if (cell.singleLine) {
                 maxLines = 1

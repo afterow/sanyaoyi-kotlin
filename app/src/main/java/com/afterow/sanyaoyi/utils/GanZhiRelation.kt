@@ -176,21 +176,37 @@ object GanZhiRelation {
      * 每一对只保留优先级最高的一条线：合 > 冲 > 刑 > 害 > 克 > 生。
      * 生按五行相生方向 from→to（index+1）。
      */
-    fun linksFor(cycles: List<String>): LinkResult {
+    fun linksFor(
+        cycles: List<String>,
+        allPairs: Boolean = false,
+        includeSheng: Boolean = false
+    ): LinkResult {
         val stems = cycles.map { it[0] }
         val branches = cycles.map { it[1] }
         val stemLinks = mutableListOf<Link>()
         val branchLinks = mutableListOf<Link>()
 
-        for (i in 0 until stems.size - 1) {
-            val j = i + 1
-            val link = stemLink(stems[i], stems[j], i, j)
-            if (link != null) stemLinks.add(link)
+        // allPairs=true（专业细盘）时画所有两两关系；否则只画相邻两柱（基本盘）
+        fun pairRange(size: Int): Sequence<Pair<Int, Int>> = sequence {
+            if (allPairs) {
+                for (i in 0 until size) for (j in i + 1 until size) yield(i to j)
+            } else {
+                for (i in 0 until size - 1) yield(i to (i + 1))
+            }
         }
-        for (i in 0 until branches.size - 1) {
-            val j = i + 1
-            val link = branchLink(branches[i], branches[j], i, j)
-            if (link != null) branchLinks.add(link)
+        // 细盘表格默认省略「生」（12 列生链过多会淹没命盘）；
+        // 独立关系图传 includeSheng=true 保留，供「生」类型按钮显隐。
+        fun keep(link: Link): Boolean =
+            includeSheng || !allPairs || link.kind != LinkKind.SHENG
+        pairRange(stems.size).forEach { (i, j) ->
+            stemLink(stems[i], stems[j], i, j)?.let { link ->
+                if (keep(link)) stemLinks.add(link)
+            }
+        }
+        pairRange(branches.size).forEach { (i, j) ->
+            branchLink(branches[i], branches[j], i, j)?.let { link ->
+                if (keep(link)) branchLinks.add(link)
+            }
         }
         return LinkResult(stemLinks, branchLinks)
     }

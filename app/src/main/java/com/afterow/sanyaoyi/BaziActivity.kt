@@ -46,6 +46,7 @@ import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.tyme.solar.SolarTime
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import android.graphics.Canvas
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -123,6 +124,14 @@ class BaziActivity : AppCompatActivity() {
     internal var detailShenShaData: List<List<String>>
         get() = vm.detailShenShaData
         set(value) { vm.detailShenShaData = value }
+    /** 细盘干支关系聚焦列（-1=默认日主） */
+    internal var relationFocusCol: Int
+        get() = vm.relationFocusCol
+        set(value) { vm.relationFocusCol = value }
+    /** 独立关系图可见类型 */
+    internal var relationFilter: Set<String>
+        get() = vm.relationFilter
+        set(value) { vm.relationFilter = value }
     private var solarTime: SolarTime
         get() = vm.solarTime
         set(value) { vm.solarTime = value }
@@ -180,6 +189,12 @@ class BaziActivity : AppCompatActivity() {
     internal var dayIndex: Int
         get() = vm.dayIndex
         set(value) { vm.dayIndex = value }
+    internal var hours: List<com.tyme.sixtycycle.SixtyCycleHour>
+        get() = vm.hours
+        set(value) { vm.hours = value }
+    internal var hourIndex: Int
+        get() = vm.hourIndex
+        set(value) { vm.hourIndex = value }
     private var taijiStem: HeavenStem?
         get() = vm.taijiStem
         set(value) { vm.taijiStem = value }
@@ -204,6 +219,7 @@ class BaziActivity : AppCompatActivity() {
     private val yearAdapter = FortuneAdapter { selectYear(it) }
     private val monthAdapter = FortuneAdapter { selectMonth(it) }
     private val dayAdapter = FortuneAdapter { selectDay(it) }
+    private val hourAdapter = FortuneAdapter { selectHour(it) }
 
     /** 起运前小运合并后的格数：有小运则占 1 格，否则 0 */
     private val minorCellCount: Int get() = if (vm.minors.isEmpty()) 0 else 1
@@ -430,6 +446,12 @@ class BaziActivity : AppCompatActivity() {
             binding.dayRow.visibility = View.GONE
         } else if (monthIndex >= 0) {
             binding.dayRow.visibility = View.VISIBLE
+        }
+        // 流时：开关开启 + 已选流日，二者都满足才显示（默认关闭）
+        if (!PaipanPrefs.major(this, "scroll_time") || dayIndex < 0) {
+            binding.timeRow.visibility = View.GONE
+        } else {
+            binding.timeRow.visibility = View.VISIBLE
         }
     }
 
@@ -1111,6 +1133,8 @@ class BaziActivity : AppCompatActivity() {
     internal fun baziInk3(): Int = ui.baziInk3()
     internal fun baziSep(): Int = ui.baziSep()
     internal fun baziGold(): Int = ui.baziGold()
+    internal fun baziFocusBg(): Int = ui.baziFocusBg()
+    internal fun baziFocusStroke(): Int = ui.baziFocusStroke()
     internal fun baziGreen(): Int = ui.baziGreen()
     internal fun baziRed(): Int = ui.baziRed()
     internal fun elementColor(element: String): Int = ui.elementColor(element)
@@ -1305,11 +1329,17 @@ class BaziActivity : AppCompatActivity() {
         val year = years.getOrNull(yearIndex) ?: return
         if (monthIndex < 0) {
             days = emptyList()
+            hours = emptyList()
+            hourIndex = -1
             binding.dayRow.visibility = View.GONE
+            binding.timeRow.visibility = View.GONE
             return
         }
         if (!PaipanPrefs.major(this, "scroll_day")) {
             binding.dayRow.visibility = View.GONE
+            hours = emptyList()
+            hourIndex = -1
+            binding.timeRow.visibility = View.GONE
         }
         val month = year.months.getOrNull(monthIndex) ?: return
         days = month.days
@@ -1318,6 +1348,26 @@ class BaziActivity : AppCompatActivity() {
             it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
         }.coerceAtLeast(0)
         submitDays()
+        // 流时：随所选流日联动，取该流日的 12 时辰
+        bindHours()
+    }
+
+    /** 流时：所选流日内的 12 时辰，跟随流日联动 */
+    private fun bindHours() {
+        val day = days.getOrNull(dayIndex)
+        if (day == null || !PaipanPrefs.major(this, "scroll_time")) {
+            hours = emptyList()
+            hourIndex = -1
+            binding.timeRow.visibility = View.GONE
+            return
+        }
+        hours = day.getHours()
+        // 默认定位到当前时辰（落在该流日时取 index，否则取 0）
+        val nowHour = LocalTime.now().hour
+        hourIndex = ((nowHour + 1) / 2) % 12
+        if (!hours.indices.contains(hourIndex)) hourIndex = 0
+        submitHours()
+        binding.timeRow.visibility = View.VISIBLE
     }
 
     private fun submitDays() {
@@ -1338,8 +1388,32 @@ class BaziActivity : AppCompatActivity() {
     private fun selectDay(index: Int) {
         dayIndex = index
         submitDays()
+        bindHours()   // 流时随流日联动
         if (tabIndex == 2) buildDetailTable()
         binding.dayList.scrollToPosition(index)
+    }
+
+    private fun submitHours() {
+        val stem = baseStem
+        val cards = hours.map { hour ->
+            val cycle = hour.sixtyCycle
+            FortuneCard(
+                top = "${cycle.earthBranch.name}\n时",
+                main = cycle.name,
+                bottom = tenStarShort(stem.getTenStar(cycle.heavenStem).name),
+                element = cycle.heavenStem.element.name,
+                branchStar = branchStarShort(cycle.earthBranch, stem)
+            )
+        }
+        binding.timeList.adapter = hourAdapter
+        hourAdapter.submit(cards, hourIndex)
+    }
+
+    private fun selectHour(index: Int) {
+        hourIndex = index
+        submitHours()
+        if (tabIndex == 2) buildDetailTable()
+        binding.timeList.scrollToPosition(index)
     }
 
     private fun selectMonth(index: Int) {
@@ -1359,7 +1433,10 @@ class BaziActivity : AppCompatActivity() {
             monthIndex = -1
             dayIndex = -1
             days = emptyList()
+            hours = emptyList()
+            hourIndex = -1
             binding.dayRow.visibility = View.GONE
+            binding.timeRow.visibility = View.GONE
         }
         submitMonths()
         bindDays()

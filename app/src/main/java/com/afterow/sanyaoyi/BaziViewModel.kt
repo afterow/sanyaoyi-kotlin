@@ -68,11 +68,13 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
     var years: List<SixtyCycleYear> = emptyList()
     var minors: List<SixtyCycle> = emptyList()
     var days: List<SixtyCycleDay> = emptyList()
+    var hours: List<com.tyme.sixtycycle.SixtyCycleHour> = emptyList()  // 所选流日的 12 时辰（流时）
     var decadeIndex: Int = 0
     var yearIndex: Int = 0
     var monthIndex: Int = -1
     var minorIndex: Int = 0
     var dayIndex: Int = -1
+    var hourIndex: Int = -1
     /** 大运行合并列表（小运在前 + 大运在后）中的高亮下标，-1 表示未定 */
     var decadeListSelection: Int = -1
 
@@ -82,6 +84,10 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
     var fetalBodyMode: Boolean = false
     var detailShenShaExpanded: Boolean = false
     var detailShenShaData: List<List<String>> = emptyList()
+    /** 细盘干支关系聚焦列；-1 表示默认聚焦日主。点击某柱后切换为该列 */
+    var relationFocusCol: Int = -1
+    /** 独立干支关系图可见的关系类型；默认全部显示 */
+    var relationFilter: Set<String> = setOf("合", "冲", "刑", "害", "克", "生")
 
     val baseStem: HeavenStem
         get() = taijiStem ?: eightChar.day.heavenStem

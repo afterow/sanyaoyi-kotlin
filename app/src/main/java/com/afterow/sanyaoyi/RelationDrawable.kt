@@ -26,10 +26,12 @@ import com.afterow.sanyaoyi.utils.GanZhiRelation
 class RelationDrawable(
     private val columnCount: Int,
     private val labelWidthPx: Int,
-    private val links: List<GanZhiRelation.Link>,
+    links: List<GanZhiRelation.Link>,
     private val density: Float,
     val above: Boolean = true,
-    private val dark: Boolean = false
+    private val dark: Boolean = false,
+    /** 可见关系类型（徽章字）；为空集合表示全部隐藏。默认全部显示，主表调用不受影响。 */
+    visibleKinds: Set<String> = ALL_KINDS
 ) : Drawable() {
 
     private val radius = 11f * density       // 徽章半径
@@ -37,9 +39,17 @@ class RelationDrawable(
     private val edgeGap = 2f * density       // 最外层徽章距行边缘
     private val laneGap = 22f * density      // 相邻层之间的高度差
 
+    /** 按类型过滤后实际参与绘制的连线；半合徽章字同为「合」 */
+    private val links: List<GanZhiRelation.Link> =
+        links.filter { it.kind.label in visibleKinds }
+
     /** 每条 link 所属的层（0 = 最靠近文字）。贪心区间着色，共享柱子的线不同层。 */
-    private val lanes: IntArray = assignLanes(links)
+    private val lanes: IntArray = assignLanes(this.links)
     val laneCount: Int = (lanes.maxOrNull() ?: -1) + 1
+
+    companion object {
+        val ALL_KINDS = setOf("合", "冲", "刑", "害", "克", "生")
+    }
 
     /**
      * 本绘制层需要的留白高度（px）。行需要据此设置 padding，否则多层线会被裁切。

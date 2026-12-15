@@ -28,7 +28,6 @@ class SealSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
         setContentView(R.layout.activity_seal_settings)
 
         val root = findViewById<View>(R.id.sealRoot)

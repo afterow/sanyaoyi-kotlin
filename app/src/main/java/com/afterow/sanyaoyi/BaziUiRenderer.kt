@@ -38,6 +38,8 @@ class BaziUiRenderer(private val context: Context) {
     fun baziInk3(): Int = ContextCompat.getColor(context, R.color.bazi_ink3)
     fun baziSep(): Int = ContextCompat.getColor(context, R.color.bazi_sep)
     fun baziGold(): Int = ContextCompat.getColor(context, R.color.bazi_gold)
+    fun baziFocusBg(): Int = ContextCompat.getColor(context, R.color.bazi_focus_bg)
+    fun baziFocusStroke(): Int = ContextCompat.getColor(context, R.color.bazi_focus_stroke)
     fun baziGreen(): Int = ContextCompat.getColor(context, R.color.bazi_green)
     fun baziRed(): Int = ContextCompat.getColor(context, R.color.bazi_red)
 

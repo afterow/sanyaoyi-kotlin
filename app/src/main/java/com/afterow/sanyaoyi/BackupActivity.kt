@@ -33,7 +33,6 @@ class BackupActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
         binding = ActivityBackupBinding.inflate(layoutInflater)
 
         val baseTop = binding.root.paddingTop

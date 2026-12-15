@@ -642,6 +642,34 @@
                         android:overScrollMode="never" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/timeRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="26dp"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:gravity="center_horizontal"
+                        android:text="流时"
+                        android:textColor="#FF4A4A4A"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/timeList"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:overScrollMode="never" />
+                </LinearLayout>
+
             </LinearLayout>
 
         </LinearLayout>

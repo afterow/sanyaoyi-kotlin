@@ -42,6 +42,10 @@
             android:exported="false"
             android:theme="@style/Theme.Sanyaoyi.Paper" />
         <activity
+            android:name=".RelationGraphActivity"
+            android:exported="false"
+            android:theme="@style/Theme.Sanyaoyi.Paper" />
+        <activity
             android:name=".CaseActivity"
             android:exported="false" />
         <activity

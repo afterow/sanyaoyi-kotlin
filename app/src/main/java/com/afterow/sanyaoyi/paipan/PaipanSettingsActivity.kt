@@ -26,8 +26,6 @@ class PaipanSettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // 配置页与八字页同理：固定浅色纸面，不随系统夜间模式反色
-        delegate.localNightMode = androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
 
         val controller = PaipanSheetController(this) {
             // 偏好变更已写入 PaipanPrefs，八字页 onResume 会自行刷新
