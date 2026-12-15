@@ -69,6 +69,14 @@ internal fun BaziActivity.buildBasicTable() {
     val stemSize = if (columns.size > 5) 19f else 21f
     val pick = taijiPicking
 
+    // 干支关系连线：按当前列顺序（含胎命身/倒序）计算，列索引与表格对齐
+    val cycleTexts = columns.map { it.name }
+    val linkResult = GanZhiRelation.linksFor(cycleTexts)
+    val relDark = Appearance.isDark(this)
+    val relDensity = resources.displayMetrics.density
+    fun relDrawable(links: List<GanZhiRelation.Link>, top: Boolean) =
+        RelationDrawable(columns.size, 40.dp(), links, relDensity, above = top, dark = relDark)
+
     addRow(
         table, "日期",
         headers.map { BaziCell(it, 10f, baziInk3()) }
@@ -105,7 +113,8 @@ internal fun BaziActivity.buildBasicTable() {
         },
         onCellClick = if (pick) {
             { index -> pickStem(columns[index].heavenStem) }
-        } else null
+        } else null,
+        relationDrawable = relDrawable(linkResult.stemLinks, top = true)
     )
     addRow(
         table, "地支",
@@ -116,7 +125,8 @@ internal fun BaziActivity.buildBasicTable() {
                 elementColor(it.earthBranch.element.name),
                 true
             )
-        }
+        },
+        relationDrawable = relDrawable(linkResult.branchLinks, top = false)
     )
     if (PaipanPrefs.basic(this, "bottom_hide")) {
         addHiddenRow(table, columns, dayStem, pick)
@@ -657,12 +667,21 @@ internal fun BaziActivity.addRow(
     outLabel: ((TextView) -> Unit)? = null,
     outCells: MutableList<TextView>? = null,
     labelWidthDp: Int = 40,
-    linked: Boolean = false
+    linked: Boolean = false,
+    relationDrawable: RelationDrawable? = null
 ) {
     val row = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = if (cells.any { it.alignStart || it.verticalTop }) Gravity.TOP else Gravity.CENTER_VERTICAL
         minimumHeight = 28.dp()
+        // 干支关系连线：为有连线的行加留白，避免压到干支字；天干线在顶部、地支线在底部
+        // 留白高度随关系线层数增长，保证分层后的多条线都被完整绘制、互不重叠
+        if (relationDrawable != null) {
+            val relPad = relationDrawable.requiredPaddingPx()
+            if (relationDrawable.above) setPadding(0, relPad, 0, 0)
+            else setPadding(0, 0, 0, relPad)
+            background = relationDrawable
+        }
     }
     val labelView = TextView(this).apply {
         text = label

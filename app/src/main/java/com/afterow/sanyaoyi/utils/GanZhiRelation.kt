@@ -79,6 +79,30 @@ object GanZhiRelation {
         val pillars: List<String>
     )
 
+    /** 表格连线的关系类型（用于徽章文字与配色） */
+    enum class LinkKind(val label: String) {
+        KE("克"), CHONG("冲"), HAI("害"), HE("合"), BANHE("合"), XING("刑"), SHENG("生")
+    }
+
+    /**
+     * 一条干支关系连线：位于列 i 与列 j 之间。
+     * @param from 起点列，to 终点列；对"生"表示 from 生 to（画箭头 from→to）
+     * @param kind 关系类型
+     * @param detail 徽章副信息（如合化"水"），可空
+     */
+    data class Link(
+        val from: Int,
+        val to: Int,
+        val kind: LinkKind,
+        val detail: String = ""
+    )
+
+    data class LinkResult(val stemLinks: List<Link>, val branchLinks: List<Link>)
+
+    /** 天干/地支五行 index，供外部判断生克 */
+    fun stemElement(stem: Char): Int = STEM_ELEMENT.getOrNull(STEMS.indexOf(stem)) ?: -1
+    fun branchElement(branch: Char): Int = BRANCH_ELEMENT.getOrNull(BRANCHES.indexOf(branch)) ?: -1
+
     /**
      * @param cycles 原局四柱（六十甲子），至少年/月/日/时四柱
      */
@@ -143,6 +167,81 @@ object GanZhiRelation {
             stemSet.toList().ifEmpty { listOf("无") },
             branchSet.toList().ifEmpty { listOf("无") },
             pillarSet.toList().ifEmpty { listOf("无") }
+        )
+    }
+
+    /**
+     * 计算用于表格可视化的关系连线（天干间 / 地支间）。
+     * 只画相邻两柱之间的关系（与问真连线一致），避免跨列长线让徽章挤成一团。
+     * 每一对只保留优先级最高的一条线：合 > 冲 > 刑 > 害 > 克 > 生。
+     * 生按五行相生方向 from→to（index+1）。
+     */
+    fun linksFor(cycles: List<String>): LinkResult {
+        val stems = cycles.map { it[0] }
+        val branches = cycles.map { it[1] }
+        val stemLinks = mutableListOf<Link>()
+        val branchLinks = mutableListOf<Link>()
+
+        for (i in 0 until stems.size - 1) {
+            val j = i + 1
+            val link = stemLink(stems[i], stems[j], i, j)
+            if (link != null) stemLinks.add(link)
+        }
+        for (i in 0 until branches.size - 1) {
+            val j = i + 1
+            val link = branchLink(branches[i], branches[j], i, j)
+            if (link != null) branchLinks.add(link)
+        }
+        return LinkResult(stemLinks, branchLinks)
+    }
+
+    private fun linkForPair(
+        i: Int, j: Int,
+        combineDetail: String?,
+        clash: Boolean, punish: Boolean, harm: Boolean,
+        keAB: Boolean, keBA: Boolean,
+        shengAB: Boolean, shengBA: Boolean
+    ): Link? = when {
+        combineDetail != null -> {
+            // 半合单独成类，徽章写「半合」；其余（六合/合化/暗合）写「合」
+            val kind = if (combineDetail.contains("半合")) LinkKind.BANHE else LinkKind.HE
+            Link(i, j, kind, combineDetail)
+        }
+        clash -> Link(i, j, LinkKind.CHONG)
+        punish -> Link(i, j, LinkKind.XING)
+        harm -> Link(i, j, LinkKind.HAI)
+        keAB -> Link(i, j, LinkKind.KE)
+        keBA -> Link(j, i, LinkKind.KE)   // 让克者作为 from
+        shengAB -> Link(i, j, LinkKind.SHENG)
+        shengBA -> Link(j, i, LinkKind.SHENG) // 生者作为 from
+        else -> null
+    }
+
+    private fun stemLink(a: Char, b: Char, i: Int, j: Int): Link? {
+        val combine = STEM_COMBINE[a]?.takeIf { it.first == b }?.second
+        val clash = "$a$b" in STEM_CLASH
+        val ea = STEM_ELEMENT[STEMS.indexOf(a)]
+        val eb = STEM_ELEMENT[STEMS.indexOf(b)]
+        return linkForPair(
+            i, j, combine, clash, false, false,
+            keAB = (ea + 2) % 5 == eb, keBA = (eb + 2) % 5 == ea,
+            shengAB = (ea + 1) % 5 == eb, shengBA = (eb + 1) % 5 == ea
+        )
+    }
+
+    private fun branchLink(a: Char, b: Char, i: Int, j: Int): Link? {
+        val pair = normBranch(a, b)
+        val combine = BRANCH_COMBINE[a]?.takeIf { it == b }?.let { "六合" }
+            ?: HALF_TRIPLES[pair]
+        val clash = BRANCH_CLASH[a] == b
+        val punish = pair in BRANCH_PUNISH
+        val harm = BRANCH_HARM[a] == b
+        val ea = BRANCH_ELEMENT[BRANCHES.indexOf(a)]
+        val eb = BRANCH_ELEMENT[BRANCHES.indexOf(b)]
+        return linkForPair(
+            i, j, combine, clash, punish, harm,
+            keAB = (ea + 2) % 5 == eb, keBA = (eb + 2) % 5 == ea,
+            shengAB = (ea + 1) % 5 == eb, shengBA = (eb + 1) % 5 == ea
         )
     }
 }
