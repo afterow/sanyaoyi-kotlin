@@ -104,4 +104,29 @@ class RenderAiTest {
         shot(view, "ai_03_result_sheet")
         AiClient.transport = null
     }
+
+    @Test
+    fun baziNoteAiArea() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        AiConfig.save(context, "sk-demo1234567890abcdef", "https://api.deepseek.com", "deepseek-chat")
+        val time = java.time.LocalDateTime.of(2026, 12, 15, 9, 30)
+        val activity = Robolectric.buildActivity(
+            BaziActivity::class.java, BaziActivity.createIntent(context, time, "男")
+        ).setup().get()
+        // 切到「断事笔记」tab
+        activity.findViewById<com.google.android.material.tabs.TabLayout>(R.id.tabs).getTabAt(3)?.select()
+        shadowOf(Looper.getMainLooper()).idle()
+        // 模拟 AI 解读已生成：显示可编辑区并填入示例文本
+        activity.findViewById<android.view.View>(R.id.noteAiPanel).visibility = android.view.View.VISIBLE
+        activity.findViewById<android.widget.EditText>(R.id.noteAiInput).setText(
+            com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(
+                "### 格局总论\n日主甲木生于子月，水旺木相，得令而强。四柱财官印俱备，格局清正。\n\n" +
+                "### 喜忌用神\n冬木喜火暖局，以丙火为用，土财为辅。行火运则事业顺遂。\n\n" +
+                "（本解读由 AI 生成，仅供传统文化学习与娱乐参考，不构成现实决策建议。）"
+            )
+        )
+        activity.findViewById<android.widget.TextView>(R.id.noteAiStatus).text = "已生成，可修改后点「存入笔记」"
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(activity.window.decorView, "feat_01_bazi_note_ai")
+    }
 }

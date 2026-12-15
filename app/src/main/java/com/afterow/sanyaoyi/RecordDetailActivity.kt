@@ -315,14 +315,15 @@ class RecordDetailActivity : AppCompatActivity() {
 
     /** 同步三个胶囊的选中样式与应验时间文本 */
     private fun renderVerification() {
+        // 与应期日历一致：三个按钮平时即显示绿/橙/红三色文字，选中时叠加浅色底
         fun style(view: TextView, active: Boolean, onBg: Int, color: Int) {
             view.setBackgroundResource(if (active) onBg else R.drawable.bg_verify_off)
-            view.setTextColor(if (active) color else AppColors.c(R.color.app_text_2))
+            view.setTextColor(color)
         }
         style(binding.verifyYes, verification == Verification.YES,
             R.drawable.bg_verify_yes, AppColors.c(R.color.c_2e7d32))
         style(binding.verifyPart, verification == Verification.PART,
-            R.drawable.bg_verify_part, android.graphics.Color.parseColor("#C97A15"))
+            R.drawable.bg_verify_part, AppColors.c(R.color.verify_orange_text))
         style(binding.verifyNo, verification == Verification.NO,
             R.drawable.bg_verify_no, AppColors.c(R.color.bazi_red))
         binding.verifyDateText.text = verifyDate.ifBlank { "未选择" }

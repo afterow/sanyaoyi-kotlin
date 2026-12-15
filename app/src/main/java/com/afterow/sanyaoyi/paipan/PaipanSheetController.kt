@@ -944,7 +944,7 @@ class PaipanSheetController(
         lines.forEachIndexed { i, line ->
             // 细盘里藏干(bottom_hide)/副星(assist)是核心列，无独立开关，始终显示
             val alwaysOn = major && (line.key == "bottom_hide" || line.key == "assist")
-            val enabled = line.key == null || alwaysOn || rowEnabled(context, line.key!!, major)
+            val enabled = line.key == null || alwaysOn || rowEnabled(context, line.key, major)
             // 关闭不再把整行移除，而是保留整行、内容置灰，对齐官方配置面板截图
             table.addView(buildPreviewRow(line.label, line.cells, line.key, i, major, enabled))
         }
@@ -1035,10 +1035,10 @@ class PaipanSheetController(
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             val sw = SwitchMaterial(context).apply {
-                isChecked = isToggleOn(group, key)
+                isChecked = isToggleOn(key)
                 styleSwitch(this)
                 setOnCheckedChangeListener { _: android.widget.CompoundButton, checked: Boolean ->
-                    setToggle(group, key, checked)
+                    setToggle(key, checked)
                 }
             }
             row.addView(sw)
@@ -1047,7 +1047,7 @@ class PaipanSheetController(
         card.addView(list)
     }
 
-    private fun isToggleOn(group: SettingsSpec.Group, key: String): Boolean = when (activeTab) {
+    private fun isToggleOn(key: String): Boolean = when (activeTab) {
         1 -> PaipanPrefs.basic(context, key)
         2 -> PaipanPrefs.major(context, key)
         else -> when (key) {
@@ -1057,7 +1057,7 @@ class PaipanSheetController(
         }
     }
 
-    private fun setToggle(group: SettingsSpec.Group, key: String, value: Boolean) {
+    private fun setToggle(key: String, value: Boolean) {
         when (activeTab) {
             1 -> PaipanPrefs.setBasic(context, key, value)
             2 -> PaipanPrefs.setMajor(context, key, value)

@@ -36,8 +36,7 @@ class DateTimePickerDialogTest {
 
     @Test
     fun `默认公历模式显示四柱与五列滚轮`() {
-        var confirmed: LocalDateTime? = null
-        val d = DateTimePickerDialog(ctx(), LocalDateTime.of(2026, 12, 14, 5, 4)) { confirmed = it }
+        val d = DateTimePickerDialog(ctx(), LocalDateTime.of(2026, 12, 14, 5, 4)) { _ -> }
         d.show()
         shadowOf(Looper.getMainLooper()).idle()
         val root = d.window!!.decorView

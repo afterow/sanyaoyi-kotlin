@@ -63,6 +63,15 @@ class BaziNoteController(
         renderNoteList()
     }
 
+    /** 以指定标签追加一条笔记（供 AI 解读存入用），不碰输入区草稿 */
+    fun saveEntry(label: String, content: String) {
+        if (content.isEmpty()) return
+        val entries = noteEntries()
+        entries += label to content
+        writeNoteEntries(entries)
+        renderNoteList()
+    }
+
     /** 退出编辑态，把按钮文案复位 */
     fun exitNoteEditing() {
         noteEditIndex = -1

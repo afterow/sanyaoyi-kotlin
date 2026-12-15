@@ -41,6 +41,7 @@ class RenderSchoolTest {
 
 
     @Test
+    @Suppress("DEPRECATION")
     fun bookDetail() {
         val ctx = org.robolectric.RuntimeEnvironment.application
         val intent = BookDetailActivity.createIntent(ctx, "渊海子平")

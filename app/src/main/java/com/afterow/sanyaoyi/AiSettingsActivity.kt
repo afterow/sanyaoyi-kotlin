@@ -11,6 +11,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.afterow.sanyaoyi.data.AiClient
 import com.afterow.sanyaoyi.data.AiConfig
+import com.afterow.sanyaoyi.data.AiPrompts
 import com.afterow.sanyaoyi.databinding.ActivityAiSettingsBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,6 +45,131 @@ class AiSettingsActivity : AppCompatActivity() {
         binding.aiBackButton.setOnClickListener { finish() }
         binding.aiSaveButton.setOnClickListener { save() }
         binding.aiTestButton.setOnClickListener { test() }
+        binding.aiFetchModelsButton.setOnClickListener { fetchModels() }
+
+        setupPromptSection(
+            AiPrompts.KIND_GUA,
+            binding.guaVersionSpinner,
+            binding.guaPromptEdit,
+            binding.guaPromptSave,
+            binding.guaPromptReset,
+            binding.guaPromptStatus
+        )
+        setupPromptSection(
+            AiPrompts.KIND_BAZI,
+            binding.baziVersionSpinner,
+            binding.baziPromptEdit,
+            binding.baziPromptSave,
+            binding.baziPromptReset,
+            binding.baziPromptStatus
+        )
+    }
+
+    /**
+     * 初始化某一类提示词分区：Spinner 填充内置版本，切换版本时加载其自定义内容（无则展示内置文本），
+     * "保存此版本"写入覆盖值并设为默认，"恢复内置"清除覆盖。
+     */
+    private fun setupPromptSection(
+        kind: String,
+        spinner: android.widget.Spinner,
+        edit: android.widget.EditText,
+        saveButton: View,
+        resetButton: View,
+        status: android.widget.TextView
+    ) {
+        val versions = AiPrompts.builtInVersions(kind)
+        val labels = versions.map { "${it.name} · ${it.id}" }
+        val adapter = android.widget.ArrayAdapter(
+            this, android.R.layout.simple_spinner_item, labels
+        ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        spinner.adapter = adapter
+
+        val defaultId = AiConfig.getVersionId(this, kind) ?: AiPrompts.defaultVersion(kind).id
+        val startIndex = versions.indexOfFirst { it.id == defaultId }.coerceAtLeast(0)
+        spinner.setSelection(startIndex)
+        fun loadInto(v: AiPrompts.PromptVersion) {
+            val custom = AiConfig.getCustomPrompt(this, kind, v.id)
+            edit.setText(if (custom.isNullOrBlank()) v.system else custom)
+            status.text = if (custom.isNullOrBlank()) "当前显示内置提示词，可修改后保存" else "已使用你保存的自定义提示词"
+        }
+        loadInto(versions[startIndex])
+
+        spinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, pos: Int, id: Long) {
+                loadInto(versions[pos])
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+
+        saveButton.setOnClickListener {
+            val v = versions[spinner.selectedItemPosition]
+            val text = edit.text?.toString().orEmpty()
+            if (text.isBlank()) {
+                status.text = "提示词不能为空"
+                return@setOnClickListener
+            }
+            AiConfig.saveCustomPrompt(this, kind, v.id, text)
+            AiConfig.saveVersionId(this, kind, v.id)
+            status.text = "✓ 已保存「${v.name}」设为默认，并更新其内容"
+        }
+        resetButton.setOnClickListener {
+            val v = versions[spinner.selectedItemPosition]
+            AiConfig.clearCustomPrompt(this, kind, v.id)
+            edit.setText(v.system)
+            status.text = "✓ 已恢复「${v.name}」的内置提示词"
+        }
+    }
+
+    /** 从服务端 /v1/models 拉取模型列表，成功则显示下拉供选择，选中回填到手填框 */
+    private fun fetchModels() {
+        val cfg = collectConfig()
+        if (cfg.apiKey.isBlank() || cfg.baseUrl.isBlank()) {
+            binding.aiStatus.text = "请先填写接口地址与 API Key，再获取模型列表"
+            return
+        }
+        binding.aiStatus.text = "正在获取模型列表…"
+        binding.aiFetchModelsButton.isEnabled = false
+        lifecycleScope.launch {
+            val r = withContext(Dispatchers.IO) { runCatching { AiClient.fetchModels(cfg) } }
+            binding.aiFetchModelsButton.isEnabled = true
+            r.fold(
+                onSuccess = { models ->
+                    if (models.isEmpty()) {
+                        binding.aiModelSpinner.visibility = View.GONE
+                        binding.aiStatus.text = "服务端未返回模型，请检查端点，或直接在上方手填模型名。"
+                    } else {
+                        val adapter = android.widget.ArrayAdapter(
+                            this@AiSettingsActivity,
+                            android.R.layout.simple_spinner_item,
+                            models
+                        ).apply {
+                            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+                        }
+                        binding.aiModelSpinner.adapter = adapter
+                        binding.aiModelSpinner.visibility = View.VISIBLE
+                        // 若当前手填的模型在列表里，选中它
+                        val current = binding.aiModel.text?.toString().orEmpty()
+                        val idx = models.indexOf(current)
+                        if (idx >= 0) binding.aiModelSpinner.setSelection(idx)
+                        binding.aiModelSpinner.onItemSelectedListener =
+                            object : android.widget.AdapterView.OnItemSelectedListener {
+                                override fun onItemSelected(
+                                    parent: android.widget.AdapterView<*>?, view: View?,
+                                    position: Int, id: Long
+                                ) {
+                                    binding.aiModel.setText(models[position], android.widget.TextView.BufferType.EDITABLE)
+                                }
+                                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+                            }
+                        binding.aiStatus.text = "✓ 获取到 ${models.size} 个模型，可在下拉中选择，也可继续手填。"
+                    }
+                },
+                onFailure = { e ->
+                    binding.aiModelSpinner.visibility = View.GONE
+                    binding.aiStatus.text = "✗ ${e.message ?: "获取失败"}（可在上方手填模型名）"
+                }
+            )
+        }
     }
 
     private fun collectConfig(): AiConfig.Config = AiConfig.Config(

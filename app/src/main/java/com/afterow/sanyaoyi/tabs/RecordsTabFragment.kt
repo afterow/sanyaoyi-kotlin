@@ -77,17 +77,20 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         }
         updatePaipanSummary()
 
-        // 外观：手动切换深浅色（默认跟随系统）
-        val switch = view.findViewById<com.google.android.material.switchmaterial.SwitchMaterial>(
-            R.id.themeSwitch
-        )
-        switch.isChecked = com.afterow.sanyaoyi.Appearance.isDark(requireContext())
-        switch.setOnCheckedChangeListener { _, checked ->
+        // 外观：太阳/月亮图标，点一下切换深浅色（☀ 日间 / ☾ 夜间）
+        val themeToggle = view.findViewById<TextView>(R.id.themeToggle)
+        fun paintTheme() {
+            themeToggle.text = if (com.afterow.sanyaoyi.Appearance.isDark(requireContext())) "☾" else "☀"
+        }
+        paintTheme()
+        themeToggle.setOnClickListener {
+            val toDark = !com.afterow.sanyaoyi.Appearance.isDark(requireContext())
             com.afterow.sanyaoyi.Appearance.setMode(
                 requireContext().applicationContext,
-                if (checked) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+                if (toDark) androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
                 else androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO
             )
+            paintTheme()
         }
         loadSummary()
     }

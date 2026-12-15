@@ -260,10 +260,10 @@ class VerifyCalendarActivity : AppCompatActivity() {
                                 layoutParams = LinearLayout.LayoutParams(6.dp(), 6.dp()).apply {
                                     if (idx > 0) marginStart = 2.dp()
                                 }
-                                setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                                background = android.graphics.drawable.GradientDrawable().apply {
                                     shape = android.graphics.drawable.GradientDrawable.OVAL
                                     setColor(color)
-                                })
+                                }
                             })
                         }
                     }, android.widget.FrameLayout.LayoutParams(

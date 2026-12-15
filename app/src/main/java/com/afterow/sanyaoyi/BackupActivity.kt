@@ -169,6 +169,7 @@ class BackupActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     private fun exportLocal() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -178,6 +179,7 @@ class BackupActivity : AppCompatActivity() {
         startActivityForResult(intent, REQ_EXPORT)
     }
 
+    @Suppress("DEPRECATION")
     private fun pickImportFile() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
@@ -186,6 +188,8 @@ class BackupActivity : AppCompatActivity() {
         startActivityForResult(intent, REQ_IMPORT)
     }
 
+    @Suppress("DEPRECATION")
+    @Deprecated("兼容旧 startActivityForResult 回调")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (resultCode != Activity.RESULT_OK || data?.data == null) return

@@ -161,6 +161,7 @@ class RecordEditorSheet private constructor(
             .apply()
     }
 
+    @Suppress("DEPRECATION")
     fun show() {
         val view = LayoutInflater.from(context).inflate(R.layout.activity_record_detail, null, false)
         // 浮窗形态：顶部圆角白底，从底部托起
@@ -172,6 +173,7 @@ class RecordEditorSheet private constructor(
         (view.findViewById<View>(R.id.recordTitle) as? TextView)?.text = "记录卦例"
         binding.deleteButton.setOnClickListener { confirmDelete() }
         binding.saveButton.setOnClickListener { save() }
+        binding.aiSolveButton.setOnClickListener { aiSolve() }
 
         binding.verifyYes.setOnClickListener { toggleVerification(Verification.YES) }
         binding.verifyPart.setOnClickListener { toggleVerification(Verification.PART) }
@@ -383,14 +385,15 @@ class RecordEditorSheet private constructor(
     }
 
     private fun renderVerification() {
+        // 与应期日历一致：三个按钮平时即显示绿/橙/红三色文字，选中时叠加浅色底
         fun style(view: TextView, active: Boolean, onBg: Int, color: Int) {
             view.setBackgroundResource(if (active) onBg else R.drawable.bg_verify_off)
-            view.setTextColor(if (active) color else ContextCompat.getColor(context, R.color.app_text_2))
+            view.setTextColor(color)
         }
         style(binding.verifyYes, verification == Verification.YES,
             R.drawable.bg_verify_yes, ContextCompat.getColor(context, R.color.c_2e7d32))
         style(binding.verifyPart, verification == Verification.PART,
-            R.drawable.bg_verify_part, android.graphics.Color.parseColor("#C97A15"))
+            R.drawable.bg_verify_part, ContextCompat.getColor(context, R.color.verify_orange_text))
         style(binding.verifyNo, verification == Verification.NO,
             R.drawable.bg_verify_no, ContextCompat.getColor(context, R.color.bazi_red))
         binding.verifyDateText.text = verifyDate.ifBlank { "未选择" }
@@ -411,6 +414,71 @@ class RecordEditorSheet private constructor(
             },
             today.year, today.monthValue - 1, today.dayOfMonth
         ).show()
+    }
+
+    /** AI 解卦：用当前卦象 + 所问之事组装 prompt，结果填入可编辑的「断语、分析」框 */
+    private fun aiSolve() {
+        val cfg = com.afterow.sanyaoyi.data.AiConfig.get(context.applicationContext)
+        if (!cfg.isValid) {
+            binding.aiSolveStatus.text = "未配置 Key"
+            Toast.makeText(context, "请到「我的 → AI 解读设置」填写 API Key", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (lines.size < 3) {
+            binding.aiSolveStatus.text = "卦象异常"
+            return
+        }
+        val result = com.afterow.sanyaoyi.utils.GuaCalculator().toggleElement(lines, changing)
+        val gc = com.afterow.sanyaoyi.utils.GuaCalculator.Companion
+        if (result.size < gc.RESULT_SIZE) {
+            binding.aiSolveStatus.text = "卦象异常"
+            return
+        }
+        val question = binding.questionInput.text?.toString()?.trim().orEmpty()
+        val prompt = com.afterow.sanyaoyi.data.AiPrompts.buildGuaPrompt(
+            question = question,
+            benGua = result[gc.INDEX_MAN_GUA],
+            bianGua = result[gc.INDEX_BIAN_GUA],
+            huBen = result[gc.INDEX_HU_BEN],
+            huBian = result[gc.INDEX_HU_BIAN],
+            lines = lines.map { if (it % 2 == 0) 0 else 1 },
+            changingLines = changing,
+            pillars = "" // 记录浮窗不含起卦四柱，交给模型按卦象解读
+        )
+        // 选择本次使用的提示词版本（默认高亮设置页指定的版本）
+        com.afterow.sanyaoyi.AiVersionPicker.show(context, com.afterow.sanyaoyi.data.AiPrompts.KIND_GUA, prompt) { versionId, versionName ->
+            val resolved = com.afterow.sanyaoyi.data.AiPrompts.resolve(
+                context.applicationContext, com.afterow.sanyaoyi.data.AiPrompts.KIND_GUA, versionId
+            )
+            binding.aiSolveButton.isEnabled = false
+            binding.aiSolveStatus.text = "解读中…（$versionName）"
+            binding.judgmentInput.setText("")
+            val throttle = StreamThrottle { full ->
+                binding.judgmentInput.setText(
+                    com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(full)
+                )
+            }
+            scope.launch {
+                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        com.afterow.sanyaoyi.data.AiClient.chatStream(
+                            cfg, resolved.system, prompt
+                        ) { chunk -> throttle.append(chunk) }
+                    }
+                }
+                throttle.finish()
+                binding.aiSolveButton.isEnabled = true
+                r.fold(
+                    onSuccess = {
+                        binding.aiSolveStatus.text = "已填入 · $versionName，可修改"
+                        Toast.makeText(context, "解读已填入断语分析", Toast.LENGTH_SHORT).show()
+                    },
+                    onFailure = { e ->
+                        binding.aiSolveStatus.text = "失败：${e.message?.take(12) ?: "重试"}"
+                    }
+                )
+            }
+        }
     }
 
     private fun save() {

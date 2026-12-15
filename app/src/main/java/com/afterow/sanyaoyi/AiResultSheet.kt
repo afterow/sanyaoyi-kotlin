@@ -33,6 +33,8 @@ class AiResultSheet : BottomSheetDialogFragment() {
     private lateinit var systemPrompt: String
     private lateinit var userPrompt: String
     private var title: String = "AI 解读"
+    /** 非空时启用版本选择（[AiPrompts.KIND_GUA] / [AiPrompts.KIND_BAZI]），空则用传入的原始 system */
+    private var kind: String = ""
 
     /** 测试注入：让 AI 请求在指定 dispatcher 上同步执行，便于断言 */
     var requestDispatcher: CoroutineDispatcher? = null
@@ -44,11 +46,13 @@ class AiResultSheet : BottomSheetDialogFragment() {
             activity: androidx.fragment.app.FragmentActivity,
             title: String,
             systemPrompt: String,
-            userPrompt: String
+            userPrompt: String,
+            kind: String = ""
         ): AiResultSheet = AiResultSheet().apply {
             this.title = title
             this.systemPrompt = systemPrompt
             this.userPrompt = userPrompt
+            this.kind = kind
         }.also { it.show(activity.supportFragmentManager, TAG) }
     }
 
@@ -83,16 +87,44 @@ class AiResultSheet : BottomSheetDialogFragment() {
     }
 
     private fun runRequest() {
+        val ctx = requireContext()
+        if (kind.isNotBlank()) {
+            // 若设置了功能类型，先选本次版本，再发起流式请求
+            AiVersionPicker.show(ctx, kind, userPrompt) { versionId, versionName ->
+                val resolved = com.afterow.sanyaoyi.data.AiPrompts.resolve(
+                    ctx.applicationContext, kind, versionId
+                )
+                startStream(resolved.system, versionName)
+            }
+        } else {
+            startStream(systemPrompt, "")
+        }
+    }
+
+    /** 真正发起流式请求；versionName 仅用于标题展示（可空） */
+    private fun startStream(system: String, versionName: String) {
         showLoading()
+        if (versionName.isNotBlank()) binding.aiTitle.text = "$title · $versionName"
         val cfg = AiConfig.get(requireContext().applicationContext)
         val dispatcher = requestDispatcher ?: Dispatchers.IO
+        binding.aiResultText.text = ""
+        val throttle = StreamThrottle { full ->
+            if (isAdded) {
+                binding.aiResultText.text =
+                    com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(full)
+            }
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             val result = withContext(dispatcher) {
-                runCatching { AiClient.chat(cfg, systemPrompt, userPrompt) }
+                runCatching {
+                    AiClient.chatStream(cfg, system, userPrompt) { chunk -> throttle.append(chunk) }
+                }
             }
             if (!isAdded) return@launch
+            // 主线程落地最终全文，供 showResult 与复制按钮使用
+            val finalText = throttle.finish()
             result.fold(
-                onSuccess = { showResult(it) },
+                onSuccess = { showResult(finalText) },
                 onFailure = { e ->
                     val msg = if (e is AiException || e is IllegalArgumentException) e.message
                     else "解读失败：${e.message ?: "请稍后重试"}"
@@ -114,7 +146,7 @@ class AiResultSheet : BottomSheetDialogFragment() {
         binding.aiErrorBox.visibility = View.GONE
         binding.aiResultScroll.visibility = View.VISIBLE
         binding.aiCopy.visibility = View.VISIBLE
-        binding.aiResultText.text = formatAnswer(text)
+        binding.aiResultText.text = com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(text)
     }
 
     private fun showError(message: String, showRetry: Boolean) {
@@ -125,17 +157,6 @@ class AiResultSheet : BottomSheetDialogFragment() {
         binding.aiErrorText.text = message
         binding.aiRetry.visibility = if (showRetry) View.VISIBLE else View.GONE
     }
-
-    /** 轻量格式化：把 markdown 的 # 小标题去掉井号，加粗符号去掉，便于纯 TextView 阅读 */
-    private fun formatAnswer(raw: String): String = raw
-        .lineSequence()
-        .map { line ->
-            line.trimStart()
-                .removePrefix("### ").removePrefix("## ").removePrefix("# ")
-                .replace("**", "")
-        }
-        .joinToString("\n")
-        .trim()
 
     private fun copyResult() {
         val text = binding.aiResultText.text?.toString().orEmpty()

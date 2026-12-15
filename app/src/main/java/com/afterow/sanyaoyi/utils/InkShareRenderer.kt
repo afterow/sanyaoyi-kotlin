@@ -69,6 +69,7 @@ object InkShareRenderer {
      * @param seal1 第一枚印章文字（默认「清和子」）
      * @param seal2 第二枚印章文字（默认「观命」）
      */
+    @Suppress("UNUSED_PARAMETER")
     fun render(
         context: Context,
         pillars: List<Pillar>,

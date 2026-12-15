@@ -263,6 +263,8 @@ class BaziActivity : AppCompatActivity() {
 
         binding.noteSaveButton.setOnClickListener { saveNote() }
         binding.noteEditCancel.setOnClickListener { exitNoteEditing() }
+        binding.noteAiButton.setOnClickListener { openAiBaziReading() }
+        binding.noteAiSaveButton.setOnClickListener { saveAiReadingToNote() }
         binding.moreButton.setOnClickListener { showMoreMenu() }
         binding.todayButton.setOnClickListener { jumpToToday() }
         binding.taijiState.setOnClickListener {
@@ -822,7 +824,6 @@ class BaziActivity : AppCompatActivity() {
         val items = mutableListOf("换太极点")
         if (taijiStem != null) items.add("回到日主立极")
         items.add("编辑出生时间")
-        items.add("AI 解读八字")
         items.add("分享命盘")
 
         val dialog = Dialog(this)
@@ -862,7 +863,6 @@ class BaziActivity : AppCompatActivity() {
                         }
                         "回到日主立极" -> resetTaiji()
                         "编辑出生时间" -> editBirthTime()
-                        "AI 解读八字" -> openAiBaziReading()
                         "分享命盘" -> shareChart()
                     }
                 }
@@ -877,8 +877,14 @@ class BaziActivity : AppCompatActivity() {
         dialog.show()
     }
 
-    /** 组装当前命盘的结构化数据，交给 AI 解读浮窗 */
+    /** 组装当前命盘的结构化数据，AI 解读结果直接填入断事笔记内嵌的可编辑框 */
     private fun openAiBaziReading() {
+        val cfg = com.afterow.sanyaoyi.data.AiConfig.get(applicationContext)
+        if (!cfg.isValid) {
+            binding.noteAiPanel.visibility = View.VISIBLE
+            binding.noteAiStatus.text = "尚未配置 API Key，请到「我的 → AI 解读设置」填写"
+            return
+        }
         val dayStem = baseStem
         // 四柱 + 每柱天干十神 / 地支本气十神（复用分享图的组装逻辑）
         val pillarParts = eightChar.let { ec ->
@@ -893,14 +899,18 @@ class BaziActivity : AppCompatActivity() {
         val elementText = binding.elementText.text?.toString()?.trim().orEmpty()
         val dayMasterText = "${dayStem.name}${dayStem.element.name}"
         val shenShaText = shenShaColumns.flatten().distinct().take(12).joinToString("、")
-        val fortuneText = buildString {
-            if (decades.indices.contains(decadeIndex)) {
-                append("大运：").append(decades[decadeIndex].sixtyCycle.name).append("　")
-            }
-            if (years.indices.contains(yearIndex)) {
-                append("流年：").append(years[yearIndex].sixtyCycle.name)
-            }
-        }
+        val decadeText = if (decades.indices.contains(decadeIndex)) {
+            decades[decadeIndex].sixtyCycle.name
+        } else ""
+        val flowYearObj = years.getOrNull(yearIndex)
+        val flowYearText = flowYearObj?.let { "${it.year}年 ${it.sixtyCycle.name}" } ?: ""
+        // 当前选中的流月：节气 + 干支 + 天干十神/地支藏干十神
+        val flowMonthText = flowYearObj?.months?.getOrNull(monthIndex)?.let { m ->
+            val stemStar = dayStem.getTenStar(m.sixtyCycle.heavenStem).name
+            val branchStar = m.sixtyCycle.earthBranch.hideHeavenStems.firstOrNull()?.heavenStem
+                ?.let { dayStem.getTenStar(it).name } ?: ""
+            "${TERMS.getOrElse(monthIndex) { "" }} ${m.sixtyCycle.name}（$stemStar${if (branchStar.isNotBlank()) "/$branchStar" else ""}）"
+        } ?: ""
         val genderText = if (gender == com.tyme.enums.Gender.MAN) "男" else "女"
         val birthText = birthTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm"))
         val noteText = binding.noteInput.text?.toString()?.trim().orEmpty()
@@ -913,15 +923,60 @@ class BaziActivity : AppCompatActivity() {
             tenGods = "", // 十神已随每柱标注
             elements = elementText,
             shenSha = shenShaText,
-            fortune = fortuneText,
+            fortune = decadeText,
+            flowYear = flowYearText,
+            flowMonth = flowMonthText,
             note = noteText
         )
-        AiResultSheet.open(
-            this,
-            title = "AI 解读八字",
-            systemPrompt = com.afterow.sanyaoyi.data.AiPrompts.SYSTEM_BAZI,
-            userPrompt = prompt
-        )
+        // 选择本次使用的提示词版本（默认高亮设置页指定的版本）
+        com.afterow.sanyaoyi.AiVersionPicker.show(this, com.afterow.sanyaoyi.data.AiPrompts.KIND_BAZI, prompt) { versionId, versionName ->
+            val resolved = com.afterow.sanyaoyi.data.AiPrompts.resolve(
+                applicationContext, com.afterow.sanyaoyi.data.AiPrompts.KIND_BAZI, versionId
+            )
+            // 显示 AI 区并置加载态，解读结果流式回填到可编辑框（不弹浮窗）
+            binding.noteAiPanel.visibility = View.VISIBLE
+            binding.noteAiInput.isEnabled = false
+            binding.noteAiInput.setText("")
+            binding.noteAiStatus.text = "AI 解读中…（$versionName）"
+            val throttle = StreamThrottle { full ->
+                binding.noteAiInput.setText(
+                    com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(full)
+                )
+            }
+            lifecycleScope.launch {
+                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        com.afterow.sanyaoyi.data.AiClient.chatStream(
+                            cfg, resolved.system, prompt
+                        ) { chunk -> throttle.append(chunk) }
+                    }
+                }
+                // 主线程落地最终全文（取消待执行的节流刷新，避免末尾文本丢失）
+                throttle.finish()
+                result.fold(
+                    onSuccess = {
+                        binding.noteAiInput.isEnabled = true
+                        binding.noteAiStatus.text = "已生成 · $versionName，可修改后点「存入笔记」"
+                    },
+                    onFailure = { e ->
+                        binding.noteAiInput.isEnabled = true
+                        binding.noteAiStatus.text = "解读失败：${e.message ?: "请稍后重试"}"
+                    }
+                )
+            }
+        }
+    }
+
+    /** 把 AI 解读框（可编辑）的内容作为一条笔记存入本案，进「我的案例」 */
+    private fun saveAiReadingToNote() {
+        val text = binding.noteAiInput.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) {
+            Toast.makeText(this, "还没有解读内容", Toast.LENGTH_SHORT).show()
+            return
+        }
+        noteController.saveEntry("AI 解读", text)
+        binding.noteAiStatus.text = "已存入笔记"
+        Toast.makeText(this, "已存入断事笔记", Toast.LENGTH_SHORT).show()
     }
 
     private fun editBirthTime() {
@@ -995,6 +1050,7 @@ class BaziActivity : AppCompatActivity() {
         }
     }
 
+    @Suppress("DEPRECATION")
     @Deprecated("兼容旧返回键")
     override fun onBackPressed() {
         if (hasNoteDraft()) confirmLeaveNotes() else super.onBackPressed()
@@ -1064,7 +1120,7 @@ class BaziActivity : AppCompatActivity() {
 
     /** 起运文案：标签灰、数值暖褐、方向按五行色，「交运」单独一行 */
     private fun buildChildLimitText(
-        childLimit: ChildLimit, direction: String, startTime: LocalDateTime, commander: HeavenStem?
+        childLimit: ChildLimit, direction: String, startTime: LocalDateTime
     ): CharSequence = ui.buildChildLimitText(childLimit, direction, startTime)
 
     /** 干支按五行着色，纳音保持灰色（withSound=false 时只出干支） */
@@ -1078,7 +1134,7 @@ class BaziActivity : AppCompatActivity() {
     private fun buildFortunes() {
         val meta = vm.fortuneMeta()
         binding.childLimitText.text =
-            buildChildLimitText(meta.childLimit, meta.direction, meta.startTime, meta.commander)
+            buildChildLimitText(meta.childLimit, meta.direction, meta.startTime)
         binding.commanderText.text = buildCommanderText(meta.commander)
         binding.ageNowText.text = "${LocalDate.now().year - birthTime.year + 1}岁"
 
@@ -1297,7 +1353,7 @@ class BaziActivity : AppCompatActivity() {
     }
 
     private fun bindMonths(resetSelection: Boolean = false) {
-        val year = years.getOrNull(yearIndex) ?: return
+        if (years.getOrNull(yearIndex) == null) return
         if (resetSelection) {
             // 默认只选到流年，流月不选中，流日整排隐藏
             monthIndex = -1

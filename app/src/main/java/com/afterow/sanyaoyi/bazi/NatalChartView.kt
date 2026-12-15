@@ -395,7 +395,7 @@ class NatalChartView @JvmOverloads constructor(
             )
         }
 
-        drawMoonPhase(canvas, s, dx, dy, rDisc)
+        drawMoonPhase(canvas, s, dx, dy)
 
         if (leapMonth) {
             fillCircle(
@@ -409,7 +409,7 @@ class NatalChartView @JvmOverloads constructor(
     }
 
     /** 月相图标：按农历日画朔→望→晦的盈亏。 */
-    private fun drawMoonPhase(canvas: Canvas, s: Float, dx: Float, dy: Float, rDisc: Float) {
+    private fun drawMoonPhase(canvas: Canvas, s: Float, dx: Float, dy: Float) {
         val mr = 11.5f * s
         val my = dy + 2f * s
         val lit = c(AppColors.c(R.color.c_f2b43c), AppColors.c(R.color.c_e0b45a))

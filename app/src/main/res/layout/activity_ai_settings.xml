@@ -102,13 +102,35 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/input_bg"
-                android:hint="deepseek-chat"
+                android:hint="deepseek-chat（可手填或从下方选择）"
                 android:inputType="text"
                 android:padding="12dp"
                 android:singleLine="true"
                 android:textColor="@color/bazi_ink"
                 android:textColorHint="@color/bazi_ink3"
                 android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/aiFetchModelsButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_verify_off"
+                android:paddingStart="14dp"
+                android:paddingTop="8dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="8dp"
+                android:text="⇩ 获取模型列表"
+                android:textColor="@color/bazi_ink"
+                android:textSize="13sp" />
+
+            <Spinner
+                android:id="@+id/aiModelSpinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/input_bg"
+                android:visibility="gone" />
 
             <!-- Key -->
             <TextView
@@ -165,6 +187,189 @@
                     android:text="测试连接"
                     android:textColor="@color/bazi_ink"
                     android:textSize="14sp" />
+            </LinearLayout>
+
+            <!-- 提示词版本管理 -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:text="解读提示词"
+                android:textColor="@color/bazi_ink"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:lineSpacingExtra="3dp"
+                android:text="可分别编辑「解卦」「八字」各版本的提示词，并指定默认版本。点击解读时还能临时选择本次所用版本。"
+                android:textColor="@color/bazi_ink3"
+                android:textSize="12sp" />
+
+            <!-- 解卦提示词卡 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="解卦提示词版本"
+                    android:textColor="@color/bazi_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/guaVersionSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/input_bg"
+                    android:minHeight="44dp" />
+
+                <EditText
+                    android:id="@+id/guaPromptEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/input_bg"
+                    android:gravity="top"
+                    android:hint="该版本的系统提示词（留空表示使用内置）"
+                    android:inputType="textMultiLine"
+                    android:lineSpacingExtra="3dp"
+                    android:minLines="5"
+                    android:padding="12dp"
+                    android:textColor="@color/bazi_ink"
+                    android:textColorHint="@color/bazi_ink3"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/guaPromptSave"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:text="保存此版本"
+                        android:textColor="@color/bazi_ink"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/guaPromptReset"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:text="恢复内置"
+                        android:textColor="@color/bazi_ink"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/guaPromptStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/bazi_ink2"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- 八字提示词卡 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="八字提示词版本"
+                    android:textColor="@color/bazi_ink"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/baziVersionSpinner"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/input_bg"
+                    android:minHeight="44dp" />
+
+                <EditText
+                    android:id="@+id/baziPromptEdit"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/input_bg"
+                    android:gravity="top"
+                    android:hint="该版本的系统提示词（留空表示使用内置）"
+                    android:inputType="textMultiLine"
+                    android:lineSpacingExtra="3dp"
+                    android:minLines="5"
+                    android:padding="12dp"
+                    android:textColor="@color/bazi_ink"
+                    android:textColorHint="@color/bazi_ink3"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/baziPromptSave"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:text="保存此版本"
+                        android:textColor="@color/bazi_ink"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/baziPromptReset"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_verify_off"
+                        android:gravity="center"
+                        android:padding="10dp"
+                        android:text="恢复内置"
+                        android:textColor="@color/bazi_ink"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/baziPromptStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/bazi_ink2"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- 状态 -->

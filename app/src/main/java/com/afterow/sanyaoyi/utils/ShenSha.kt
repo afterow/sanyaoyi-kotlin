@@ -132,7 +132,7 @@ object ShenSha {
         // —— 规则表（拟合自问真 60 柱全量结果） ——
         ShenShaTables.RULES.forEach { (name, rule) ->
             rule.table.forEach { (rawKey, codeStr) ->
-                skip@ run {
+                run {
                     val codeSet = codeStr.chunked(2).toSet()
                     if (codeSet.isEmpty()) return@run
                     val family: ShenShaTables.Family
@@ -307,6 +307,7 @@ object ShenSha {
     fun categoryOf(name: String): String = categories[name] ?: "杂煞"
 
     /** 问真把神煞名统一处理成金褐色 */
+    @Suppress("UNUSED_PARAMETER")
     fun colorOf(name: String): Int = AppColors.c(R.color.c_b2955d)
 
     private val jiShen = setOf(
