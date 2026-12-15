@@ -20,8 +20,8 @@ object BackupManager {
     const val FORMAT = "sanyaoyi-backup"
     const val VERSION = 1
 
-    /** 纳入备份的用户偏好文件（学堂书籍为只读 assets，无需备份） */
-    private val PREF_FILES = listOf("paipan", "bazi", "appearance", "record_drafts")
+    /** 纳入备份的用户偏好文件（学堂书籍为只读 assets，无需备份；book_reader 含阅读进度/字号/主题） */
+    private val PREF_FILES = listOf("paipan", "bazi", "appearance", "record_drafts", "book_reader")
 
     data class Summary(
         val recordCount: Int,

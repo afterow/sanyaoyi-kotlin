@@ -112,7 +112,7 @@
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="应验" android:textColor="@color/app_text_2" android:textSize="11sp" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                        <TextView android:id="@+id/statPart" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="#FFC97A15" android:textSize="22sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/statPart" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/verify_orange_text" android:textSize="22sp" android:textStyle="bold" />
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="部分应验" android:textColor="@color/app_text_2" android:textSize="11sp" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">

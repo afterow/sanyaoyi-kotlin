@@ -6,21 +6,21 @@
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#E3D3B6"
-                android:centerColor="#D3BE98"
-                android:endColor="#C2A97F" />
+                android:startColor="@color/shelf_wood_start"
+                android:centerColor="@color/shelf_wood_mid"
+                android:endColor="@color/shelf_wood_end" />
         </shape>
     </item>
     <!-- 顶部高光 -->
     <item android:bottom="9dp">
         <shape android:shape="rectangle">
-            <solid android:color="#F0E4CE" />
+            <solid android:color="@color/shelf_highlight" />
         </shape>
     </item>
     <!-- 底部柔和阴影 -->
     <item android:top="9dp">
         <shape android:shape="rectangle">
-            <solid android:color="#A68D68" />
+            <solid android:color="@color/shelf_shadow" />
         </shape>
     </item>
 </layer-list>

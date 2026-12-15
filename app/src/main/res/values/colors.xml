@@ -30,6 +30,12 @@
     <color name="school_accent">#FFA74444</color>
     <color name="school_accent_soft">#FFF3E7E4</color>
     <color name="school_line">#FFE8E2DA</color>
+    <!-- 书架隔板（抽成资源以便夜间覆盖） -->
+    <color name="shelf_wood_start">#FFE3D3B6</color>
+    <color name="shelf_wood_mid">#FFD3BE98</color>
+    <color name="shelf_wood_end">#FFC2A97F</color>
+    <color name="shelf_highlight">#FFF0E4CE</color>
+    <color name="shelf_shadow">#FFA68D68</color>
 
     <!-- 设计令牌：浅色（苹果式中性灰白 + 单一系统蓝强调） -->
     <color name="app_bg">#FFF5F5F7</color>

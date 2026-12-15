@@ -55,4 +55,38 @@
     <color name="nav_checked">#FF0A84FF</color>
     <color name="nav_unchecked">#FF6E6E73</color>
     <color name="cell_alt">#FF232325</color>
+
+    <!-- 学堂 · 夜间书卷：深灰纸面 + 暖白墨字 + 提亮朱砂（沿用 bazi 夜间色系） -->
+    <color name="school_paper">#FF121214</color>
+    <color name="school_surface">#FF1C1C1E</color>
+    <color name="school_ink">#FFEDEAE3</color>
+    <color name="school_ink_2">#FFB6B6B3</color>
+    <color name="school_ink_3">#FF8A8B8F</color>
+    <color name="school_accent">#FFD98A7C</color>
+    <color name="school_accent_soft">#33333A32</color>
+    <color name="school_line">#FF33343A</color>
+    <!-- 书架隔板 · 夜间深木色 -->
+    <color name="shelf_wood_start">#FF3A3330</color>
+    <color name="shelf_wood_mid">#FF322C29</color>
+    <color name="shelf_wood_end">#FF2A2522</color>
+    <color name="shelf_highlight">#FF443C36</color>
+    <color name="shelf_shadow">#FF1D1A18</color>
+
+    <!-- 排盘配置/AI 弹层 · 夜间（背景走 app_surface，文字须随之转浅） -->
+    <color name="cfg_paper">#FF141416</color>
+    <color name="cfg_card">#FF1C1C1E</color>
+    <color name="cfg_paper_deep">#FF101012</color>
+    <color name="cfg_ink">#FFEDEAE3</color>
+    <color name="cfg_ink_2">#FFB6B6B3</color>
+    <color name="cfg_ink_3">#FF8A8B8F</color>
+    <color name="cfg_line">#FF2E2F33</color>
+    <color name="cfg_green">#FF74C78A</color>
+    <color name="cfg_green_pale">#FF23332A</color>
+
+    <!-- 个别跟随主题的强调/状态色（夜间提亮，保证深底可读） -->
+    <color name="c_2e7d32">#FF74C78A</color>
+    <color name="c_8d6e2f">#FFC9A46A</color>
+    <color name="c_c62828">#FFE0806F</color>
+    <color name="verify_orange">#FFF0B45A</color>
+    <color name="verify_orange_text">#FFF0B45A</color>
 </resources>

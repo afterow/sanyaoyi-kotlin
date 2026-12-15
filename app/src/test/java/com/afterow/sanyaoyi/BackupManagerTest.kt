@@ -63,6 +63,31 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `阅读进度随备份导出并恢复`() {
+        val context = ctx()
+        val reader = context.getSharedPreferences("book_reader", Context.MODE_PRIVATE)
+        // 模拟读到某书的 63% + 字号/主题设置
+        reader.edit()
+            .putFloat("prog_渊海子平", 0.63f)
+            .putFloat("prog_子平真诠", 0.18f)
+            .putFloat("size", 18f)
+            .putInt("theme", 2)
+            .apply()
+
+        val json = runBlocking(Dispatchers.IO) { BackupManager.export(context, "1.17.2") }
+        val summary = BackupManager.inspect(json)
+        assertTrue("概览应统计到 book_reader 的条目", summary.prefCount >= 4)
+
+        // 抹掉进度后导入，应恢复
+        reader.edit().clear().apply()
+        runBlocking(Dispatchers.IO) { BackupManager.import(context, json) }
+        assertEquals("渊海子平进度恢复", 0.63f, reader.getFloat("prog_渊海子平", 0f), 0.001f)
+        assertEquals("子平真诠进度恢复", 0.18f, reader.getFloat("prog_子平真诠", 0f), 0.001f)
+        assertEquals("字号恢复", 18f, reader.getFloat("size", 0f), 0.001f)
+        assertEquals("主题恢复", 2, reader.getInt("theme", -1))
+    }
+
+    @Test
     fun `导入卦例按指纹合并去重`() {
         val context = ctx()
         val dao = AppDatabase.get(context).recordDao()

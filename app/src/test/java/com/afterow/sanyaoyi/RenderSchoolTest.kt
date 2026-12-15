@@ -67,6 +67,19 @@ class RenderSchoolTest {
     }
 
     @Test
+    @Config(sdk = [34], qualifiers = "w411dp-h914dp-night-xxhdpi")
+    fun schoolNight() {
+        val activity = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
+            .selectedItemId = R.id.nav_school
+        shadowOf(Looper.getMainLooper()).idle()
+        val rv = activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.bookList)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertEquals(34, rv?.adapter?.itemCount)
+        shot(activity.window.decorView, "school_books_night")
+    }
+
+    @Test
     fun 五类分类切换显示对应书单() {
         val activity = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
         activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
