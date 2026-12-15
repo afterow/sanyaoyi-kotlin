@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
@@ -55,6 +56,18 @@ class BookLocalTest {
         }
         listOf("通占大象历星经", "七曜星辰别行法", "七曜攘灾决").forEach {
             assertTrue("$it 应恢复并归入卜", BookCatalog.find(it)?.category == "卜")
+        }
+    }
+
+    @Test
+    fun `217本封面无损WebP可被BitmapFactory解码且尺寸正确`() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        BookCatalog.all.forEach { book ->
+            val bmp = ctx.assets.open(book.coverPath).use { BitmapFactory.decodeStream(it) }
+            assertTrue("${book.name}封面应可解码(${book.coverPath})", bmp != null)
+            assertEquals("${book.name}封面宽度", 343, bmp!!.width)
+            assertEquals("${book.name}封面高度", 375, bmp.height)
+            assertTrue("${book.name}封面应含透明通道", bmp.hasAlpha())
         }
     }
 

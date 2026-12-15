@@ -23,7 +23,7 @@ data class BookInfo(
     val intro: String,
     val category: String = "命"
 ) {
-    val coverPath: String get() = "bookcovers/" + cover + ".png"
+    val coverPath: String get() = "bookcovers/" + cover + ".webp"
     /** 正文资源路径：Brotli 压缩文件。读取请用 BookCatalog.readText。 */
     val localText: String get() = "books/$cover.br"
 }
