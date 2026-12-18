@@ -1,5 +1,6 @@
 package com.afterow.sanyaoyi
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -17,12 +18,29 @@ import java.time.LocalDateTime
 /**
  * 时间选择器（紫垣风格）真实渲染截图：日间 + 夜间。
  * 用 Robolectric NATIVE 图形模式把真实的 View 绘制成 PNG。
+ *
+ * 注意：日夜模式只写 appearance/night_mode 偏好（Appearance.isDark 读取它），
+ * 不调用 Appearance.setMode —— 后者会 setDefaultNightMode 触发全局 Activity.recreate，
+ * 其遗留的 recreate runnable 在 idle() 时会抛出同步屏障 token 异常。
+ * 同时不调用 dialog.dismiss() —— NATIVE 模式下 dismiss 的 ViewRootImpl 拆窗同样会触发该异常。
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
 class PickerShotTest {
 
     private val widthPx = 1233
+
+    private fun setNightPref(night: Boolean) {
+        ApplicationProvider.getApplicationContext<Context>()
+            .getSharedPreferences("appearance", Context.MODE_PRIVATE)
+            .edit()
+            .putInt("night_mode", if (night)
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES
+            else
+                androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO)
+            .commit()
+    }
 
     private fun shot(view: View, name: String) {
         shadowOf(Looper.getMainLooper()).idle()
@@ -42,32 +60,26 @@ class PickerShotTest {
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
     fun pickerDay() {
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        Appearance.setMode(ctx, androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_NO)
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        setNightPref(false)
         val dialog = com.afterow.sanyaoyi.widgets.DateTimePickerDialog(
             ctx, LocalDateTime.of(2026, 12, 18, 0, 0)
         ) { }
         dialog.show()
         shadowOf(Looper.getMainLooper()).idle()
-        val content = dialog.window!!.decorView
-        shot(content, "picker_day")
-        dialog.dismiss()
+        shot(dialog.window!!.decorView, "picker_day")
     }
 
     @Test
-    @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
     fun pickerNight() {
-        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
-        Appearance.setMode(ctx, androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES)
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        setNightPref(true)
         val dialog = com.afterow.sanyaoyi.widgets.DateTimePickerDialog(
             ctx, LocalDateTime.of(2026, 12, 18, 0, 0)
         ) { }
         dialog.show()
         shadowOf(Looper.getMainLooper()).idle()
-        val content = dialog.window!!.decorView
-        shot(content, "picker_night")
-        dialog.dismiss()
+        shot(dialog.window!!.decorView, "picker_night")
     }
 }
