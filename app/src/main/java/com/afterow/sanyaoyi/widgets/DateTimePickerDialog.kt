@@ -61,7 +61,6 @@ class DateTimePickerDialog(
     private val accentDeep = if (dark) 0xFF7B57C9.toInt() else 0xFF5736BD.toInt()// 渐变末端
     private val accentSoft = if (dark) 0xFF2E2442.toInt() else 0xFFF1ECFB.toInt()// 选中底 / 胶囊（极淡紫）
     private val step1 = if (dark) 0xFF252038.toInt() else 0xFFF5F2FA.toInt()     // 台阶一：分段容器 / 输入框
-    private val onStep = if (dark) 0xFF322A47.toInt() else Color.WHITE           // 选中 pill 底
 
     /** 紫垣渐变：左上 → 右下，浅紫到深紫 */
     private fun purpleGradient(radius: Float) = GradientDrawable(
@@ -272,10 +271,10 @@ class DateTimePickerDialog(
 
     private fun updateTabStyle() {
         fun style(t: TextView, active: Boolean) {
-            t.background = if (active) GradientDrawable().apply {
-                setColor(onStep); cornerRadius = dp(19f).toFloat()
+            t.background = if (active) {
+                purpleGradient(dp(19f).toFloat())
             } else null
-            t.setTextColor(if (active) accent else ink3)
+            t.setTextColor(if (active) Color.WHITE else ink3)
             t.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
         style(pillSolar, mode == Mode.SOLAR)
