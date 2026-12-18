@@ -34,7 +34,7 @@ object PillarTimeResolver {
         for (dist in 0..90) {
             val years = if (dist == 0) listOf(anchorYear) else listOf(anchorYear - dist, anchorYear + dist)
             for (y in years) {
-                if (y !in 1900..2100) continue
+                if (y !in 1..9998) continue
                 // 年柱：取年中(6/15)避开立春前后换年
                 val yp = pillarAt(y, 6, 15, 12, 1).year.name
                 if (yp != yearPillar) continue

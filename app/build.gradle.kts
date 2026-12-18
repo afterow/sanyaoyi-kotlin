@@ -15,8 +15,8 @@ android {
         applicationId = "com.afterow.sanyaoyi"
         minSdk = 30
         targetSdk = 35
-        versionCode = 28
-        versionName = "1.17.6"
+        versionCode = 29
+        versionName = "1.17.7"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

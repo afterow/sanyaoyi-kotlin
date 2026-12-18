@@ -24,14 +24,17 @@ object HexagramCatalog {
         val lines: List<Int> get() = lower.bits + upper.bits
     }
 
+    // 八卦爻象（下→上，阳1阴0）须与 GuaInfo.BAGUA_TABLE 一致，传统定式：
+    // 乾三连111、兑上缺110、离中虚101、震仰盂100、巽下断011、坎中满010、艮覆碗001、坤六断000。
+    // 旧表曾把兑↔巽、震↔艮两两标反，导致记录详情页的互卦/错卦/综卦虽名对、爻图全错，此处校正。
     val trigrams: List<Trigram> = listOf(
         Trigram("乾", "天", listOf(1, 1, 1)),
-        Trigram("兑", "泽", listOf(0, 1, 1)),
+        Trigram("兑", "泽", listOf(1, 1, 0)),
         Trigram("离", "火", listOf(1, 0, 1)),
-        Trigram("震", "雷", listOf(0, 0, 1)),
-        Trigram("巽", "风", listOf(1, 1, 0)),
+        Trigram("震", "雷", listOf(1, 0, 0)),
+        Trigram("巽", "风", listOf(0, 1, 1)),
         Trigram("坎", "水", listOf(0, 1, 0)),
-        Trigram("艮", "山", listOf(1, 0, 0)),
+        Trigram("艮", "山", listOf(0, 0, 1)),
         Trigram("坤", "地", listOf(0, 0, 0))
     )
 

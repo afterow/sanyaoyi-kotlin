@@ -17,19 +17,20 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.Scroller
 import kotlin.math.abs
 import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
  * 竖直滚轮选择器（仿问真时间选择）：中心高亮胶囊 + 上下渐隐，支持拖动与惯性滚动。
- * 非循环：滚到首尾停止。中心始终对齐一个 item。
+ * 中心始终对齐一个 item。
+ * - loop=false（非循环）：滚到首尾停止，如年份列。
+ * - loop=true（循环）：首尾相接无限滚动，如月/日/时/分。用连续虚拟坐标 + 取模绘制，
+ *   不复制数据，因此年份这种上万项的列表也能瞬间定位；正反两个方向都不会到头。
  *
  * 手感：像转动机械刻度盘——
  * - 棘爪卡位（detent）：连续位移经 smoothstep 映射到刻度，刻度处"粘住"、格间中点"滑过脊"，
  *   形成一格一格的段落阻力；拖动与惯性滚动都生效。
  * - 每越过一格触发一次短促锐利的"咔哒"振动。
- * - 越界橡皮筋阻尼，松手按甩动速度惯性滚动并吸附到刻度。
+ * - 非循环模式越界有橡皮筋阻尼；循环模式无边界，可一直滚。
  */
 class WheelView @JvmOverloads constructor(
     context: Context,
@@ -41,6 +42,9 @@ class WheelView @JvmOverloads constructor(
     private val visibleCount = 5                     // 可见行数（奇数）
     private var items: List<String> = emptyList()
 
+    /** 循环模式：首尾相接，滚到末尾回到开头；scrollY 为可无限增减的虚拟坐标 */
+    var loop = false
+
     /** 当前滚动偏移，单位=行。0 表示第 0 项在中心 */
     private var scrollY = 0f
     private var scroller = Scroller(context, DecelerateInterpolator())
@@ -49,6 +53,22 @@ class WheelView @JvmOverloads constructor(
 
     /** 是否开启跨格振动反馈 */
     var hapticEnabled = true
+
+    /** 虚拟行坐标 → 真实下标（循环模式取模，支持负数） */
+    private fun wrapIndex(row: Int): Int {
+        val n = items.size
+        if (n == 0) return 0
+        return ((row % n) + n) % n
+    }
+
+    /** 把虚拟坐标收敛到与当前中心最接近的等价位置，防止长时间滚动导致浮点数过大 */
+    private fun normalizeScroll() {
+        val n = items.size
+        if (!loop || n == 0) return
+        val center = scrollY.roundToInt()
+        scrollY += (wrapIndex(center) - center).toFloat()
+        dragRaw = scrollY
+    }
 
     // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
     private val dark = Appearance.isDark(context)
@@ -79,16 +99,21 @@ class WheelView @JvmOverloads constructor(
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
 
-    /** 越格"咔哒"：短促但明确可感知的脉冲，模拟棘爪弹入刻度 */
+    // 参考起卦页 DivinationActivity 翻页震动，降到轻量档：保留双脉冲节奏，避免过强
+    private val tickPattern = longArrayOf(0, 45, 30, 35)
+    private val tickAmplitudes = intArrayOf(0, 110, 0, 55)
+
+    /** 越格"咔哒"：轻量双脉冲（震45ms → 停30ms → 震35ms） */
     private fun tickHaptic() {
         if (!hapticEnabled) return
         val v = vibrator ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // 用设备默认强度，避免部分机型不支持自定义振幅时无感；20ms 才够明显
-            v.vibrate(VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE))
-        } else {
-            @Suppress("DEPRECATION")
-            v.vibrate(20)
+        if (v.hasVibrator()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                v.vibrate(VibrationEffect.createWaveform(tickPattern, tickAmplitudes, -1))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(tickPattern, -1)
+            }
         }
     }
 
@@ -105,15 +130,26 @@ class WheelView @JvmOverloads constructor(
 
     fun setItems(newItems: List<String>, selectedIndex: Int = 0) {
         items = newItems
-        scrollY = selectedIndex.coerceIn(0, maxOf(0, items.size - 1)).toFloat()
+        val idx = if (loop && items.isNotEmpty()) wrapIndex(selectedIndex)
+                  else selectedIndex.coerceIn(0, maxOf(0, items.size - 1))
+        scrollY = idx.toFloat()
         dragRaw = scrollY
         lastNotified = -1
         lastHapticIndex = scrollY.roundToInt()
         invalidate()
     }
 
+    /** 设置选中项。loop 模式下选到等价虚拟坐标中离当前最近的一档，走最短路，避免大跳。 */
     fun setSelected(index: Int, smooth: Boolean = false) {
-        val target = index.coerceIn(0, maxOf(0, items.size - 1)).toFloat()
+        if (items.isEmpty()) return
+        var target = if (loop) {
+            val base = wrapIndex(index).toFloat()
+            // 在 …,-n,0,n,2n… 中找到离 scrollY 最近的等价位置
+            val n = items.size.toFloat()
+            base + ((scrollY - base) / n).roundToInt() * n
+        } else {
+            index.coerceIn(0, items.size - 1).toFloat()
+        }
         if (smooth) {
             scroller.startScroll(0, (scrollY * itemHeight).toInt(), 0,
                 ((target - scrollY) * itemHeight).toInt(), 300)
@@ -124,18 +160,23 @@ class WheelView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun getSelected(): Int = scrollY.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
+    fun getSelected(): Int {
+        if (items.isEmpty()) return 0
+        return if (loop) wrapIndex(scrollY.roundToInt())
+               else scrollY.roundToInt().coerceIn(0, items.size - 1)
+    }
 
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
             // 惯性也走棘爪映射，于是快速滑过时刻度一格格"咔哒"闪过
             val rows = scroller.currY / itemHeight
             scrollY = detent(rows)
-            constrainScroll()
+            if (!loop) constrainScroll()
             maybeHapticAt(rows)
             invalidate()
             postInvalidate()
         } else if (!dragging && items.isNotEmpty()) {
+            normalizeScroll()
             notifySelection()
         }
         super.computeScroll()
@@ -149,8 +190,9 @@ class WheelView @JvmOverloads constructor(
         if (scrollY > max) scrollY = max
     }
 
-    /** 橡皮筋阻力：越界后位移按 0.35 衰减 */
+    /** 橡皮筋阻力：循环模式无边界直接返回；非循环越界后位移按 0.35 衰减 */
     private fun rubberBand(raw: Float): Float {
+        if (loop) return raw
         val max = maxScroll()
         return when {
             raw < 0f -> raw * 0.35f
@@ -177,7 +219,8 @@ class WheelView @JvmOverloads constructor(
      * 显示位置——这样即使卡位把视觉粘住，手指一跨过整格仍会立刻咔哒一下。
      */
     private fun maybeHapticAt(rows: Float) {
-        val idx = rows.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
+        val idx = if (loop) wrapIndex(rows.roundToInt())
+                  else rows.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
         if (idx != lastHapticIndex) {
             lastHapticIndex = idx
             tickHaptic()
@@ -210,7 +253,7 @@ class WheelView @JvmOverloads constructor(
                 val dy = event.y - lastTouchY
                 dragRaw -= dy / itemHeight
                 scrollY = rubberBand(detent(dragRaw))
-                constrainScroll()
+                if (!loop) constrainScroll()
                 lastTouchY = event.y
                 maybeHapticAt(dragRaw)   // 手指每越过一格"咔哒"一下
                 invalidate()
@@ -225,10 +268,11 @@ class WheelView @JvmOverloads constructor(
                     val vPx = vt.yVelocity
                     // 速度(px/s) ÷ 行高 = 行/s，再乘 0.25s 惯性时间常数；最多甩 6 格
                     val flingRows = (-vPx / itemHeight * 250f / 1000f).coerceIn(-6f, 6f)
-                    var target = (getSelected().toFloat() + flingRows).coerceIn(0f, maxScroll())
+                    var target = scrollY + flingRows
+                    if (!loop) target = target.coerceIn(0f, maxScroll())
                     val totalDy = event.y - downY
                     if (abs(totalDy) < itemHeight * 0.35f && abs(vPx) < 400f) {
-                        target = getSelected().toFloat()
+                        target = scrollY
                     }
                     val startPx = (scrollY * itemHeight).toInt()
                     val targetPx = (target * itemHeight).toInt()
@@ -252,10 +296,11 @@ class WheelView @JvmOverloads constructor(
 
     /** 从当前位置平滑吸附到整数刻度 */
     private fun smoothSnapTo(target: Float) {
-        val t = target.coerceIn(0f, maxScroll())
+        val t = if (loop) target else target.coerceIn(0f, maxScroll())
         val curPx = (scrollY * itemHeight).toInt()
         val targetPx = (t * itemHeight).toInt()
         if (targetPx == curPx) {
+            normalizeScroll()
             notifySelection()
         } else {
             scroller.startScroll(0, curPx, 0, targetPx - curPx, 180)
@@ -277,9 +322,23 @@ class WheelView @JvmOverloads constructor(
         if (items.isEmpty()) return
         val base = scrollY
 
-        for (i in 0 until items.size) {
-            val offset = i - base
+        // 循环模式绘制中心附近的虚拟行（含首尾相接的项）；非循环绘制真实下标范围
+        val from: Int
+        val to: Int
+        if (loop) {
+            val center = base.roundToInt()
+            from = center - half - 1
+            to = center + half + 1
+        } else {
+            from = 0
+            to = items.size - 1
+        }
+
+        for (row in from..to) {
+            val offset = row - base
             if (offset < -half - 1 || offset > half + 1) continue
+            val idx = if (loop) wrapIndex(row) else row
+            if (idx !in items.indices) continue
             val y = centerY + offset * itemHeight
             val dist = abs(offset)
             val alpha = when {
@@ -293,7 +352,7 @@ class WheelView @JvmOverloads constructor(
                 else (normalColor and 0x00FFFFFF) or (alpha shl 24)
             val fm = paint.fontMetrics
             val baseline = y - (fm.ascent + fm.descent) / 2f
-            canvas.drawText(items[i], width / 2f, baseline, paint)
+            canvas.drawText(items[idx], width / 2f, baseline, paint)
         }
     }
 

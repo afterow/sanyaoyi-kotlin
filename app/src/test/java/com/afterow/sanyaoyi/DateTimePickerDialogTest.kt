@@ -67,4 +67,35 @@ class DateTimePickerDialogTest {
         assertEquals(initial, confirmed)
     }
 
+    @Test
+    fun `公历支持边界年份 1 到 9998 不崩`() {
+        for (y in listOf(1, 2026, 9998)) {
+            val d = DateTimePickerDialog(ctx(), LocalDateTime.of(y, 6, 15, 12, 30)) { _ -> }
+            d.show()
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("年份 $y 应有5列滚轮", 5, countWheels(d.window!!.decorView))
+            d.dismiss()
+        }
+    }
+
+    @Test
+    fun `边界年份农历与四柱模式不崩`() {
+        for (y in listOf(1, 9998)) {
+            val d = DateTimePickerDialog(ctx(), LocalDateTime.of(y, 6, 15, 12, 30)) { _ -> }
+            d.show()
+            shadowOf(Looper.getMainLooper()).idle()
+            fun clickTab(label: String, v: android.view.View) {
+                if (v is TextView && v.text == label) v.performClick()
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) clickTab(label, v.getChildAt(i))
+            }
+            clickTab("农历", d.window!!.decorView)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertTrue("农历 $y 仍应有滚轮", countWheels(d.window!!.decorView) >= 4)
+            clickTab("四柱", d.window!!.decorView)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals("四柱 $y 应有4列滚轮", 4, countWheels(d.window!!.decorView))
+            d.dismiss()
+        }
+    }
+
 }

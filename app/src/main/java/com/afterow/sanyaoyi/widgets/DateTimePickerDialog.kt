@@ -50,6 +50,12 @@ class DateTimePickerDialog(
     private fun dp(v: Float) = (v * dp).toInt()
     private fun fmt2(v: Int) = "%02d".format(v)
 
+    // 年份范围取 tyme4j 历法库的能力边界：1..9998。
+    // 9999 及以上算八字会内部溢出，故上限收到 9998；下限 1（无公元 0 年）。
+    private val yearMin = 1
+    private val yearMax = 9998
+    private fun safeEcYear(y: Int) = y.coerceIn(yearMin, yearMax)
+
     // 一地一墨一强调：随 Night 反色。地=白/深，台阶=冷灰两级，墨=近黑/浅
     private val dark = Appearance.isDark(context)
     private val ink = if (dark) 0xFFEDEAE3.toInt() else 0xFF16161A.toInt()       // 主文字 / 选中字
@@ -233,7 +239,7 @@ class DateTimePickerDialog(
                 val d = s.substring(6, 8).toInt()
                 val h = s.substring(8, 10).toInt()
                 val mi = s.substring(10, 12).toInt()
-                if (y in 1900..2100 && mo in 1..12 && d in 1..31 && h in 0..23 && mi in 0..59) {
+                if (y in yearMin..yearMax && mo in 1..12 && d in 1..31 && h in 0..23 && mi in 0..59) {
                     val safeD = minOf(d, YearMonth.of(y, mo).lengthOfMonth())
                     current = LocalDateTime.of(y, mo, safeD, h, mi)
                     renderWheels()
@@ -263,12 +269,17 @@ class DateTimePickerDialog(
     }
 
     private fun refreshPreview() {
-        val ec = SolarTime.fromYmdHms(
-            current.year, current.monthValue, current.dayOfMonth,
-            current.hour, current.minute, 0
-        ).lunarHour.eightChar
+        // 年份已在 1..9998 内；此处仍做钳制与兜底，防止异常数据导致历法库抛错
+        val names = try {
+            val ec = SolarTime.fromYmdHms(
+                safeEcYear(current.year), current.monthValue, current.dayOfMonth,
+                current.hour, current.minute, 0
+            ).lunarHour.eightChar
+            listOf(ec.year.name, ec.month.name, ec.day.name, ec.hour.name)
+        } catch (_: Exception) {
+            listOf("—", "—", "—", "—")
+        }
         // 四柱一一对应到年/月/日/时四列标题
-        val names = listOf(ec.year.name, ec.month.name, ec.day.name, ec.hour.name)
         names.forEachIndexed { i, n -> pillarCapViews.getOrNull(i)?.text = n }
     }
 
@@ -286,7 +297,7 @@ class DateTimePickerDialog(
 
     private fun addWheel(
         label: String, weight: Float, items: List<String>, selected: Int,
-        slot: Int = -1, first: Boolean = false, onPick: (Int) -> Unit
+        slot: Int = -1, first: Boolean = false, loop: Boolean = false, onPick: (Int) -> Unit
     ): WheelView {
         val wrapper = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -305,6 +316,7 @@ class DateTimePickerDialog(
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             )
+            this.loop = loop
             setItems(items, selected)
             onSelectedListener = { index, _ -> onPick(index) }
         }
@@ -314,29 +326,29 @@ class DateTimePickerDialog(
     }
 
     private fun renderSolarWheels() {
-        val years = (1900..2100).map { "$it" }
+        val years = (yearMin..yearMax).map { "$it" }
         val months = (1..12).map { fmt2(it) }
-        addWheel("年", 1.2f, years, current.year - 1900, slot = 0) { idx ->
-            val y = 1900 + idx
+        addWheel("年", 1.2f, years, current.year - yearMin, slot = 0) { idx ->
+            val y = yearMin + idx
             val d = minOf(current.dayOfMonth, YearMonth.of(y, current.monthValue).lengthOfMonth())
             current = current.withYear(y).withDayOfMonth(d)
             onDateChanged()
         }
-        addWheel("月", 0.85f, months, current.monthValue - 1, slot = 1) { idx ->
+        addWheel("月", 0.85f, months, current.monthValue - 1, slot = 1, loop = true) { idx ->
             val m = idx + 1
             val d = minOf(current.dayOfMonth, YearMonth.of(current.year, m).lengthOfMonth())
             current = current.withMonth(m).withDayOfMonth(d)
             onDateChanged()
         }
-        addWheel("日", 0.85f, (1..31).map { fmt2(it) }, current.dayOfMonth - 1, slot = 2) { idx ->
+        addWheel("日", 0.85f, (1..31).map { fmt2(it) }, current.dayOfMonth - 1, slot = 2, loop = true) { idx ->
             val dim = YearMonth.of(current.year, current.monthValue).lengthOfMonth()
             current = current.withDayOfMonth(minOf(idx + 1, dim))
             onDateChanged()
         }
-        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3) { idx ->
+        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3, loop = true) { idx ->
             current = current.withHour(idx); onDateChanged()
         }
-        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute, first = false) { idx ->
+        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute, first = false, loop = true) { idx ->
             current = current.withMinute(idx); onDateChanged()
         }
     }
@@ -344,14 +356,16 @@ class DateTimePickerDialog(
     private fun onDateChanged() = refreshPreview()
 
     private fun renderLunarWheels() {
+        // 农历推算仅 1..9998 可靠；钳制年份后推算农历月/日
         val lh = SolarTime.fromYmdHms(
-            current.year, current.monthValue, current.dayOfMonth, current.hour, current.minute, 0
+            safeEcYear(current.year), current.monthValue, current.dayOfMonth,
+            current.hour, current.minute, 0
         ).lunarHour
         val lunarYear = lh.lunarDay.lunarMonth.lunarYear.year
         val lunarMonthObj = lh.lunarDay.lunarMonth
-        val years = (1900..2100).map { "$it" }
-        addWheel("年", 1.1f, years, (lunarYear - 1900).coerceIn(0, 200), slot = 0) { idx ->
-            applyLunar(idx + 1900, lunarMonthObj.monthWithLeap, lh.lunarDay.day)
+        val years = (yearMin..yearMax).map { "$it" }
+        addWheel("年", 1.1f, years, lunarYear - yearMin, slot = 0) { idx ->
+            applyLunar(safeEcYear(yearMin + idx), lunarMonthObj.monthWithLeap, lh.lunarDay.day)
         }
         val monthObjs = com.tyme.lunar.LunarYear.fromYear(lunarYear).months
         val monthLabels = monthObjs.map { m ->
@@ -360,31 +374,39 @@ class DateTimePickerDialog(
         val curMonthIdx = monthObjs.indexOfFirst {
             it.monthWithLeap == lunarMonthObj.monthWithLeap
         }.coerceAtLeast(0)
-        addWheel("月", 1f, monthLabels, curMonthIdx, slot = 1) { idx ->
-            applyLunar(lunarYear, monthObjs[idx].monthWithLeap, minOf(lh.lunarDay.day, monthObjs[idx].dayCount))
+        addWheel("月", 1f, monthLabels, curMonthIdx, slot = 1, loop = true) { idx ->
+            val m = monthObjs[wrapIdx(idx, monthObjs.size)]
+            applyLunar(lunarYear, m.monthWithLeap, minOf(lh.lunarDay.day, m.dayCount))
         }
         val dayLabels = (1..monthObjs[curMonthIdx].dayCount).map { com.tyme.lunar.LunarDay.NAMES[it - 1] }
-        addWheel("日", 0.95f, dayLabels, (lh.lunarDay.day - 1).coerceIn(0, dayLabels.size - 1), slot = 2) { idx ->
-            applyLunar(lunarYear, lunarMonthObj.monthWithLeap, idx + 1)
+        addWheel("日", 0.95f, dayLabels, (lh.lunarDay.day - 1).coerceIn(0, dayLabels.size - 1),
+            slot = 2, loop = true) { idx ->
+            applyLunar(lunarYear, lunarMonthObj.monthWithLeap, wrapIdx(idx, dayLabels.size) + 1)
         }
-        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3) { idx ->
+        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3, loop = true) { idx ->
             current = current.withHour(idx); onDateChanged()
         }
-        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute) { idx ->
+        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute, loop = true) { idx ->
             current = current.withMinute(idx); onDateChanged()
         }
     }
 
+    /** 循环列回调下标可能来自负虚拟坐标，取模到合法范围 */
+    private fun wrapIdx(idx: Int, size: Int): Int = ((idx % size) + size) % size
+
     private fun applyLunar(lunarYear: Int, monthWithLeap: Int, day: Int) {
-        val ld = com.tyme.lunar.LunarDay.fromYmd(lunarYear, monthWithLeap, day)
-        val sd = ld.solarDay
-        current = LocalDateTime.of(sd.year, sd.month, sd.day, current.hour, current.minute)
+        try {
+            val ld = com.tyme.lunar.LunarDay.fromYmd(lunarYear, monthWithLeap, day)
+            val sd = ld.solarDay
+            current = LocalDateTime.of(sd.year, sd.month, sd.day, current.hour, current.minute)
+        } catch (_: Exception) { /* 边界年份不合法组合：保留当前值 */ }
         refreshPreview()
     }
 
     private fun renderPillarWheels() {
         val ec = SolarTime.fromYmdHms(
-            current.year, current.monthValue, current.dayOfMonth, current.hour, current.minute, 0
+            safeEcYear(current.year), current.monthValue, current.dayOfMonth,
+            current.hour, current.minute, 0
         ).lunarHour.eightChar
         val cycles = com.tyme.sixtycycle.SixtyCycle.NAMES.toList()
         fun addPillar(label: String, selectedName: String, first: Boolean = false, onPick: (String) -> Unit) {
@@ -398,6 +420,7 @@ class DateTimePickerDialog(
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 )
+                loop = true   // 六十甲子首尾相接，无限循环
                 setItems(cycles, cycles.indexOf(selectedName).coerceAtLeast(0))
                 onSelectedListener = { _, value -> onPick(value) }
             }
