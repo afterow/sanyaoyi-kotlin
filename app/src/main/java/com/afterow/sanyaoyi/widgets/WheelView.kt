@@ -29,7 +29,6 @@ import kotlin.math.roundToInt
  * - 棘爪卡位（detent）：连续位移经 smoothstep 映射到刻度，刻度处"粘住"、格间中点"滑过脊"，
  *   形成一格一格的段落阻力；拖动与惯性滚动都生效。
  * - 每越过一格触发一次短促锐利的"咔哒"振动。
- * - 两侧细刻度随滚动同步，中心刻度更长更深。
  * - 越界橡皮筋阻尼，松手按甩动速度惯性滚动并吸附到刻度。
  */
 class WheelView @JvmOverloads constructor(
@@ -56,7 +55,6 @@ class WheelView @JvmOverloads constructor(
     private val selectedColor = if (dark) 0xFFEDEAE3.toInt() else 0xFF1C1C1E.toInt()
     private val normalColor = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAAAE.toInt()
     private val centerBarColor = if (dark) 0xFF3A3A3C.toInt() else 0xFFE2E2E8.toInt()
-    private val tickColor = if (dark) 0xFF6E6E72.toInt() else 0xFFC9C6CC.toInt()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15f * density
@@ -71,12 +69,6 @@ class WheelView @JvmOverloads constructor(
     private val centerBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = centerBarColor   // 底色台阶（明确深于容器），不是描边
         style = Paint.Style.FILL
-    }
-    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = tickColor
-        strokeWidth = 1.4f * density
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
     }
 
     // —— 振动器（兼容新旧 API）——
@@ -278,26 +270,6 @@ class WheelView @JvmOverloads constructor(
 
         if (items.isEmpty()) return
         val base = scrollY
-
-        // 两侧细刻度随滚动同步：中心刻度更长更深，远处渐隐（原版墨色，不引入彩色）
-        for (i in 0 until items.size) {
-            val offset = i - base
-            if (offset < -half - 1f || offset > half + 1f) continue
-            val y = centerY + offset * itemHeight
-            val dist = abs(offset)
-            val alpha = when {
-                dist < 0.5f -> 255
-                dist >= half + 1f -> 0
-                else -> (255 * (1f - (dist - 0.5f) / (half + 0.5f))).toInt().coerceIn(0, 255)
-            }
-            val centerRow = dist < 0.5f
-            val len = if (centerRow) 8f else 4.5f
-            tickPaint.alpha = (alpha * (if (centerRow) 0.9f else 0.45f)).toInt().coerceIn(0, 255)
-            val left = 3f * density
-            val right = width - 3f * density
-            canvas.drawLine(left, y, left + len * density, y, tickPaint)
-            canvas.drawLine(right - len * density, y, right, y, tickPaint)
-        }
 
         for (i in 0 until items.size) {
             val offset = i - base
