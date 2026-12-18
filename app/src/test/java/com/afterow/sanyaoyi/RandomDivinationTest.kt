@@ -24,6 +24,36 @@ class RandomDivinationTest {
     }
 
     @Test
+    fun `随机起卦生成三位合法的三才卦序`() {
+        repeat(1_000) {
+            val draw = RandomDivination.draw()
+            assertEquals(RandomDivination.TRIGRAM_COUNT, draw.jiuyaoCodes.size)
+            assertTrue("卦序须在 1-8 之间：${draw.jiuyaoCodes}",
+                draw.jiuyaoCodes.all { it in 1..RandomDivination.GUA_COUNT })
+        }
+    }
+
+    @Test
+    fun `随机三才卦序能覆盖全部512种组合`() {
+        val combos = mutableSetOf<String>()
+        repeat(20_000) {
+            combos.add(RandomDivination.draw().jiuyaoCodes.joinToString(""))
+        }
+        // 512 = 8³；2 万次采样以极高概率覆盖全部组合
+        assertEquals("随机卦序应覆盖全部 512 卦，实际 ${combos.size}", 512, combos.size)
+    }
+
+    @Test
+    fun `随机卦序不再只在极端值1和8中打转`() {
+        val codes = mutableSetOf<Int>()
+        repeat(1_000) {
+            codes.addAll(RandomDivination.draw().jiuyaoCodes)
+        }
+        // 应覆盖 2-7 这些中间卦序，而非只有 1/8
+        assertTrue("应出现中间卦序，实际 $codes", (2..7).any { it in codes })
+    }
+
+    @Test
     fun `相同随机种子得到相同的卦`() {
         val first = RandomDivination.draw(Random(2026))
         val second = RandomDivination.draw(Random(2026))

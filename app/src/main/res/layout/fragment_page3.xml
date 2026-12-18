@@ -1,224 +1,124 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical">
+    android:fillViewport="true">
 
     <LinearLayout
-        android:id="@+id/scrollView2"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:layout_margin="8dp"
-        android:background="@drawable/bg_gua_compass"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="6dp">
+        android:padding="10dp">
 
-        <LinearLayout
+        <!-- 卦头：三才卦序、门阵名、三才卦名 -->
+        <TextView
+            android:id="@+id/jiuyaoTitle"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginBottom="-1dp"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/gong6"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong7"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong8"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong9"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-        </LinearLayout>
-        <LinearLayout
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="九爻排盘"
+            android:textColor="@color/app_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/jiuyaoSubtitle"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginBottom="-1dp"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/gong5"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/manGua"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/bianGua"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong10"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-        </LinearLayout>
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:textColor="@color/app_text_2"
+            android:textSize="13sp" />
+
+        <!-- 洛书九宫：自下而上九位，按洛书方位排布 -->
+        <!-- 九爻盘面：卦例记录手势的专属感应区（仅此处上下滑动弹出） -->
         <LinearLayout
+            android:id="@+id/jiuyaoGrid"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginBottom="-1dp"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/gong4"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/huBen"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/huBian"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong11"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-        </LinearLayout>
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:layout_marginBottom="-1dp"
-            android:orientation="horizontal">
-            <TextView
-                android:id="@+id/gong3"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong2"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong1"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
-            <TextView
-                android:id="@+id/gong12"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="-1dp"
-                android:background="@drawable/border"
-                android:gravity="center"
-                android:textColor="@color/app_text_2"
-                android:textSize="14sp"
-                android:text="None" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_gua_compass"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/cell4" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell9" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell2" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/cell3" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell5" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell7" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/cell8" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell1" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell6" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
 
+        <!-- 图例说明 -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="阳爻 ━━━　阴爻 ━　━　｜　○顺　╳逆　⊕逆而可化　｜　中爻为主：阳动阴静　｜　盘面上下滑记卦例"
+            android:textColor="@color/app_text_3"
+            android:textSize="11sp" />
+
+        <!-- 解卦诗 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/poemTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="解卦诗"
+                android:textColor="@color/app_text"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/poemText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:lineSpacingExtra="6dp"
+                android:textColor="@color/app_text"
+                android:textSize="15sp" />
+
+            <TextView
+                android:id="@+id/poemReadings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:lineSpacingExtra="4dp"
+                android:textColor="@color/app_text_2"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
-
-</LinearLayout>
+</ScrollView>

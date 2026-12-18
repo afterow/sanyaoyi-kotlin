@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.utils.LunarChart
 import com.afterow.sanyaoyi.utils.LunarUtils
+import com.afterow.sanyaoyi.utils.NineYaoCalculator
 import com.afterow.sanyaoyi.utils.ScreenshotUtils
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
@@ -113,7 +114,9 @@ class TimeScheduleActivity : AppCompatActivity() {
                 chart.numbers,
                 listOf(chart.changingLine),
                 dateTime,
-                RecordSource.TIME
+                RecordSource.TIME,
+                // 时间起卦用三才数（对 8 取余，余 0 为坤/8）归一到先天卦序
+                jiuyaoCodes = chart.numbers.map(NineYaoCalculator::fromThreeTalent)
             )
         )
     }

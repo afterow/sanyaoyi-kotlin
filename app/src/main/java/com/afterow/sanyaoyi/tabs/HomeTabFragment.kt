@@ -67,7 +67,9 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
                         requireContext(),
                         draw.lines,
                         listOf(draw.changingLine),
-                        source = RecordSource.RANDOM
+                        source = RecordSource.RANDOM,
+                        // 九爻三才卦序：随机三卦（上/中/下），覆盖全部 512 卦
+                        jiuyaoCodes = draw.jiuyaoCodes
                     )
                 )
             }

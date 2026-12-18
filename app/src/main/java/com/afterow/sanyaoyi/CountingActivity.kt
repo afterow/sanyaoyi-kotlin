@@ -6,6 +6,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.RecordSource
+import com.afterow.sanyaoyi.utils.NineYaoCalculator
 
 class CountingActivity : AppCompatActivity() {
 
@@ -71,12 +72,15 @@ class CountingActivity : AppCompatActivity() {
 
                 val yaobianList = mutableListOf<Int>(modifiedIndex)
 
+                // 九爻排盘：复用三个报数，按文档规则归一到先天卦序（9→1、0→2 以 0 当 10）
+                val jiuyaoCodes = inputs.map { NineYaoCalculator.fromReport(it ?: 0) }
                 startActivity(
                     DivinationActivity.createIntent(
                         this,
                         validInputs,
                         yaobianList,
-                        source = RecordSource.COUNTING
+                        source = RecordSource.COUNTING,
+                        jiuyaoCodes = jiuyaoCodes
                     )
                 )
             } else {

@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.RecordSource
+import com.afterow.sanyaoyi.utils.BAGUA_TABLE
 
 class SelectActivity : AppCompatActivity() {
 
@@ -13,7 +14,16 @@ class SelectActivity : AppCompatActivity() {
     private lateinit var yao2: TextView
     private lateinit var yao3: TextView
     private lateinit var myButton: Button
+    private lateinit var guaUpper: TextView
+    private lateinit var guaMiddle: TextView
+    private lateinit var guaLower: TextView
     private val yaobianList = mutableListOf<Int>()
+
+    /** 九爻三才卦序（先天序 1-8，上/中/下），默认乾兑离（123） */
+    private val guaCodes = mutableListOf(1, 2, 3)
+
+    /** 卦序 → 显示文本，如「乾(1)」；卦名取自先天八卦表 */
+    private fun guaLabel(code: Int): String = "${BAGUA_TABLE[code - 1].name}($code)"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +46,22 @@ class SelectActivity : AppCompatActivity() {
         yao1.setOnClickListener(listener)
         yao2.setOnClickListener(listener)
         yao3.setOnClickListener(listener)
+
+        // 九爻三才卦选择器：点击循环切换先天序 1-8
+        guaUpper = findViewById(R.id.guaUpper)
+        guaMiddle = findViewById(R.id.guaMiddle)
+        guaLower = findViewById(R.id.guaLower)
+        val guaViews = listOf(guaUpper, guaMiddle, guaLower)
+        fun refreshGuaLabel(index: Int) {
+            guaViews[index].text = guaLabel(guaCodes[index])
+        }
+        guaViews.forEachIndexed { index, view ->
+            refreshGuaLabel(index)
+            view.setOnClickListener {
+                guaCodes[index] = guaCodes[index] % 8 + 1
+                refreshGuaLabel(index)
+            }
+        }
 
         // 初始化动爻按钮
         val dongyao1: Button = findViewById(R.id.dongyao1)
@@ -84,7 +110,9 @@ class SelectActivity : AppCompatActivity() {
                     this,
                     mutableList,
                     yaobianList,
-                    source = RecordSource.MANUAL
+                    source = RecordSource.MANUAL,
+                    // 九爻三才卦序：由用户在界面指定的上/中/下三卦
+                    jiuyaoCodes = guaCodes.toList()
                 )
             )
         }

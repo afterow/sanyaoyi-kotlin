@@ -56,24 +56,36 @@ class DivinationActivity : AppCompatActivity() {
         const val EXTRA_SOURCE = "source"
 
         /**
+         * 九爻排盘用的三才卦序（上/中/下，先天序 1-8），供页面三使用。
+         * 报数起卦传三个报数归一后的卦序，时间起卦传三才数归一后的卦序。
+         * 未传时页面三会尝试从 [EXTRA_LIST_DATA] 兜底推导。
+         */
+        const val EXTRA_JIUYAO_CODES = "jiuyaoCodes"
+
+        /**
          * 构造排盘页的启动 Intent，随机、报数、指定三种起卦方式共用。
          * @param lines 三爻阴阳，从下往上排列
          * @param changingLines 动爻位置列表，0 为最下爻
          * @param dateTime 排盘所用时间；传入后页头按该时间显示八字，不传则用当前时间
          * @param source 起卦方式，默认按手选爻起卦
+         * @param jiuyaoCodes 九爻三才卦序（先天序 1-8），仅页面三使用；为空时兜底推导
          */
         fun createIntent(
             context: Context,
             lines: List<Int>,
             changingLines: List<Int>,
             dateTime: LocalDateTime? = null,
-            source: String = RecordSource.MANUAL
+            source: String = RecordSource.MANUAL,
+            jiuyaoCodes: List<Int>? = null
         ): Intent = Intent(context, DivinationActivity::class.java).apply {
             putExtra(EXTRA_LIST_DATA, lines.joinToString(","))
             putExtra(EXTRA_YAOBIAN_LIST, changingLines.joinToString(","))
             putExtra(EXTRA_SOURCE, source)
             if (dateTime != null) {
                 putExtra(EXTRA_DATETIME, dateTime.toString())
+            }
+            if (jiuyaoCodes != null && jiuyaoCodes.size == 3) {
+                putExtra(EXTRA_JIUYAO_CODES, jiuyaoCodes.joinToString(","))
             }
         }
 
@@ -95,17 +107,14 @@ class DivinationActivity : AppCompatActivity() {
     /** 本页已保存的卦例 id：>0 表示再次保存走更新，避免重复插入 */
     private var savedRecordId: Long = 0L
 
-    /** 记录手势状态：在卦盘上滑 / 长按中心弹出记录浮窗；放在 Activity 顶层捕获，避开 ViewPager2 的事件消费 */
+    /**
+     * 记录手势状态：仅在第 3 页九爻盘面（jiuyaoGrid）内上下滑动才弹出卦例记录。
+     * 放在 Activity 顶层「观察」触摸，避开 ViewPager2 内部对事件的消费；不消费事件。
+     */
     private var gestureDownX = 0f
     private var gestureDownY = 0f
+    private var gestureTracking = false   // 本次按下是否落在九爻盘面内、且处于第 3 页
     private var gestureFired = false
-    private val gestureHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val recordLongPressRunnable = Runnable {
-        if (!gestureFired) {
-            gestureFired = true
-            openRecordSheet()
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState);
@@ -204,17 +213,19 @@ class DivinationActivity : AppCompatActivity() {
         // 分享入口：节气卡右上角箭头图标（透明底），点击分享卦象
         binding.cardShareButton.setOnClickListener { shareChart() }
 
-        // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：卦盘上滑 / 长按卦盘中心
+        // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：仅第 3 页九爻盘面内上下滑动触发
     }
 
     /** 生成卦象长图并进入内置预览页（与八字页「分享命盘」同一页） */
     private fun shareChart() {
         val viewPager = findViewById<ViewPager2>(R.id.viewPager)
         val fragment = (viewPager.adapter as ViewPagerAdapter).createFragment(viewPager.currentItem)
-        val scrollView2: View = fragment.requireView().findViewById(R.id.scrollView2)
+        // 页面三是新建的九爻盘，九宫容器改用独立 id，避免与前两页 scrollView2 重名
+        val chartViewId = if (viewPager.currentItem == 2) R.id.jiuyaoGrid else R.id.scrollView2
+        val chartView: View = fragment.requireView().findViewById(chartViewId)
         val scrollView1: View = findViewById(R.id.scrollView1)
         ScreenshotUtils.captureAndPreview(
-            this, scrollView1, scrollView2,
+            this, scrollView1, chartView,
             title = "卦象预览",
             savePrefix = "三爻卦",
             chooserLabel = "分享卦象"
@@ -224,48 +235,53 @@ class DivinationActivity : AppCompatActivity() {
     /**
      * 在 Activity 最顶层捕获触摸，绕开 ViewPager2 内部 RecyclerView 对事件的消费。
      * 只「观察」不消费：始终返回 super，左右翻页/点击等原有交互完全不受影响。
-     * - 长按卦盘中心区域（中心 50% 宽高）→ 展开/收起记录
-     * - 在卦盘上向上滑（纵向为主）→ 展开/收起记录
+     * 触发条件（全部满足）：当前为第 3 页九爻盘 + 按下点落在九宫盘面(jiuyaoGrid)内 + 纵向滑动超过阈值且纵向为主。
+     * 不再支持长按、不再支持页面任意位置触发。
      */
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         observeRecordGesture(event)
         return super.dispatchTouchEvent(event)
     }
 
+    /** 记录手势的纵向触发阈值（dp），真机按密度换算 */
+    private val swipeThresholdPx: Float
+        get() = 48f * (resources?.displayMetrics?.density ?: 1f)
+
     private fun observeRecordGesture(event: android.view.MotionEvent) {
-        val vp: View = findViewById(R.id.viewPager) ?: return
-        if (vp.width == 0 || vp.height == 0) return
-        // 用屏幕绝对坐标：rawX/rawY 与 getLocationOnScreen 同一坐标系，真机上不会因窗口/insets 产生偏差
-        val loc = IntArray(2)
-        vp.getLocationOnScreen(loc)
-        val x = event.rawX - loc[0]
-        val y = event.rawY - loc[1]
+        val vp: ViewPager2 = findViewById(R.id.viewPager) ?: return
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
-                gestureDownX = x
-                gestureDownY = y
                 gestureFired = false
-                // 整个卦盘区域长按都能触发（真机命中率优先）；越靠中心越符合直觉
-                val inGua = x in 0f..vp.width.toFloat() && y in 0f..vp.height.toFloat()
-                if (inGua) {
-                    gestureHandler.removeCallbacks(recordLongPressRunnable)
-                    gestureHandler.postDelayed(recordLongPressRunnable, android.view.ViewConfiguration.getLongPressTimeout().toLong())
+                gestureTracking = false
+                // 只在第 3 页（九爻排盘）响应
+                if (vp.currentItem != 2) return
+                val grid: View = findViewById(R.id.jiuyaoGrid) ?: return
+                if (grid.width == 0 || grid.height == 0) return
+                // 用屏幕绝对坐标，与 getLocationOnScreen 同一坐标系，避免 insets 偏差
+                val loc = IntArray(2)
+                grid.getLocationOnScreen(loc)
+                val x = event.rawX - loc[0]
+                val y = event.rawY - loc[1]
+                // 按下点必须落在九宫盘面矩形内
+                gestureTracking = x in 0f..grid.width.toFloat() && y in 0f..grid.height.toFloat()
+                if (gestureTracking) {
+                    gestureDownX = event.rawX
+                    gestureDownY = event.rawY
                 }
             }
             android.view.MotionEvent.ACTION_MOVE -> {
-                if (!gestureFired) {
-                    val dx = x - gestureDownX
-                    val dy = y - gestureDownY
-                    // 向上滑超过 48px 且纵向为主 → 展开/收起，取消长按
-                    if (dy < -48 && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                if (gestureTracking && !gestureFired) {
+                    val dx = event.rawX - gestureDownX
+                    val dy = event.rawY - gestureDownY
+                    // 上滑或下滑超过阈值、且纵向位移为主 → 弹出记录
+                    if (kotlin.math.abs(dy) >= swipeThresholdPx && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
                         gestureFired = true
-                        gestureHandler.removeCallbacks(recordLongPressRunnable)
                         openRecordSheet()
                     }
                 }
             }
             android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                gestureHandler.removeCallbacks(recordLongPressRunnable)
+                gestureTracking = false
             }
         }
     }

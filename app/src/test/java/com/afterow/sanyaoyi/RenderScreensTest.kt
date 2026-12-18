@@ -88,8 +88,30 @@ class RenderScreensTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** 卦盘在屏幕中的中心坐标（与生产代码 getLocationOnScreen + rawX/rawY 对齐） */
-    private fun guaCenterInWindow(activity: com.afterow.sanyaoyi.DivinationActivity): FloatArray {
+    /**
+     * 第 3 页九爻盘面（jiuyaoGrid）在屏幕中的中心坐标。
+     * 生产代码只在该区域内、纵向滑动才弹出记录，故测试必须先切到第 3 页并定位九宫容器。
+     */
+    private fun jiuyaoGridCenterInWindow(activity: com.afterow.sanyaoyi.DivinationActivity): FloatArray {
+        val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
+        vp.setCurrentItem(2, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        val grid = activity.findViewById<View>(R.id.jiuyaoGrid)
+        if (grid == null || grid.width == 0 || grid.height == 0) {
+            val target = grid ?: vp
+            target.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
+            )
+            target.layout(0, 0, target.measuredWidth, target.measuredHeight)
+        }
+        val loc = IntArray(2)
+        grid.getLocationOnScreen(loc)
+        return floatArrayOf(loc[0] + grid.width / 2f, loc[1] + grid.height / 2f)
+    }
+
+    /** ViewPager 中心坐标，用于构造「非九爻盘面」的负向手势 */
+    private fun viewPagerCenterInWindow(activity: com.afterow.sanyaoyi.DivinationActivity): FloatArray {
         val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
         if (vp.width == 0 || vp.height == 0) {
             vp.measure(
@@ -112,22 +134,65 @@ class RenderScreensTest {
         ev.recycle()
     }
 
-    /** 模拟长按卦盘正中心：走 Activity.dispatchTouchEvent 真实事件路径 */
-    private fun longPressGuaCenter(activity: com.afterow.sanyaoyi.DivinationActivity) {
-        val (x, y) = guaCenterInWindow(activity)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
-        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000)) // 触发长按 runnable
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y)
+    /** 模拟在第 3 页九爻盘面内纵向滑动：走 Activity.dispatchTouchEvent 真实事件路径 */
+    private fun swipeOnJiuyaoGrid(activity: com.afterow.sanyaoyi.DivinationActivity, upward: Boolean = true) {
+        val (x, y) = jiuyaoGridCenterInWindow(activity)
+        // 阈值 48dp，xxhdpi 下约 144px；用 200px 保证越过阈值
+        val fromY = if (upward) y + 200f else y - 200f
+        val toY = if (upward) y - 200f else y + 200f
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, fromY)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x, toY)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, toY)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** 模拟在卦盘上向上滑：走 Activity.dispatchTouchEvent 真实事件路径 */
-    private fun swipeUpOnGua(activity: com.afterow.sanyaoyi.DivinationActivity) {
-        val (x, y) = guaCenterInWindow(activity)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y + 120f)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x, y - 120f)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y - 120f)
+    /** 手势范围收窄：仅第 3 页九爻盘面内纵向滑动触发，页面任意点击/长按/横滑都不再触发 */
+    @Test
+    fun recordGestureOnlyOnJiuyaoGridVerticalSwipe() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val draw = com.afterow.sanyaoyi.utils.RandomDivination.cast().first
+        val intent = com.afterow.sanyaoyi.DivinationActivity.createIntent(
+            context, draw.lines, listOf(draw.changingLine),
+            java.time.LocalDateTime.of(2026, 12, 13, 9, 17),
+            jiuyaoCodes = listOf(7, 3, 5)
+        )
+        val activity = Robolectric.buildActivity(com.afterow.sanyaoyi.DivinationActivity::class.java, intent)
+            .setup().get()
         shadowOf(Looper.getMainLooper()).idle()
+
+        fun dialogShowing(): Boolean =
+            org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true
+
+        // 第 1 页任意位置纵滑：不应弹出（不再全局响应）
+        val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
+        vp.setCurrentItem(0, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        val (vx, vy) = viewPagerCenterInWindow(activity)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, vx, vy + 200f)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, vx, vy - 200f)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, vx, vy - 200f)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertFalse("第 1 页纵滑不应弹出记录", dialogShowing())
+
+        // 第 3 页九爻盘面内「点击」（无位移）：不应弹出
+        val (x, y) = jiuyaoGridCenterInWindow(activity)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000)) // 覆盖长按
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertFalse("九爻盘面点击/长按不应弹出记录", dialogShowing())
+
+        // 第 3 页九爻盘面内「横向滑动」：不应弹出
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x + 200f, y)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x + 200f, y)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertFalse("九爻盘面横滑不应弹出记录", dialogShowing())
+
+        // 第 3 页九爻盘面内「纵向滑动」：应弹出
+        swipeOnJiuyaoGrid(activity)
+        shadowOf(Looper.getMainLooper()).idle()
+        org.junit.Assert.assertTrue("九爻盘面纵滑应弹出记录", dialogShowing())
     }
 
     private fun findText(view: View, text: String): View? {
@@ -598,13 +663,13 @@ class RenderScreensTest {
         // 分享只保留节气卡右上角箭头图标
         org.junit.Assert.assertNotNull("节气卡内应有分享图标", activity.findViewById<android.view.View>(R.id.cardShareButton))
 
-        // 长按卦盘正中心应弹出记录浮窗（而非内嵌面板/跳页）；节气卡不被压缩
+        // 第 3 页九爻盘面内纵向滑动应弹出记录浮窗（而非内嵌面板/跳页）；节气卡不被压缩
         val hero = activity.findViewById<android.view.View>(R.id.scrollView1)
         val heroHeightBefore = hero.layoutParams.height
-        longPressGuaCenter(activity)
+        swipeOnJiuyaoGrid(activity)
         shadowOf(Looper.getMainLooper()).idle()
         val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-        org.junit.Assert.assertNotNull("长按卦盘应弹出记录浮窗", dialog)
+        org.junit.Assert.assertNotNull("九爻盘面纵滑应弹出记录浮窗", dialog)
         org.junit.Assert.assertEquals("弹出浮窗不应跳转独立页", null,
             shadowOf(activity).nextStartedActivity?.component?.className)
         org.junit.Assert.assertEquals("节气卡高度不应被挤压", heroHeightBefore, hero.layoutParams.height)
@@ -627,7 +692,7 @@ class RenderScreensTest {
         // 未保存直接关闭浮窗，再打开：输入状态应保留（草稿不丢）
         dialog.dismiss()
         shadowOf(Looper.getMainLooper()).idle()
-        longPressGuaCenter(activity)
+        swipeOnJiuyaoGrid(activity)
         shadowOf(Looper.getMainLooper()).idle()
         val reopened = org.robolectric.shadows.ShadowDialog.getLatestDialog()!!.window!!.decorView
         org.junit.Assert.assertEquals("关闭未保存后所问应回填", "这次面试能否通过",
@@ -663,8 +728,8 @@ class RenderScreensTest {
             com.afterow.sanyaoyi.data.RecordCodec.decodeInts(rec.lines)
         )
 
-        // 再次长按卦盘：浮窗载入同一条继续编辑，更新而非新增
-        longPressGuaCenter(activity)
+        // 再次在九爻盘面纵滑：浮窗载入同一条继续编辑，更新而非新增
+        swipeOnJiuyaoGrid(activity)
         shadowOf(Looper.getMainLooper()).idle()
         // 等待浮窗异步 load（走 testSaveDispatcher）落地后再断言
         runBlocking(saveExecutor.asCoroutineDispatcher()) { kotlinx.coroutines.delay(1) }
@@ -685,10 +750,10 @@ class RenderScreensTest {
         org.junit.Assert.assertEquals("再次保存应更新同一条，不新增", 1, records2.size)
         org.junit.Assert.assertEquals("断语应已更新", "本卦得旺，面试顺利（事后补记：已通过）", records2.first().judgment)
 
-        // 上滑卦盘同样弹出浮窗
-        swipeUpOnGua(activity)
+        // 下滑九爻盘面同样弹出浮窗（上下滑动均可触发）
+        swipeOnJiuyaoGrid(activity, upward = false)
         shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertNotNull("上滑卦盘应弹出记录浮窗",
+        org.junit.Assert.assertNotNull("下滑九爻盘面应弹出记录浮窗",
             org.robolectric.shadows.ShadowDialog.getLatestDialog())
         com.afterow.sanyaoyi.DivinationActivity.testSaveDispatcher = null
         com.afterow.sanyaoyi.RecordEditorSheet.testSaveDispatcher = null
