@@ -8,7 +8,7 @@ android {
         enable =true
     }
     namespace = "com.afterow.sanyaoyi"
-    compileSdk = 35
+    compileSdk = 37
 
     // 单元测试针对 release 变体运行，与 assembleRelease 共享编译产物，避免重复编译 debug 链
     testBuildType = "release"
@@ -89,8 +89,8 @@ dependencies {
 
     implementation(libs.androidx.activity)
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.15.1")
-    testImplementation("androidx.test:core:1.6.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.test:core:1.7.0")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
