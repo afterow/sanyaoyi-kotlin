@@ -2,21 +2,32 @@ package com.afterow.sanyaoyi.widgets
 
 import android.content.Context
 import android.graphics.Canvas
-import com.afterow.sanyaoyi.Appearance
 import android.graphics.Paint
 import android.graphics.RectF
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.util.AttributeSet
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Scroller
+import com.afterow.sanyaoyi.Appearance
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 竖直滚轮选择器（仿问真时间选择）：中心高亮胶囊 + 上下渐隐，支持拖动与惯性滚动。
+ * 竖直滚轮选择器（仿问真时间选择）：中心高亮胶囊 + 上下渐隐。
+ *
+ * 手感：
+ * - 拖动时越界有橡皮筋阻尼（越往外拖阻力越大，松手回弹）
+ * - 松手按甩动速度做惯性滚动，平滑吸附到最近一项
+ * - 每越过一格触发一次轻振动，形成明确的"格"反馈
+ *
+ * 视觉：紫垣紫选中 + 极淡紫胶囊，日夜双主题。
  * 非循环：滚到首尾停止。中心始终对齐一个 item。
  */
 class WheelView @JvmOverloads constructor(
@@ -31,15 +42,19 @@ class WheelView @JvmOverloads constructor(
 
     /** 当前滚动偏移，单位=行。0 表示第 0 项在中心 */
     private var scrollY = 0f
-    private var scroller = Scroller(context, DecelerateInterpolator())
+    private val scroller = Scroller(context, DecelerateInterpolator(0.9f))
+    private var velocityTracker: VelocityTracker? = null
 
     var onSelectedListener: ((index: Int, value: String) -> Unit)? = null
 
-    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
+    /** 是否开启跨格振动反馈 */
+    var hapticEnabled = true
+
+    // 紫垣风格：选中=紫色加粗，普通=淡紫灰，胶囊=极淡紫底。夜间整体提亮/加深
     private val dark = Appearance.isDark(context)
-    private val selectedColor = if (dark) 0xFFEDEAE3.toInt() else 0xFF1C1C1E.toInt()
-    private val normalColor = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAAAE.toInt()
-    private val centerBarColor = if (dark) 0xFF3A3A3C.toInt() else 0xFFE2E2E8.toInt()
+    private val selectedColor = if (dark) 0xFFA98BEE.toInt() else 0xFF6E4BD6.toInt()
+    private val normalColor = if (dark) 0xFF8A83A0.toInt() else 0xFFB4AEC4.toInt()
+    private val centerBarColor = if (dark) 0xFF2E2442.toInt() else 0xFFF1ECFB.toInt()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15f * density
@@ -52,14 +67,35 @@ class WheelView @JvmOverloads constructor(
         color = selectedColor
     }
     private val centerBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = centerBarColor   // 底色台阶（明确深于容器），不是描边
+        color = centerBarColor   // 极淡紫底胶囊
         style = Paint.Style.FILL
+    }
+
+    // —— 振动器（兼容新旧 API）——
+    private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+    /** 越格短振：轻微、克制，避免连续滑动时嗡鸣 */
+    private fun tickHaptic() {
+        if (!hapticEnabled) return
+        val v = vibrator ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            v.vibrate(VibrationEffect.createOneShot(12, 45))
+        } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(12)
+        }
     }
 
     fun setItems(newItems: List<String>, selectedIndex: Int = 0) {
         items = newItems
         scrollY = selectedIndex.coerceIn(0, maxOf(0, items.size - 1)).toFloat()
         lastNotified = -1
+        lastHapticIndex = getSelected()
         invalidate()
     }
 
@@ -80,6 +116,7 @@ class WheelView @JvmOverloads constructor(
         if (scroller.computeScrollOffset()) {
             scrollY = scroller.currY / itemHeight
             constrainScroll()
+            maybeHaptic()
             invalidate()
             postInvalidate()
         } else if (!dragging && items.isNotEmpty()) {
@@ -88,13 +125,26 @@ class WheelView @JvmOverloads constructor(
         super.computeScroll()
     }
 
+    private fun maxScroll() = maxOf(0, items.size - 1).toFloat()
+
     private fun constrainScroll() {
-        val max = maxOf(0, items.size - 1).toFloat()
+        val max = maxScroll()
         if (scrollY < 0f) scrollY = 0f
         if (scrollY > max) scrollY = max
     }
 
+    /** 橡皮筋阻力：越界后位移按 0.35 衰减 */
+    private fun rubberBand(raw: Float): Float {
+        val max = maxScroll()
+        return when {
+            raw < 0f -> raw * 0.35f
+            raw > max -> max + (raw - max) * 0.35f
+            else -> raw
+        }
+    }
+
     private var lastNotified = -1
+    private var lastHapticIndex = -1
 
     /** 滚动停稳后通知当前选中项 */
     private fun notifySelection() {
@@ -102,6 +152,15 @@ class WheelView @JvmOverloads constructor(
         if (idx != lastNotified) {
             lastNotified = idx
             items.getOrNull(idx)?.let { onSelectedListener?.invoke(idx, it) }
+        }
+    }
+
+    /** 每跨过一个整格触发一次振动 */
+    private fun maybeHaptic() {
+        val idx = getSelected()
+        if (idx != lastHapticIndex) {
+            lastHapticIndex = idx
+            tickHaptic()
         }
     }
 
@@ -114,33 +173,53 @@ class WheelView @JvmOverloads constructor(
             MotionEvent.ACTION_DOWN -> {
                 parent.requestDisallowInterceptTouchEvent(true)
                 scroller.forceFinished(true)
+                if (velocityTracker == null) velocityTracker = VelocityTracker.obtain()
+                velocityTracker?.addMovement(event)
                 lastTouchY = event.y
                 downY = event.y
                 dragging = true
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
+                velocityTracker?.addMovement(event)
                 val dy = event.y - lastTouchY
-                scrollY -= dy / itemHeight
+                scrollY = rubberBand(scrollY - dy / itemHeight)
                 lastTouchY = event.y
-                constrainScroll()
+                maybeHaptic()
                 invalidate()
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 dragging = false
-                // 简单惯性：根据总位移估算速度，snap 到最近项
-                val totalDy = event.y - downY
-                val flingRows = (-totalDy / itemHeight * 0.35f).roundToInt()
-                val target = (scrollY.roundToInt() + flingRows).coerceIn(0, maxOf(0, items.size - 1))
-                val targetPx = (target * itemHeight).toInt()
-                val curPx = (scrollY * itemHeight).toInt()
-                if (targetPx == curPx) {
-                    notifySelection()
+                val vt = velocityTracker
+                if (event.actionMasked == MotionEvent.ACTION_UP && vt != null) {
+                    vt.addMovement(event)
+                    vt.computeCurrentVelocity(1000)
+                    val vPx = vt.yVelocity
+                    // 速度(px/s) ÷ 行高 = 行/s，再乘 0.25s 惯性时间常数；最多甩 6 格
+                    val flingRows = (-vPx / itemHeight * 250f / 1000f).coerceIn(-6f, 6f)
+                    val base = scrollY.roundToInt().toFloat()
+                    var target = (base + flingRows).coerceIn(0f, maxScroll())
+                    val totalDy = event.y - downY
+                    if (abs(totalDy) < itemHeight * 0.35f && abs(vPx) < 400f) {
+                        target = scrollY.roundToInt().toFloat()
+                    }
+                    val curPx = (scrollY * itemHeight).toInt()
+                    val targetPx = (target * itemHeight).toInt()
+                    if (targetPx == curPx) {
+                        notifySelection()
+                    } else {
+                        scroller.startScroll(0, curPx, 0, targetPx - curPx, 320)
+                        invalidate()
+                    }
                 } else {
-                    scroller.startScroll(0, curPx, 0, targetPx - curPx, 260)
+                    scroller.startScroll(0, (scrollY * itemHeight).toInt(), 0,
+                        ((scrollY.roundToInt() - scrollY) * itemHeight).toInt(), 200)
+                    notifySelection()
                     invalidate()
                 }
+                vt?.recycle()
+                velocityTracker = null
                 return true
             }
         }
@@ -152,7 +231,7 @@ class WheelView @JvmOverloads constructor(
         val centerY = height / 2f
         val half = visibleCount / 2
 
-        // 中心高亮胶囊：整行淡冷灰台阶，柔和圆角
+        // 中心高亮胶囊：极淡紫底，柔和圆角
         val barTop = centerY - itemHeight / 2f
         val rect = RectF(4f * density, barTop, width - 4f * density, barTop + itemHeight)
         val r = 12f * density
