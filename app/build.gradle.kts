@@ -8,7 +8,7 @@ android {
         enable =true
     }
     namespace = "com.afterow.sanyaoyi"
-    compileSdk = 37
+    compileSdk = 35
 
     // 单元测试针对 release 变体运行，与 assembleRelease 共享编译产物，避免重复编译 debug 链
     testBuildType = "release"
