@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi.widgets
 
 import android.content.Context
+import android.media.AudioManager
 import android.graphics.Canvas
 import com.afterow.sanyaoyi.Appearance
 import android.graphics.Paint
@@ -49,6 +50,8 @@ class WheelView @JvmOverloads constructor(
 
     /** 是否开启跨格振动反馈 */
     var hapticEnabled = true
+    /** 是否开启跨格"嗒"声反馈 */
+    var soundEnabled = true
 
     // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
     private val dark = Appearance.isDark(context)
@@ -71,25 +74,60 @@ class WheelView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
-    // —— 振动器（兼容新旧 API）——
+    // —— 振动器 / 音频（兼容新旧 API）——
     private val vibrator: Vibrator? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         (context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
     } else {
         @Suppress("DEPRECATION")
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
+    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    /** 越格"咔哒"：短促但明确可感知的脉冲，模拟棘爪弹入刻度 */
+    /** 越格"咔哒"：满强度、双脉冲波形，明确可感知 */
     private fun tickHaptic() {
         if (!hapticEnabled) return
         val v = vibrator ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // 用设备默认强度，避免部分机型不支持自定义振幅时无感；20ms 才够明显
-            v.vibrate(VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE))
+            // 强脉冲(满振幅) + 短暂间隔 + 弱脉冲，形成"咔—哒"的机械落位感
+            v.vibrate(
+                VibrationEffect.createWaveform(
+                    longArrayOf(0, 22, 18, 14),
+                    intArrayOf(0, 255, 0, 170),
+                    -1
+                )
+            )
         } else {
             @Suppress("DEPRECATION")
-            v.vibrate(20)
+            v.vibrate(30)
         }
+    }
+
+    /** 越格"嗒"声：用系统点击音，无需音频资源 */
+    private fun tickSound() {
+        if (!soundEnabled) return
+        audioManager?.playSoundEffect(AudioManager.FX_KEY_CLICK)
+    }
+
+    /** 越格反馈 = 震动 + 声音 */
+    private fun tickFeedback() {
+        tickHaptic()
+        tickSound()
+    }
+
+    /** 停稳落位反馈：比越格更重的一下，明确告诉用户"已选中" */
+    private fun settleFeedback() {
+        if (hapticEnabled) {
+            val v = vibrator
+            if (v != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    v.vibrate(VibrationEffect.createOneShot(45, 255))
+                } else {
+                    @Suppress("DEPRECATION")
+                    v.vibrate(45)
+                }
+            }
+        }
+        tickSound()
     }
 
     /**
@@ -126,8 +164,12 @@ class WheelView @JvmOverloads constructor(
 
     fun getSelected(): Int = scrollY.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
 
+    /** 本次手势是否曾启动滚动动画（用于在停稳瞬间触发一次落位反馈） */
+    private var wasScrolling = false
+
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
+            wasScrolling = true
             // 惯性也走棘爪映射，于是快速滑过时刻度一格格"咔哒"闪过
             val rows = scroller.currY / itemHeight
             scrollY = detent(rows)
@@ -135,8 +177,13 @@ class WheelView @JvmOverloads constructor(
             maybeHapticAt(rows)
             invalidate()
             postInvalidate()
-        } else if (!dragging && items.isNotEmpty()) {
-            notifySelection()
+        } else {
+            // 滚动动画刚结束的那一帧：通知选中 + 一次更重的落位反馈
+            if (wasScrolling && !dragging) {
+                wasScrolling = false
+                notifySelection()
+                settleFeedback()
+            }
         }
         super.computeScroll()
     }
@@ -180,7 +227,7 @@ class WheelView @JvmOverloads constructor(
         val idx = rows.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
         if (idx != lastHapticIndex) {
             lastHapticIndex = idx
-            tickHaptic()
+            tickFeedback()
         }
     }
 
@@ -203,6 +250,7 @@ class WheelView @JvmOverloads constructor(
                 downY = event.y
                 dragRaw = scrollY
                 dragging = true
+                wasScrolling = false
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
@@ -256,11 +304,13 @@ class WheelView @JvmOverloads constructor(
         val curPx = (scrollY * itemHeight).toInt()
         val targetPx = (t * itemHeight).toInt()
         if (targetPx == curPx) {
+            // 无需动画：本帧即停稳，直接给一次落位反馈
             notifySelection()
+            settleFeedback()
         } else {
             scroller.startScroll(0, curPx, 0, targetPx - curPx, 180)
+            invalidate()
         }
-        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
