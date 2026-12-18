@@ -79,15 +79,16 @@ class WheelView @JvmOverloads constructor(
         context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
     }
 
-    /** 越格"咔哒"：极短、锐利的脉冲，模拟棘爪弹入刻度 */
+    /** 越格"咔哒"：短促但明确可感知的脉冲，模拟棘爪弹入刻度 */
     private fun tickHaptic() {
         if (!hapticEnabled) return
         val v = vibrator ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            v.vibrate(VibrationEffect.createOneShot(9, 96))
+            // 用设备默认强度，避免部分机型不支持自定义振幅时无感；20ms 才够明显
+            v.vibrate(VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE))
         } else {
             @Suppress("DEPRECATION")
-            v.vibrate(9)
+            v.vibrate(20)
         }
     }
 
@@ -107,7 +108,7 @@ class WheelView @JvmOverloads constructor(
         scrollY = selectedIndex.coerceIn(0, maxOf(0, items.size - 1)).toFloat()
         dragRaw = scrollY
         lastNotified = -1
-        lastHapticIndex = getSelected()
+        lastHapticIndex = scrollY.roundToInt()
         invalidate()
     }
 
@@ -128,9 +129,10 @@ class WheelView @JvmOverloads constructor(
     override fun computeScroll() {
         if (scroller.computeScrollOffset()) {
             // 惯性也走棘爪映射，于是快速滑过时刻度一格格"咔哒"闪过
-            scrollY = detent(scroller.currY / itemHeight)
+            val rows = scroller.currY / itemHeight
+            scrollY = detent(rows)
             constrainScroll()
-            maybeHaptic()
+            maybeHapticAt(rows)
             invalidate()
             postInvalidate()
         } else if (!dragging && items.isNotEmpty()) {
@@ -169,9 +171,13 @@ class WheelView @JvmOverloads constructor(
         }
     }
 
-    /** 每跨过一个刻度触发一次振动（拖动与惯性共用） */
-    private fun maybeHaptic() {
-        val idx = getSelected()
+    /**
+     * 每跨过一个刻度触发一次振动。
+     * 依据传入的"连续行位置"（手指位移或惯性位置）判断，而不是 detent 粘滞后的
+     * 显示位置——这样即使卡位把视觉粘住，手指一跨过整格仍会立刻咔哒一下。
+     */
+    private fun maybeHapticAt(rows: Float) {
+        val idx = rows.roundToInt().coerceIn(0, maxOf(0, items.size - 1))
         if (idx != lastHapticIndex) {
             lastHapticIndex = idx
             tickHaptic()
@@ -206,7 +212,7 @@ class WheelView @JvmOverloads constructor(
                 scrollY = rubberBand(detent(dragRaw))
                 constrainScroll()
                 lastTouchY = event.y
-                maybeHaptic()   // 每越过一格"咔哒"一下
+                maybeHapticAt(dragRaw)   // 手指每越过一格"咔哒"一下
                 invalidate()
                 return true
             }
