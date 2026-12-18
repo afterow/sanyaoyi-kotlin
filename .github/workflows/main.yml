@@ -13,32 +13,30 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           fetch-depth: 20  # 获取最近20个提交，用于生成变更日志
 
       - name: 设置文件权限
-        run: |
-          chmod +x gradlew
-          chmod -R +x ./signing || true
+        run: chmod +x gradlew
 
       - name: 设置构建时间
         run: |
           BUILD_DATE=$(date -u +'%Y-%m-%d %H:%M:%S')
           echo "BUILD_DATE=${BUILD_DATE}" >> $GITHUB_ENV
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: 'zulu'
           java-version: '17'
 
       # 缓存 Gradle 依赖 + 构建产物（含任务输出），跨 run 命中编译缓存
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # Robolectric 的 android-all 下载在 ~/.m2，独立缓存避免每次重下
       - name: 缓存 Robolectric android-all
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.m2/repository/org/robolectric
           key: robolectric-android-all-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
@@ -97,7 +95,7 @@ jobs:
           echo "SHA256=${SHA256}" >> $GITHUB_ENV
 
       - name: 发布 Release
-        uses: softprops/action-gh-release@d674ce0a7d849821391ec4843ee2bbb94aeed9dd
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION_NAME }}
           name: sanyao ${{ env.VERSION_NAME }} Release
