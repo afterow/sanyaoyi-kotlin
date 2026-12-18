@@ -9,7 +9,8 @@ class SanyaoApp : Application() {
         super.onCreate()
         AppColors.init(this)
         Appearance.applySaved(this)
-        ShenSha.loadDescriptions(this)
-        ShiShen.load(this)
+        // 释义 JSON 改为首次访问时懒加载，避免冷启动时同步解析 assets 拖慢启动
+        ShenSha.init(this)
+        ShiShen.init(this)
     }
 }

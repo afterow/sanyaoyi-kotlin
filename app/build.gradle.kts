@@ -4,9 +4,6 @@ plugins {
 }
 
 android {
-    viewBinding {
-        enable =true
-    }
     namespace = "com.afterow.sanyaoyi"
     compileSdk = 35
 

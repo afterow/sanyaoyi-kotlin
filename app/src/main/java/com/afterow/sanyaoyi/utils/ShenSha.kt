@@ -268,6 +268,14 @@ object ShenSha {
     @Volatile
     private var descMap: Map<String, Desc>? = null
 
+    /** Application context，仅用于首次取描述时懒加载 assets，避免拖慢冷启动 */
+    @Volatile
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
     /** 从 assets 载入问真神煞文案，应用启动时调用一次即可 */
     fun loadDescriptions(context: Context) {
         if (descMap != null) return
@@ -289,10 +297,23 @@ object ShenSha {
         }
     }
 
-    fun desc(name: String): Desc? = descMap?.get(name)
+    /** 首次访问描述时按需加载（双重检查锁，只解析一次） */
+    private fun ensureLoaded() {
+        if (descMap != null) return
+        val ctx = appContext ?: return
+        synchronized(this) {
+            if (descMap == null) loadDescriptions(ctx)
+        }
+    }
+
+    fun desc(name: String): Desc? {
+        ensureLoaded()
+        return descMap?.get(name)
+    }
 
     /** 一句话精评，缺省时退回内置简释 */
     fun describe(name: String): String {
+        ensureLoaded()
         val d = descMap?.get(name)
         if (d != null && d.comment.isNotBlank()) return d.comment
         return fallback[name] ?: ""

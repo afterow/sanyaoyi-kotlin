@@ -11,6 +11,14 @@ object ShiShen {
     @Volatile
     private var map: Map<String, Desc>? = null
 
+    /** Application context，仅用于首次取描述时懒加载 assets，避免拖慢冷启动 */
+    @Volatile
+    private var appContext: Context? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+    }
+
     fun load(context: Context) {
         if (map != null) return
         runCatching {
@@ -30,7 +38,19 @@ object ShiShen {
         }
     }
 
-    fun desc(name: String): Desc? = map?.get(name)
+    /** 首次访问描述时按需加载（双重检查锁，只解析一次） */
+    private fun ensureLoaded() {
+        if (map != null) return
+        val ctx = appContext ?: return
+        synchronized(this) {
+            if (map == null) load(ctx)
+        }
+    }
+
+    fun desc(name: String): Desc? {
+        ensureLoaded()
+        return map?.get(name)
+    }
 
     /** 十神所属五行往来：官杀、财、印、食伤、比劫 */
     fun categoryOf(name: String): String = when (name) {

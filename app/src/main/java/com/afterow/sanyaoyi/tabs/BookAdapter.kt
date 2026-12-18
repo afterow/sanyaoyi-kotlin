@@ -3,6 +3,7 @@ package com.afterow.sanyaoyi.tabs
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +12,45 @@ import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.data.BookInfo
 import com.afterow.sanyaoyi.widgets.RoundedImageView
+
+/**
+ * 书籍封面缓存与解码。
+ *
+ * 原实现每次 onBindViewHolder 都执行 assets.open + decodeStream + createBitmap，
+ * 快速滑动时反复解码裁剪、分配 Bitmap，造成 GC 抖动与掉帧。这里用 LruCache
+ * 缓存裁剪后的封面：同一张只解码一次，滑动回来直接命中缓存，消除重复解码。
+ * 裁剪坐标与原实现一致（58,30,230,339），显示效果不变。
+ */
+private object CoverCache {
+    // 裁剪后 230x339 ARGB_8888 约 312KB/张，8MB 约可缓存 26 张
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    fun get(path: String): Bitmap? = synchronized(this) { cache.get(path) }
+
+    fun getOrDecode(context: Context, book: BookInfo): Bitmap? {
+        val cached = get(book.coverPath)
+        if (cached != null) return cached
+        val bmp = try {
+            context.assets.open(book.coverPath).use { input ->
+                val src = BitmapFactory.decodeStream(input) ?: return null
+                // 封面素材四周有统一白边，裁掉让书本铺满书封、立在隔板上
+                val body = Bitmap.createBitmap(src, 58, 30, 230, 339)
+                if (body !== src) src.recycle()
+                body
+            }
+        } catch (e: Exception) {
+            null
+        }
+        if (bmp != null) {
+            synchronized(this) {
+                if (cache.get(book.coverPath) == null) cache.put(book.coverPath, bmp)
+            }
+        }
+        return bmp
+    }
+}
 
 /** 学堂 · 书籍网格适配器 */
 class BookAdapter(
@@ -35,21 +75,10 @@ class BookAdapter(
         fun bind(book: BookInfo) {
             name.text = book.name
             author.text = book.author
-            loadCover(itemView.context, book)
             itemView.setOnClickListener { onClick(book) }
-        }
-
-        private fun loadCover(context: Context, book: BookInfo) {
-            try {
-                context.assets.open(book.coverPath).use { input ->
-                    val src = BitmapFactory.decodeStream(input)
-                    // 封面素材四周有统一白边，裁掉让书本铺满书封、立在隔板上
-                    val bookBody = Bitmap.createBitmap(src, 58, 30, 230, 339)
-                    cover.setImageBitmap(bookBody)
-                }
-            } catch (e: Exception) {
-                cover.setImageResource(R.drawable.bg_book_item)
-            }
+            val bmp = CoverCache.getOrDecode(itemView.context, book)
+            if (bmp != null) cover.setImageBitmap(bmp)
+            else cover.setImageResource(R.drawable.bg_book_item)
         }
     }
 }
