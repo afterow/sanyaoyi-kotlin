@@ -3,7 +3,10 @@ package com.afterow.sanyaoyi
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
+
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -12,14 +15,12 @@ class SplashActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_splash)
 
-        // 不再人为等待固定 300ms：启动图由 windowBackground 在进程启动期间展示，
-        // 这里等内容首帧绘制完成后立即跳转，避免拖慢冷启动。
-        // 用 decorView.post 保证启动图至少绘制一帧，不会一闪而过。
-        window.decorView.post {
-            if (!isFinishing && !isDestroyed) {
-                startActivity(Intent(this, HomeActivity::class.java))
-                finish()
-            }
-        }
+
+        // 短暂展示启动页后跳转到主页
+        Handler(Looper.getMainLooper()).postDelayed({
+            val intent = Intent(this, HomeActivity::class.java)
+            startActivity(intent)
+            finish() // 关闭SplashActivity
+        }, 300)
     }
 }
