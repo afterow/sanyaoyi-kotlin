@@ -33,12 +33,18 @@ jobs:
           # 在 Gradle 9 测试 classloader 下触发 InvalidJarIndexError
           java-version: '21'
 
-      # 缓存 Gradle 依赖/transform/wrapper 等，但构建产物（任务输出）不进缓存：
-      # 排除 ~/.gradle/caches/build-cache-1，每次 run 都真实重新编译，避免脏产物
+      # 缓存 Gradle 依赖/transform/wrapper + 配置缓存（任务图，省配置阶段约55s），
+      # 但构建产物（任务输出）不进缓存：排除 caches/build-cache-1，每次 run 真实重编译
       - uses: gradle/actions/setup-gradle@v6
         with:
+          gradle-home-cache-includes: |
+            caches
+            notifications
+            configuration-cache
           gradle-home-cache-excludes: |
             caches/build-cache-1
+          # 配置缓存可能含敏感信息，setup-gradle 仅在提供密钥时保存/恢复
+          cache-encryption-key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
 
       # Robolectric 的 android-all 下载在 ~/.m2，独立缓存避免每次重下
       - name: 缓存 Robolectric android-all
