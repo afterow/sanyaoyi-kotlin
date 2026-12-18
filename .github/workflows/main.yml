@@ -39,8 +39,9 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.m2/repository/org/robolectric
-          key: robolectric-android-all-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-          restore-keys: robolectric-android-all-${{ runner.os }}-
+          # key 绑定 Robolectric 版本：升级后强制重下，避免命中带损坏 INDEX.LIST 的旧 jar
+          key: robolectric-android-all-v2-${{ runner.os }}-${{ hashFiles('app/build.gradle.kts') }}
+          restore-keys: robolectric-android-all-v2-${{ runner.os }}-
 
       - name: 解析应用版本
         run: |

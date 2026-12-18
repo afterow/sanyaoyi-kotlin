@@ -86,15 +86,22 @@ dependencies {
 
     implementation(libs.androidx.activity)
     testImplementation(libs.junit)
-    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("org.robolectric:robolectric:4.15.1")
     testImplementation("androidx.test:core:1.6.1")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }
 
 tasks.withType<Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
-    systemProperty("robolectric.dependency.repo.id", "aliyun")
+    // CI 用 Maven 官方源下载 android-all：阿里云镜像的 jar 带损坏的 INDEX.LIST，
+    // 在 Gradle 9 的 classloader 下会触发 InvalidJarIndexError。本地仍走阿里云加速。
+    if (System.getenv("CI") == "true") {
+        systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+        systemProperty("robolectric.dependency.repo.id", "mavenCentral")
+    } else {
+        systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
+        systemProperty("robolectric.dependency.repo.id", "aliyun")
+    }
     systemProperty(
         "screenshot.dir",
         (project.findProperty("screenshotDir") ?: "${layout.buildDirectory.get()}/screenshots").toString()
