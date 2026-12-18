@@ -70,17 +70,37 @@ internal fun BaziActivity.buildBasicTable() {
     val pick = taijiPicking
 
     // 干支关系连线：按当前列顺序（含胎命身/倒序）计算，列索引与表格对齐
-    val cycleTexts = columns.map { it.name }
-    val linkResult = GanZhiRelation.linksFor(cycleTexts)
+    val linkResult = GanZhiRelation.linksFor(columns.map { it.name })
     val relDark = Appearance.isDark(this)
     val relDensity = resources.displayMetrics.density
     fun relDrawable(links: List<GanZhiRelation.Link>, top: Boolean) =
         RelationDrawable(columns.size, 40.dp(), links, relDensity, above = top, dark = relDark)
 
-    addRow(
-        table, "日期",
-        headers.map { BaziCell(it, 10f, baziInk3()) }
-    )
+    // ---- 四柱主体行：日期 / 十神 / 天干 / 地支 ----
+    addBasicPillarRows(table, columns, headers, dayStem, dayIdx, isMale, stemSize, pick,
+        linkResult, ::relDrawable)
+
+    // ---- 属性行：藏干 / 星运 / 自坐 / 空亡 / 纳音 / 旺衰 ----
+    addBasicAttributeRows(table, columns, dayStem, pick)
+
+    // ---- 神煞与汇总行：神煞 / 十神统计 / 吉凶 / 原局干支关系 ----
+    addBasicShenShaRows(table, columns, pillars, fetalCount, natalTimeFirst)
+}
+
+/** 基本盘四柱主体行：日期、十神、天干、地支（含干支关系连线与点击） */
+private fun BaziActivity.addBasicPillarRows(
+    table: LinearLayout,
+    columns: List<SixtyCycle>,
+    headers: List<String>,
+    dayStem: HeavenStem,
+    dayIdx: Int,
+    isMale: Boolean,
+    stemSize: Float,
+    pick: Boolean,
+    linkResult: GanZhiRelation.LinkResult,
+    relDrawable: (List<GanZhiRelation.Link>, Boolean) -> RelationDrawable
+) {
+    addRow(table, "日期", headers.map { BaziCell(it, 10f, baziInk3()) })
     val masterIdx = masterColumnIndex(columns, dayIdx)
     val tenStars = columns.mapIndexed { index, pillar ->
         if (index == masterIdx) (if (isMale) "元男" else "元女")
@@ -114,7 +134,7 @@ internal fun BaziActivity.buildBasicTable() {
         onCellClick = if (pick) {
             { index -> pickStem(columns[index].heavenStem) }
         } else null,
-        relationDrawable = relDrawable(linkResult.stemLinks, top = true)
+        relationDrawable = relDrawable(linkResult.stemLinks, true)
     )
     addRow(
         table, "地支",
@@ -126,8 +146,17 @@ internal fun BaziActivity.buildBasicTable() {
                 true
             )
         },
-        relationDrawable = relDrawable(linkResult.branchLinks, top = false)
+        relationDrawable = relDrawable(linkResult.branchLinks, false)
     )
+}
+
+/** 基本盘属性行：藏干、星运、自坐、空亡、纳音、旺衰 */
+private fun BaziActivity.addBasicAttributeRows(
+    table: LinearLayout,
+    columns: List<SixtyCycle>,
+    dayStem: HeavenStem,
+    pick: Boolean
+) {
     if (PaipanPrefs.basic(this, "bottom_hide")) {
         addHiddenRow(table, columns, dayStem, pick)
     }
@@ -157,7 +186,6 @@ internal fun BaziActivity.buildBasicTable() {
             columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
         )
     }
-
     // 「旺相休囚死」：每柱地支五行在月令下的旺衰状态，受排盘配置开关控制
     if (PaipanPrefs.major(this, "prosperity_decline")) {
         val monthElement = eightChar.month.earthBranch.element.name
@@ -169,7 +197,16 @@ internal fun BaziActivity.buildBasicTable() {
             }
         )
     }
+}
 
+/** 基本盘神煞与汇总行：神煞、十神统计、吉凶、原局干支关系 */
+private fun BaziActivity.addBasicShenShaRows(
+    table: LinearLayout,
+    columns: List<SixtyCycle>,
+    pillars: List<SixtyCycle>,
+    fetalCount: Int,
+    natalTimeFirst: Boolean
+) {
     val shenShaBase = if (fetalCount == 0) {
         ShenSha.calculate(eightChar, gender == Gender.MAN)
     } else {
@@ -192,8 +229,7 @@ internal fun BaziActivity.buildBasicTable() {
     shenShaColumns = shenSha
     if (PaipanPrefs.basic(this, "gods")) {
         addRow(
-            table,
-            "神煞",
+            table, "神煞",
             columns.indices.map { index ->
                 BaziCell(
                     shenShaText(shenSha.getOrElse(index) { emptyList() }),
@@ -215,7 +251,6 @@ internal fun BaziActivity.buildBasicTable() {
     addWideRow(table, "吉凶", "吉神 $ji · 凶煞 $xiong · 其他 $other")
 
     // 原局干支关系（问真基本排盘在神煞之后的三行）：天干、地支、整柱
-    // 对应「附加图示 · 智能图示」开关
     if (PaipanPrefs.basic(this, "relation_chart")) {
         val relation = GanZhiRelation.calculate(pillars.map { it.name })
         addWideRow(table, "原局天干", relation.stems.joinToString("、"))
@@ -308,6 +343,17 @@ internal fun BaziActivity.addHiddenRow(
 }
 
 /** 专业细盘：四柱 + 当前大运、流年、流月，八列并排 */
+/** 细盘列：每列携带自身 header / 岁年格 / 神煞源索引，重排时整列一起搬运 */
+private data class DetailColumn(
+    val pillar: SixtyCycle,
+    val header: String,
+    val ageCell: BaziCell,
+    val srcIndex: Int,      // ShenSha.calculateWith 结果中的源列索引；-1 表示无神煞（胎命身）
+    val isNatal: Boolean,   // 四柱/胎命身=true（大字 21f），流运=false（19f）
+    val isFetal: Boolean = false,  // 胎命身列：固定在最左侧，不参与四柱/流运重排
+)
+
+/** 专业细盘：四柱 + 当前大运、流年、流月，八列并排 */
 internal fun BaziActivity.buildDetailTable() {
     val table = binding.baziTable
     table.removeAllViews()
@@ -322,16 +368,6 @@ internal fun BaziActivity.buildDetailTable() {
     val hourFortune = if (dayIndex >= 0 && PaipanPrefs.major(this, "scroll_time")) hours.getOrNull(hourIndex) else null
 
     // 「四柱流运格式」配置：整体块序、四柱序、流运序均由 PaipanPrefs 决定。
-    // 每列携带自身 header / 岁年格 / 神煞源索引，重排时整列一起搬运，避免行与列错位。
-    data class DetailColumn(
-        val pillar: SixtyCycle,
-        val header: String,
-        val ageCell: BaziCell,
-        val srcIndex: Int,      // ShenSha.calculateWith 结果中的源列索引；-1 表示无神煞（胎命身）
-        val isNatal: Boolean,   // 四柱/胎命身=true（大字 21f），流运=false（19f）
-        val isFetal: Boolean = false,  // 胎命身列：固定在最左侧，不参与四柱/流运重排
-    )
-
     val natalHeaders = listOf("年柱", "月柱", "日柱", "时柱")
     val natalCols = pillars.mapIndexed { i, p ->
         DetailColumn(p, natalHeaders[i], BaziCell("", 10f, baziInk3()), i, true)
@@ -371,11 +407,28 @@ internal fun BaziActivity.buildDetailTable() {
     // 日主（元男/元女）所在列：原日柱在重排后的新位置
     val dayPos = ordered.indexOfFirst { it.isNatal && it.srcIndex == 2 }.coerceAtLeast(0)
 
+    // ---- 主体行：日期 / 岁年 / 十神 / 天干 / 地支 / 藏干（含聚焦连线） ----
+    addDetailCoreRows(table, columns, headers, ageCells, ordered, dayStem, dayPos, isMale)
+
+    // ---- 属性行与神煞：星运/自坐/空亡/纳音/旺衰、神煞、关系图入口、流年提示 ----
+    addDetailAttributeRows(table, columns, headers, ordered, extras, dayStem)
+}
+
+/** 细盘主体行：日期、岁年、十神、天干、地支、藏干，含干支关系聚焦连线 */
+private fun BaziActivity.addDetailCoreRows(
+    table: LinearLayout,
+    columns: List<SixtyCycle>,
+    headers: List<String>,
+    ageCells: List<BaziCell>,
+    ordered: List<DetailColumn>,
+    dayStem: HeavenStem,
+    dayPos: Int,
+    isMale: Boolean
+) {
     // 干支关系连线：对当前列顺序的所有两两组合计算（含胎命身/流运），与表格列对齐
     val relDark = Appearance.isDark(this)
     val relDensity = resources.displayMetrics.density
-    val cycleTexts = columns.map { it.name }
-    val allLinks = GanZhiRelation.linksFor(cycleTexts, allPairs = true)
+    val allLinks = GanZhiRelation.linksFor(columns.map { it.name }, allPairs = true)
     // 主表格只画「聚焦列」相关的连线：默认聚焦日主，点某柱后切换聚焦（不做满屏两两）
     val focusCol = if (relationFocusCol in columns.indices) relationFocusCol else dayPos
     fun focusLinks(links: List<GanZhiRelation.Link>) =
@@ -386,10 +439,7 @@ internal fun BaziActivity.buildDetailTable() {
     fun relDrawable(links: List<GanZhiRelation.Link>, top: Boolean) =
         RelationDrawable(columns.size, 40.dp(), links, relDensity, above = top, dark = relDark)
 
-    addRow(
-        table, "日期",
-        headers.map { BaziCell(it, 10f, baziInk3()) }
-    )
+    addRow(table, "日期", headers.map { BaziCell(it, 10f, baziInk3()) })
 
     // 岁年：每列的年龄/年份格已随列一起重排，顺序与日期/干支各行完全一致
     addRow(table, "岁年", ageCells)
@@ -454,7 +504,17 @@ internal fun BaziActivity.buildDetailTable() {
     )
 
     addHiddenRow(table, columns, dayStem, taijiPicking)
+}
 
+/** 细盘属性行与神煞：星运/自坐/空亡/纳音/旺衰、神煞、关系图入口、流年提示 */
+private fun BaziActivity.addDetailAttributeRows(
+    table: LinearLayout,
+    columns: List<SixtyCycle>,
+    headers: List<String>,
+    ordered: List<DetailColumn>,
+    extras: List<SixtyCycle>,
+    dayStem: HeavenStem
+) {
     if (PaipanPrefs.major(this, "trend")) {
         addRow(
             table, "星运",
@@ -487,7 +547,6 @@ internal fun BaziActivity.buildDetailTable() {
             columns.map { BaziCell(soundColoredText(it.sound.name), 9.5f, baziInk()) }
         )
     }
-
     // 「旺相休囚死」：四柱与流运各列按地支五行在月令下标注旺衰，受同一开关控制
     if (PaipanPrefs.major(this, "prosperity_decline")) {
         val monthElement = eightChar.month.earthBranch.element.name

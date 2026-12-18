@@ -120,17 +120,20 @@ class VerifyCalendarActivity : AppCompatActivity() {
     private fun render() {
         binding.monthTitle.text = "${yearMonth.year}年${yearMonth.monthValue}月"
 
-        // 只统计本月记录
-        val monthRecords = allRecords.filter { it.recordDate()?.let { d ->
+        // 只统计本月记录：起卦日期只解析一次，filter 与 groupBy 共用结果
+        val datedRecords = allRecords.mapNotNull { rec ->
+            rec.recordDate()?.let { rec to it }
+        }.filter { (_, d) ->
             d.year == yearMonth.year && d.monthValue == yearMonth.monthValue
-        } == true }
+        }
+        val monthRecords = datedRecords.map { it.first }
         binding.statYes.text = monthRecords.count { it.verification == Verification.YES }.toString()
         binding.statPart.text = monthRecords.count { it.verification == Verification.PART }.toString()
         binding.statNo.text = monthRecords.count { it.verification == Verification.NO }.toString()
         binding.statPending.text = monthRecords.count { it.verification == Verification.PENDING }.toString()
 
         // 日期 -> 当天状态集合（同一天多卦时，优先级 应验 > 部分 > 未验 > 待验证）
-        val byDate = monthRecords.groupBy { it.recordDate()!! }
+        val byDate = datedRecords.groupBy({ it.second }) { it.first }
         drawCalendar(byDate)
         renderDetail(byDate)
     }
@@ -278,12 +281,13 @@ class VerifyCalendarActivity : AppCompatActivity() {
 
     private fun renderDetail(byDate: Map<LocalDate, List<DivinationRecord>>) {
         val date = selectedDate
-        if (date == null || byDate[date].isNullOrEmpty()) {
+        val dayRecords = date?.let { byDate[it] }
+        if (dayRecords.isNullOrEmpty()) {
             binding.detailCard.visibility = View.GONE
             binding.calendarEmpty.visibility = View.VISIBLE
             return
         }
-        val records = byDate[date]!!.sortedByDescending { it.createdAt }
+        val records = dayRecords.sortedByDescending { it.createdAt }
         binding.calendarEmpty.visibility = View.GONE
         binding.detailCard.visibility = View.VISIBLE
         binding.detailDate.text = "${date.monthValue}月${date.dayOfMonth}日 的卦例"

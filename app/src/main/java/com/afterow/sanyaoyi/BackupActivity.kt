@@ -191,8 +191,8 @@ class BackupActivity : AppCompatActivity() {
     @Deprecated("兼容旧 startActivityForResult 回调")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (resultCode != Activity.RESULT_OK || data?.data == null) return
-        val uri = data.data!!
+        if (resultCode != Activity.RESULT_OK) return
+        val uri = data?.data ?: return
         when (requestCode) {
             REQ_EXPORT -> writeExport(uri)
             REQ_IMPORT -> readImport(uri)

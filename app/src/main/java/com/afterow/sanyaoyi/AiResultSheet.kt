@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
 class AiResultSheet : BottomSheetDialogFragment() {
 
     private var _binding: SheetAiResultBinding? = null
-    private val binding get() = _binding!!
+    private val binding get() = requireNotNull(_binding) { "AiResultSheet 的 binding 仅在视图生命周期内可用" }
 
     private lateinit var systemPrompt: String
     private lateinit var userPrompt: String

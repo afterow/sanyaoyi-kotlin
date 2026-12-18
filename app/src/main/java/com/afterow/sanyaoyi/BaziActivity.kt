@@ -550,11 +550,13 @@ class BaziActivity : AppCompatActivity() {
             ),
             "农历" to lunarHour.toString(),
             "出生地" to locationName,
-            "真太阳时" to if (longitude == null) "未校正（按北京时间）" else String.format(
-                "%02d:%02d:%02d（%+.0f 分钟）",
-                chartTime.hour, chartTime.minute, chartTime.second,
-                SolarCorrection.offsetMinutes(birthTime, longitude!!)
-            ),
+            "真太阳时" to (longitude?.let { lon ->
+                String.format(
+                    "%02d:%02d:%02d（%+.0f 分钟）",
+                    chartTime.hour, chartTime.minute, chartTime.second,
+                    SolarCorrection.offsetMinutes(birthTime, lon)
+                )
+            } ?: "未校正（按北京时间）"),
             "生肖" to zodiacOf(eightChar.year.earthBranch.name),
             "星座" to constellationOf(birthTime.monthValue, birthTime.dayOfMonth),
             "星宿" to starText,

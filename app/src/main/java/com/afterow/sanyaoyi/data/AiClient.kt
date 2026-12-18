@@ -185,10 +185,10 @@ object AiClient {
             }
         }
         when {
-            streamTransport != null -> streamTransport!!.invoke(url, headers, body, emit)
+            streamTransport != null -> streamTransport?.invoke(url, headers, body, emit)
             transport != null -> {
                 // 兼容旧的非流式注入（测试/连接测试）：解析完整响应后一次性回调
-                val response = transport!!.invoke(url, headers, body)
+                val response = transport?.invoke(url, headers, body).orEmpty()
                 emit(parseAnswer(response))
             }
             else -> realStreamTransport(url, headers, body, emit)

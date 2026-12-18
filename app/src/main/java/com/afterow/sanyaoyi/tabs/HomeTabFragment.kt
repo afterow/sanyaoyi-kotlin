@@ -27,7 +27,7 @@ import java.util.Locale
 class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
 
     private var _binding: FragmentHomeTabBinding? = null
-    private val binding get() = _binding!!
+    private val binding get() = requireNotNull(_binding) { "HomeTabFragment 的 binding 仅在视图生命周期内可用" }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
