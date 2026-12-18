@@ -23,9 +23,8 @@ import kotlin.math.abs
 /**
  * 时间选择器：公历 / 农历 / 四柱 三模式。
  *
- * 视觉：紫垣风格——象牙/深紫纸底 + 单一紫色强调（渐变按钮/选中态），
- * 两级淡紫台阶代替细线；字号收成特大（滚轮选中）/常规/注脚三档。
- * 日夜双主题随 Appearance 反色。
+ * 视觉纪律（taste）：一地一墨一强调；底色台阶代替细线；字号收成
+ * 特大（滚轮选中）/常规/注脚三档；无渐变、无静止阴影、无装饰图标。
  */
 class DateTimePickerDialog(
     context: Context,
@@ -51,21 +50,16 @@ class DateTimePickerDialog(
     private fun dp(v: Float) = (v * dp).toInt()
     private fun fmt2(v: Int) = "%02d".format(v)
 
-    // 紫垣风格：象牙/深紫纸底 + 单一紫色强调；两级淡紫台阶代替细线。日夜双主题
+    // 一地一墨一强调：随 Night 反色。地=白/深，台阶=冷灰两级，墨=近黑/浅
     private val dark = Appearance.isDark(context)
-    private val paper = if (dark) 0xFF1B1726.toInt() else 0xFFFFFCF8.toInt()     // 纸底：深紫 / 象牙白
-    private val ink = if (dark) 0xFFF0EBF7.toInt() else 0xFF2C2540.toInt()       // 主文字：浅紫白 / 深紫近黑
-    private val ink2 = if (dark) 0xFFB9B0C9.toInt() else 0xFF7A7390.toInt()      // 次级字：灰紫
-    private val ink3 = if (dark) 0xFF857C99.toInt() else 0xFFADA7BE.toInt()      // 注脚字：淡灰紫
-    private val accent = if (dark) 0xFFA98BEE.toInt() else 0xFF6E4BD6.toInt()    // 强调紫：亮紫 / 紫垣紫
-    private val accentDeep = if (dark) 0xFF7B57C9.toInt() else 0xFF5736BD.toInt()// 渐变末端
-    private val accentSoft = if (dark) 0xFF2E2442.toInt() else 0xFFF1ECFB.toInt()// 选中底 / 胶囊（极淡紫）
-    private val step1 = if (dark) 0xFF252038.toInt() else 0xFFF5F2FA.toInt()     // 台阶一：分段容器 / 输入框
-
-    /** 紫垣渐变：左上 → 右下，浅紫到深紫 */
-    private fun purpleGradient(radius: Float) = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR, intArrayOf(accent, accentDeep)
-    ).apply { cornerRadius = radius }
+    private val ink = if (dark) 0xFFEDEAE3.toInt() else 0xFF16161A.toInt()       // 主文字 / 选中字
+    private val ink2 = if (dark) 0xFFB6B6B3.toInt() else 0xFF6E6E73.toInt()      // 常规次级字
+    private val ink3 = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAEB2.toInt()      // 注脚字
+    private val step1 = if (dark) 0xFF2C2C2E.toInt() else 0xFFF2F2F5.toInt()     // 台阶一：分段容器 / 输入框
+    private val step2 = if (dark) 0xFF1C1C1E.toInt() else 0xFFECECF0.toInt()     // 台阶二：滚轮选中行
+    private val surface = if (dark) 0xFF1C1C1E.toInt() else Color.WHITE          // 面板底色
+    private val accent = if (dark) 0xFF2E7D32.toInt() else 0xFF16161A.toInt()    // 确定按钮底（配白字）
+    private val onStep = if (dark) 0xFF3A3A3C.toInt() else Color.WHITE           // 选中 pill 底（配 ink 字）
 
     // 字号三档
     private val sizeHero = 28f      // 特大：滚轮选中（在 WheelView）
@@ -87,12 +81,12 @@ class DateTimePickerDialog(
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
-                setColor(paper)
+                setColor(surface)
                 cornerRadii = floatArrayOf(
-                    24f * dp(1f), 24f * dp(1f), 0f, 0f, 0f, 0f, 0f, 0f
+                    18f * dp(1f), 18f * dp(1f), 18f * dp(1f), 18f * dp(1f), 0f, 0f, 0f, 0f
                 )
             }
-            setPadding(dp(20f), dp(20f), dp(20f), dp(24f))
+            setPadding(dp(20f), dp(18f), dp(20f), dp(20f))
         }
 
         // —— 顶栏：模式分段 + 今 + 确定（墨底白字，唯一强调）——
@@ -118,16 +112,16 @@ class DateTimePickerDialog(
 
         val nowBtn = TextView(context).apply {
             text = "今"; textSize = sizeBody; gravity = Gravity.CENTER
-            setTextColor(accent)
-            background = GradientDrawable().apply { setColor(accentSoft); shape = GradientDrawable.OVAL }
+            setTextColor(ink2)
+            background = GradientDrawable().apply { setColor(step1); shape = GradientDrawable.OVAL }
             layoutParams = LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { marginStart = dp(10f) }
             setOnClickListener { current = LocalDateTime.now(); renderWheels() }
         }
         val okBtn = TextView(context).apply {
             text = "确定"; textSize = sizeBody; typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE); gravity = Gravity.CENTER
-            background = purpleGradient(dp(19f).toFloat())
-            layoutParams = LinearLayout.LayoutParams(dp(80f), dp(40f)).apply { marginStart = dp(10f) }
+            background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(19f).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(dp(76f), dp(38f)).apply { marginStart = dp(10f) }
             setOnClickListener { onConfirm(current); dismiss() }
         }
         top.addView(tabs); top.addView(nowBtn); top.addView(okBtn)
@@ -146,20 +140,16 @@ class DateTimePickerDialog(
             textSize = sizeNote
             setTextColor(ink)
             setHintTextColor(ink3)
-            background = GradientDrawable().apply {
-                setColor(step1)
-                cornerRadius = dp(21f).toFloat()
-                setStroke(dp(1f), accentSoft)
-            }
+            background = GradientDrawable().apply { setColor(step1); cornerRadius = dp(20f).toFloat() }
             setPadding(dp(18f), dp(11f), dp(14f), dp(11f))
             isSingleLine = true
             layoutParams = LinearLayout.LayoutParams(0, dp(42f), 1f)
         }
         val queryBtn = TextView(context).apply {
             text = "查询"; textSize = sizeBody; gravity = Gravity.CENTER
-            setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
-            background = purpleGradient(dp(21f).toFloat())
-            layoutParams = LinearLayout.LayoutParams(dp(72f), dp(42f)).apply { marginStart = dp(8f) }
+            setTextColor(ink)
+            background = GradientDrawable().apply { setColor(step1); cornerRadius = dp(20f).toFloat() }
+            layoutParams = LinearLayout.LayoutParams(dp(68f), dp(42f)).apply { marginStart = dp(8f) }
             setOnClickListener { doQuery() }
         }
         inputRow.addView(input); inputRow.addView(queryBtn)
@@ -177,26 +167,16 @@ class DateTimePickerDialog(
 
         // —— 夏令时（纯文字，无装饰图标；留白分隔）——
         dstSwitch = TextView(context).apply {
-            text = "夏令时  关"; textSize = sizeNote; setTextColor(accent)
+            text = "夏令时  关"; textSize = sizeNote; setTextColor(ink2)
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            setPadding(dp(16f), dp(7f), dp(16f), dp(7f))
-            background = GradientDrawable().apply {
-                setColor(accentSoft)
-                cornerRadius = dp(16f).toFloat()
-                setStroke(dp(1f), accent)
-            }
+            setPadding(dp(14f), dp(6f), dp(14f), dp(6f))
+            background = GradientDrawable().apply { setColor(step1); cornerRadius = dp(16f).toFloat() }
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10f); gravity = Gravity.END }
+            ).apply { topMargin = dp(8f); gravity = Gravity.END }
             setOnClickListener {
                 dstOn = !dstOn
                 text = if (dstOn) "夏令时  开" else "夏令时  关"
-                background = GradientDrawable().apply {
-                    setColor(if (dstOn) accent else accentSoft)
-                    cornerRadius = dp(16f).toFloat()
-                    setStroke(dp(1f), accent)
-                }
-                setTextColor(if (dstOn) Color.WHITE else accent)
             }
         }
         root.addView(dstSwitch)
@@ -222,7 +202,7 @@ class DateTimePickerDialog(
         if (slot in 0..3) {
             val gan = TextView(context).apply {
                 textSize = sizeBody + 1f
-                setTextColor(accent)
+                setTextColor(ink)
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
             }
@@ -271,10 +251,10 @@ class DateTimePickerDialog(
 
     private fun updateTabStyle() {
         fun style(t: TextView, active: Boolean) {
-            t.background = if (active) {
-                purpleGradient(dp(19f).toFloat())
+            t.background = if (active) GradientDrawable().apply {
+                setColor(onStep); cornerRadius = dp(19f).toFloat()
             } else null
-            t.setTextColor(if (active) Color.WHITE else ink3)
+            t.setTextColor(if (active) ink else ink3)
             t.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
         style(pillSolar, mode == Mode.SOLAR)
@@ -316,7 +296,7 @@ class DateTimePickerDialog(
         wrapper.addView(columnCap(label, slot, first, placeholder = slot == -1))
         // 标题下方横线贯通全部五列（分列用等高占位行保证齐平）
         wrapper.addView(View(context).apply {
-            setBackgroundColor(accentSoft)
+            setBackgroundColor(0xFFDEDEE4.toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, maxOf(dp(1f), 1)
             ).apply { topMargin = dp(2f); bottomMargin = dp(6f) }

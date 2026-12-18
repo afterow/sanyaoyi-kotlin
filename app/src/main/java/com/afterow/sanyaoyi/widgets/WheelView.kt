@@ -2,6 +2,7 @@ package com.afterow.sanyaoyi.widgets
 
 import android.content.Context
 import android.graphics.Canvas
+import com.afterow.sanyaoyi.Appearance
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
@@ -14,21 +15,17 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Scroller
-import com.afterow.sanyaoyi.Appearance
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 竖直滚轮选择器（仿问真时间选择）：中心高亮胶囊 + 上下渐隐。
- *
- * 手感：
- * - 拖动时越界有橡皮筋阻尼（越往外拖阻力越大，松手回弹）
- * - 松手按甩动速度做惯性滚动，平滑吸附到最近一项
- * - 每越过一格触发一次轻振动，形成明确的"格"反馈
- *
- * 视觉：紫垣紫选中 + 极淡紫胶囊，日夜双主题。
+ * 竖直滚轮选择器（仿问真时间选择）：中心高亮胶囊 + 上下渐隐，支持拖动与惯性滚动。
  * 非循环：滚到首尾停止。中心始终对齐一个 item。
+ *
+ * 手感：拖动越界有橡皮筋阻尼、松手按甩动速度惯性滚动并平滑吸附；
+ * 滚动跨过一格时触发一次轻振动（拖动和惯性滚动都会触发）。
  */
 class WheelView @JvmOverloads constructor(
     context: Context,
@@ -42,19 +39,18 @@ class WheelView @JvmOverloads constructor(
 
     /** 当前滚动偏移，单位=行。0 表示第 0 项在中心 */
     private var scrollY = 0f
-    private val scroller = Scroller(context, DecelerateInterpolator(0.9f))
-    private var velocityTracker: VelocityTracker? = null
+    private var scroller = Scroller(context, DecelerateInterpolator())
 
     var onSelectedListener: ((index: Int, value: String) -> Unit)? = null
 
     /** 是否开启跨格振动反馈 */
     var hapticEnabled = true
 
-    // 紫垣风格：选中=紫色加粗，普通=淡紫灰，胶囊=极淡紫底。夜间整体提亮/加深
+    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
     private val dark = Appearance.isDark(context)
-    private val selectedColor = if (dark) 0xFFA98BEE.toInt() else 0xFF6E4BD6.toInt()
-    private val normalColor = if (dark) 0xFF8A83A0.toInt() else 0xFFB4AEC4.toInt()
-    private val centerBarColor = if (dark) 0xFF2E2442.toInt() else 0xFFF1ECFB.toInt()
+    private val selectedColor = if (dark) 0xFFEDEAE3.toInt() else 0xFF1C1C1E.toInt()
+    private val normalColor = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAAAE.toInt()
+    private val centerBarColor = if (dark) 0xFF3A3A3C.toInt() else 0xFFE2E2E8.toInt()
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15f * density
@@ -67,7 +63,7 @@ class WheelView @JvmOverloads constructor(
         color = selectedColor
     }
     private val centerBarPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = centerBarColor   // 极淡紫底胶囊
+        color = centerBarColor   // 底色台阶（明确深于容器），不是描边
         style = Paint.Style.FILL
     }
 
@@ -116,7 +112,7 @@ class WheelView @JvmOverloads constructor(
         if (scroller.computeScrollOffset()) {
             scrollY = scroller.currY / itemHeight
             constrainScroll()
-            maybeHaptic()
+            maybeHaptic()   // 惯性滚动跨格也震动
             invalidate()
             postInvalidate()
         } else if (!dragging && items.isNotEmpty()) {
@@ -155,7 +151,7 @@ class WheelView @JvmOverloads constructor(
         }
     }
 
-    /** 每跨过一个整格触发一次振动 */
+    /** 每跨过一个整格触发一次振动（拖动与惯性滚动共用） */
     private fun maybeHaptic() {
         val idx = getSelected()
         if (idx != lastHapticIndex) {
@@ -167,6 +163,7 @@ class WheelView @JvmOverloads constructor(
     private var lastTouchY = 0f
     private var downY = 0f
     private var dragging = false
+    private var velocityTracker: VelocityTracker? = null
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
@@ -185,7 +182,7 @@ class WheelView @JvmOverloads constructor(
                 val dy = event.y - lastTouchY
                 scrollY = rubberBand(scrollY - dy / itemHeight)
                 lastTouchY = event.y
-                maybeHaptic()
+                maybeHaptic()   // 拖动滚动跨格时震动
                 invalidate()
                 return true
             }
@@ -231,7 +228,7 @@ class WheelView @JvmOverloads constructor(
         val centerY = height / 2f
         val half = visibleCount / 2
 
-        // 中心高亮胶囊：极淡紫底，柔和圆角
+        // 中心高亮胶囊：整行淡冷灰台阶，柔和圆角
         val barTop = centerY - itemHeight / 2f
         val rect = RectF(4f * density, barTop, width - 4f * density, barTop + itemHeight)
         val r = 12f * density
