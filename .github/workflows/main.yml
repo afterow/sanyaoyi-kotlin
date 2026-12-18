@@ -69,9 +69,6 @@ jobs:
           echo "$CHANGELOG" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
 
-      - name: 运行 gradle 测试（仅 debug 变体，release 变体由 assembleRelease 覆盖）
-        run: ./gradlew testDebugUnitTest
-
       - name: 解码并保存 Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > key.keystore 2>/dev/null
 
@@ -81,8 +78,11 @@ jobs:
           echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> $GITHUB_ENV
           echo "KEY_ALIAS_PASSWORD=${{ secrets.KEY_ALIAS_PASSWORD }}" >> $GITHUB_ENV
 
-      - name: 构建带签名的 APK
-        run: ./gradlew assembleRelease -Pandroid.injected.signing.store.file=./key.keystore -Pandroid.injected.signing.store.password=${{ env.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.KEY_ALIAS }} -Pandroid.injected.signing.key.alias.password=${{ env.KEY_ALIAS_PASSWORD }}
+      # 测试与打包合并为一次 gradle 调用，统一用 release 变体：
+      # release 主代码只编译一次，测试与打包共享产物；
+      # 省掉 debug 整条编译链 + 第二次 gradle 配置开销。测试不依赖 BuildConfig.DEBUG。
+      - name: 运行 release 单元测试并构建带签名 APK
+        run: ./gradlew testReleaseUnitTest assembleRelease -Pandroid.injected.signing.store.file=./key.keystore -Pandroid.injected.signing.store.password=${{ env.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.KEY_ALIAS }} -Pandroid.injected.signing.key.alias.password=${{ env.KEY_ALIAS_PASSWORD }}
 
       - name: 处理构建产物
         run: |

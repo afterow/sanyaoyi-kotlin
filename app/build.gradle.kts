@@ -10,6 +10,9 @@ android {
     namespace = "com.afterow.sanyaoyi"
     compileSdk = 35
 
+    // 单元测试针对 release 变体运行，与 assembleRelease 共享编译产物，避免重复编译 debug 链
+    testBuildType = "release"
+
     defaultConfig {
         applicationId = "com.afterow.sanyaoyi"
         minSdk = 30
@@ -106,5 +109,7 @@ tasks.withType<Test>().configureEach {
         "screenshot.dir",
         (project.findProperty("screenshotDir") ?: "${layout.buildDirectory.get()}/screenshots").toString()
     )
-    maxHeapSize = "2g"
+    // 31 个测试类并行跑（GitHub runner 2 核），截图文件名唯一、无 @BeforeClass 共享状态
+    maxParallelForks = 2
+    maxHeapSize = "1g"
 }
