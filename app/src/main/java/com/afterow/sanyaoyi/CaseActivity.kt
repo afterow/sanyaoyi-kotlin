@@ -45,6 +45,14 @@ class CaseActivity : AppCompatActivity() {
     private var noteCount = 0
     private var recordCount = 0
 
+    /** 卦例分页：每页条数与当前已加载条数，滚动到底部时追加下一页 */
+    private val recordPageSize = 50
+    private var recordOffset = 0
+    private var recordLoading = false
+    private var recordHasMore = true
+    private val loadedRecords = mutableListOf<DivinationRecord>()
+    private lateinit var recordRecyclerView: RecyclerView
+
     private lateinit var noteTab: TextView
     private lateinit var recordTab: TextView
     private lateinit var noteScroll: View
@@ -76,8 +84,17 @@ class CaseActivity : AppCompatActivity() {
         noteContainer = findViewById(R.id.noteContainer)
 
         val list = findViewById<RecyclerView>(R.id.recordList)
+        recordRecyclerView = list
         list.layoutManager = LinearLayoutManager(this)
         list.adapter = adapter
+        // 滚动到底部且还有更多时，追加下一页
+        list.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0 || !recordHasMore || recordLoading) return
+                val lm = recyclerView.layoutManager as? LinearLayoutManager ?: return
+                if (lm.findLastVisibleItemPosition() >= adapter.itemCount - 3) loadRecords(append = true)
+            }
+        })
 
         noteTab.setOnClickListener { switchTab(TAB_NOTE) }
         recordTab.setOnClickListener { switchTab(TAB_RECORD) }
@@ -253,17 +270,30 @@ class CaseActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- 我的卦例
 
-    private fun loadRecords() {
+    /** 加载卦例：append=false 重置到第一页；append=true 追加下一页 */
+    private fun loadRecords(append: Boolean = false) {
+        if (recordLoading) return
+        if (append && !recordHasMore) return
         val context = applicationContext
+        recordLoading = true
         lifecycleScope.launch {
-            val data = withContext(Dispatchers.IO) {
-                AppDatabase.get(context).recordDao().getAll()
+            val (page, total) = withContext(Dispatchers.IO) {
+                val dao = AppDatabase.get(context).recordDao()
+                val rows = dao.getPage(recordPageSize, recordOffset)
+                rows to dao.count()
             }
             // lifecycleScope 随 Activity 销毁自动取消，不会回调到已销毁的界面
-            adapter.submit(data)
-            recordCount = data.size
+            if (append) loadedRecords.addAll(page) else {
+                loadedRecords.clear()
+                loadedRecords.addAll(page)
+            }
+            recordOffset = loadedRecords.size
+            recordHasMore = recordOffset < total
+            adapter.submit(loadedRecords)
+            recordCount = total
             recordTab.text = "我的卦例 $recordCount"
             updateEmpty()
+            recordLoading = false
         }
     }
 

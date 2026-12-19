@@ -17,6 +17,13 @@ interface DivinationRecordDao {
     @Query("SELECT * FROM divination_record ORDER BY createdAt DESC")
     fun getAll(): List<DivinationRecord>
 
+    /** 分页读取：避免记录积累到数百条后一次全量加载造成卡顿 */
+    @Query("SELECT * FROM divination_record ORDER BY createdAt DESC LIMIT :limit OFFSET :offset")
+    fun getPage(limit: Int, offset: Int): List<DivinationRecord>
+
+    @Query("SELECT COUNT(*) FROM divination_record")
+    fun count(): Int
+
     @Query("SELECT * FROM divination_record WHERE id = :id")
     fun getById(id: Long): DivinationRecord?
 

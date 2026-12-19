@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
@@ -41,25 +42,45 @@ class RecordAdapter(
     class RecordVH(val binding: ItemRecordBinding) : RecyclerView.ViewHolder(binding.root)
     class MonthVH(val view: View) : RecyclerView.ViewHolder(view)
 
+    /**
+     * 增量提交：用 DiffUtil 只刷新变化的行，避免记录增多后 notifyDataSetChanged 全量重绘造成卡顿。
+     * Item 是内部私有类，这里用「按月分组后的扁平列表」做整体差异比较，比较键覆盖月份标签与记录 id/内容。
+     */
     fun submit(data: List<DivinationRecord>) {
+        val newItems = buildItems(data)
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = items.size
+            override fun getNewListSize(): Int = newItems.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean {
+                val a = items[oldPos]; val b = newItems[newPos]
+                return when (a) {
+                    is Item.Month -> b is Item.Month && a.label == b.label
+                    is Item.Record -> b is Item.Record && a.record.id == b.record.id
+                }
+            }
+            override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean =
+                items[oldPos] == newItems[newPos]
+        })
         items.clear()
-        // 按起卦时间倒序，按月分组
+        items.addAll(newItems)
+        diff.dispatchUpdatesTo(this)
+    }
+
+    /** 按起卦时间倒序、按月分组构造扁平列表（提取自 submit，便于 DiffUtil 复用） */
+    private fun buildItems(data: List<DivinationRecord>): List<Item> {
+        val result = mutableListOf<Item>()
         val sorted = data.sortedByDescending { parseTime(it.dateTime) }
-        var lastMonth: String? = null
-        var monthCount = 0
-        // 先统计每月数量，便于组标签显示「N 卦」
         val countsByMonth = sorted.groupingBy { monthKey(parseTime(it.dateTime)) }.eachCount()
+        var lastMonth: String? = null
         sorted.forEach { rec ->
             val key = monthKey(parseTime(rec.dateTime))
             if (key != lastMonth) {
-                items.add(Item.Month(displayMonthLabel(key), countsByMonth[key] ?: 0))
+                result.add(Item.Month(displayMonthLabel(key), countsByMonth[key] ?: 0))
                 lastMonth = key
-                monthCount = 0
             }
-            monthCount++
-            items.add(Item.Record(rec))
+            result.add(Item.Record(rec))
         }
-        notifyDataSetChanged()
+        return result
     }
 
     override fun getItemViewType(position: Int): Int = when (items[position]) {
