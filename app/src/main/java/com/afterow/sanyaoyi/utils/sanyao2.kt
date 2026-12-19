@@ -59,10 +59,8 @@ class GuaCalculator2 {
 
         val bianGua = findKeyByValue(tmpList) ?: return listOf("未找到变卦")
 
-        // 5. 计算互卦
-        val flattenedList = targetValue + tmpList
-        val huBen = findKeyByValue(flattenedList.subList(1, 4)) ?: return listOf("未找到互本卦")
-        val huBian = findKeyByValue(flattenedList.subList(2, 5)) ?: return listOf("未找到互变卦")
+        // 5. 计算互卦（统一口径：变卦在下、本卦在上拼六爻，上互=互本、下互=互变）
+        val (huBen, huBian) = huGua(targetValue, tmpList)
 
         // 6. 获取各卦的序号
         val ixman = benGua.index

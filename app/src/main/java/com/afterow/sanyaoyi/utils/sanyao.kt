@@ -75,21 +75,8 @@ class GuaCalculator {
         val manGua: GuaInfo = findKeyByValue(originalBinary) ?: return listOf("本卦未找到")
         // endregion
 
-        // region 计算互卦（本卦和变卦的中间爻组合）
-        // 互本卦：取本卦的2-4爻（索引1,2）和变卦的中间爻（索引1）
-        val huBenElements: List<Int> = listOf(originalBinary[1], originalBinary[2], tmpList[0])
-        val huBen: GuaInfo = findKeyByValue(huBenElements) ?: return listOf("互本未找到")
-
-        // 互变卦：在互本卦基础上应用相同动爻变化
-        val huBianElements: MutableList<Int> = huBenElements.toMutableList()
-        // region 计算变卦（应用动爻变化）
-        yaobianList.forEach { yaobian ->
-            // 确保动爻位置在0-2范围内（互卦只有3爻）
-            if (yaobian in 0..2) {
-                huBianElements[yaobian] = if (huBianElements[yaobian] == 1) 0 else 1
-            }
-        }
-        val huBian: GuaInfo = findKeyByValue(huBianElements) ?: return listOf("互变未找到")
+        // region 计算互卦（统一口径：变卦在下、本卦在上拼六爻，上互=互本、下互=互变）
+        val (huBen, huBian) = huGua(originalBinary, tmpList)
         // endregion
 
         // 获取各卦的序号（用于后续组合计算）
