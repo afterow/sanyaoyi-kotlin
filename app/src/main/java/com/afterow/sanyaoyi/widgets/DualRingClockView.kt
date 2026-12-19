@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
+import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
 import kotlin.math.cos
 import kotlin.math.min
@@ -58,14 +58,13 @@ class DualRingClockView @JvmOverloads constructor(
         loadColors()
     }
 
-    /** 颜色全部走资源，夜间模式自动跟随 */
+    /** 颜色走 AppColors 按当前主题属性解析，六套主题均跟随 */
     private fun loadColors() {
-        val c = context
-        ringPaint.color = ContextCompat.getColor(c, R.color.clock_ring)
-        tickPaint.color = ContextCompat.getColor(c, R.color.clock_tick)
-        minuteArcPaint.color = ContextCompat.getColor(c, R.color.clock_arc)
-        hourArcPaint.color = ContextCompat.getColor(c, R.color.clock_hour)
-        dotPaint.color = ContextCompat.getColor(c, R.color.clock_dot)
+        ringPaint.color = AppColors.c(R.color.clock_ring)
+        tickPaint.color = AppColors.c(R.color.clock_tick)
+        minuteArcPaint.color = AppColors.c(R.color.clock_arc)
+        hourArcPaint.color = AppColors.c(R.color.clock_hour)
+        dotPaint.color = AppColors.c(R.color.clock_dot)
         invalidate()
     }
 

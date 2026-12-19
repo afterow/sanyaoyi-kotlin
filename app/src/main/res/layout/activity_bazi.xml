@@ -2,13 +2,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bazi_bg"
+    android:background="?attr/baziBg"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:background="@color/bazi_bg"
+        android:background="?attr/baziBg"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
@@ -29,7 +29,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="八字排盘"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
             android:contentDescription="更多"
             android:gravity="center"
             android:text="⋯"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="20sp" />
         <!-- 原顶部「男/女」切换按钮已移除：左右各 40dp 按钮，标题自然居中。
              性别改由信息卡片内的「乾造/坤造」点击切换（见 nameText）。 -->
@@ -50,12 +50,12 @@
         android:id="@+id/tabs"
         android:layout_width="match_parent"
         android:layout_height="42dp"
-        android:background="@color/bazi_bg"
-        app:tabIndicatorColor="@color/bazi_green"
+        android:background="?attr/baziBg"
+        app:tabIndicatorColor="?attr/baziGreen"
         app:tabIndicatorFullWidth="false"
         app:tabIndicatorHeight="2dp"
         app:tabMode="fixed"
-        app:tabSelectedTextColor="@color/bazi_ink"
+        app:tabSelectedTextColor="?attr/baziInk"
         app:tabTextColor="#FF8A8A8A" />
 
     <ScrollView
@@ -113,7 +113,7 @@
                             android:ellipsize="end"
                             android:letterSpacing="0.02"
                             android:singleLine="true"
-                            android:textColor="@color/bazi_ink"
+                            android:textColor="?attr/baziInk"
                             android:textSize="13.5sp" />
 
                         <!-- 点击切换性别：乾造<->坤造（原顶部男女按钮已移到这里） -->
@@ -129,7 +129,7 @@
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:contentDescription="点击切换乾造坤造"
                             android:text="乾造"
-                            android:textColor="@color/bazi_gold"
+                            android:textColor="?attr/baziGold"
                             android:textSize="10.5sp" />
 
                         <TextView
@@ -137,7 +137,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
-                            android:textColor="@color/bazi_ink3"
+                            android:textColor="?attr/baziInk3"
                             android:textSize="10.5sp" />
                     </LinearLayout>
 
@@ -148,7 +148,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:singleLine="true"
-                        android:textColor="@color/bazi_ink3"
+                        android:textColor="?attr/baziInk3"
                         android:textSize="10.5sp" />
 
                     <!-- 时刻已并入阳历行，保留占位以兼容代码引用 -->
@@ -181,7 +181,7 @@
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.02"
                             android:text="胎命身"
-                            android:textColor="@color/bazi_ink2"
+                            android:textColor="?attr/baziInk2"
                             android:textSize="10sp" />
 
                         <FrameLayout
@@ -214,7 +214,7 @@
                         android:paddingStart="9dp"
                         android:paddingEnd="9dp"
                         android:text="即时局"
-                        android:textColor="@color/bazi_gold"
+                        android:textColor="?attr/baziGold"
                         android:textSize="10sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -250,7 +250,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="断事笔记"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -265,7 +265,7 @@
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
                         android:text="✦ AI 解读"
-                        android:textColor="@color/bazi_green"
+                        android:textColor="?attr/baziGreen"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -288,8 +288,8 @@
                         android:inputType="textMultiLine"
                         android:minLines="6"
                         android:padding="13dp"
-                        android:textColor="@color/bazi_ink"
-                        android:textColorHint="@color/bazi_ink3"
+                        android:textColor="?attr/baziInk"
+                        android:textColorHint="?attr/baziInk3"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -304,7 +304,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:gravity="center_vertical"
-                            android:textColor="@color/bazi_ink3"
+                            android:textColor="?attr/baziInk3"
                             android:textSize="12sp" />
 
                         <TextView
@@ -318,7 +318,7 @@
                             android:paddingStart="14dp"
                             android:paddingEnd="14dp"
                             android:text="存入笔记"
-                            android:textColor="@color/bazi_green"
+                            android:textColor="?attr/baziGreen"
                             android:textSize="13sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -333,8 +333,8 @@
                     android:hint="记录断事、应验与心得…"
                     android:inputType="textMultiLine"
                     android:minLines="5"
-                    android:textColor="#FF2B2B2B"
-                    android:textColorHint="#FFB5B5B5"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <TextView
@@ -347,7 +347,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:text="保存笔记"
-                    android:textColor="@color/bazi_green"
+                    android:textColor="?attr/baziGreen"
                     android:textSize="15sp" />
 
                 <LinearLayout
@@ -363,7 +363,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="历史记录"
-                        android:textColor="#FF9A9A9A"
+                        android:textColor="?attr/appText3"
                         android:textSize="12sp" />
 
                     <TextView
@@ -374,7 +374,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="取消修改"
-                        android:textColor="@color/bazi_green"
+                        android:textColor="?attr/baziGreen"
                         android:textSize="12sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -417,7 +417,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:text="日主立极"
-                        android:textColor="#FF9A9A9A"
+                        android:textColor="?attr/appText3"
                         android:textSize="10.5sp" />
 
                     <TextView
@@ -453,7 +453,7 @@
                 android:paddingTop="12dp"
                 android:paddingEnd="12dp"
                 android:paddingBottom="12dp"
-                android:textColor="#FF5A5A5A"
+                android:textColor="?attr/appText2"
                 android:textSize="12.5sp"
                 android:visibility="gone" />
 
@@ -472,7 +472,7 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:lineSpacingExtra="2dp"
-                    android:textColor="#FF333333"
+                    android:textColor="?attr/appText"
                     android:textSize="11.5sp" />
 
                 <LinearLayout
@@ -486,7 +486,7 @@
                         android:id="@+id/ageNowText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="#FF333333"
+                        android:textColor="?attr/appText"
                         android:textSize="12sp" />
 
                     <TextView
@@ -494,7 +494,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:textColor="#FF333333"
+                        android:textColor="?attr/appText"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -506,7 +506,7 @@
                     android:background="@drawable/bg_today"
                     android:gravity="center"
                     android:text="今"
-                    android:textColor="#FF9A6A3A"
+                    android:textColor="?attr/baziGold"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -516,7 +516,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="#FF5A5A5A"
+                android:textColor="?attr/appText2"
                 android:textSize="12sp" />
 
             <TextView
@@ -524,7 +524,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:textColor="#FF9A9A9A"
+                android:textColor="?attr/appText3"
                 android:textSize="11sp" />
 
             <LinearLayout
@@ -547,7 +547,7 @@
                         android:paddingTop="6dp"
                         android:gravity="center_horizontal"
                         android:text="大运"
-                        android:textColor="#FF4A4A4A"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -574,7 +574,7 @@
                         android:paddingTop="6dp"
                         android:gravity="center_horizontal"
                         android:text="流年"
-                        android:textColor="#FF4A4A4A"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -601,7 +601,7 @@
                         android:paddingTop="6dp"
                         android:gravity="center_horizontal"
                         android:text="流月"
-                        android:textColor="#FF4A4A4A"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -629,7 +629,7 @@
                         android:paddingTop="6dp"
                         android:gravity="center_horizontal"
                         android:text="流日"
-                        android:textColor="#FF4A4A4A"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -657,7 +657,7 @@
                         android:paddingTop="6dp"
                         android:gravity="center_horizontal"
                         android:text="流时"
-                        android:textColor="#FF4A4A4A"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 

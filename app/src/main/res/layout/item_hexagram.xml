@@ -18,7 +18,7 @@
         android:layout_height="wrap_content"
         android:gravity="center"
         android:maxLines="1"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -29,7 +29,7 @@
         android:layout_marginTop="3dp"
         android:gravity="center"
         android:maxLines="1"
-        android:textColor="@color/app_text_2"
+        android:textColor="?attr/appText2"
         android:textSize="11sp" />
 
 </LinearLayout>

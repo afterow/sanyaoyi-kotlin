@@ -1,13 +1,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/page_bg"
+    android:background="?attr/pageBg"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:background="@color/app_surface"
+        android:background="?attr/appSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
@@ -28,7 +28,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="占卜记录"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -39,7 +39,7 @@
             android:gravity="center"
             android:minWidth="44dp"
             android:text="删除"
-            android:textColor="@color/verify_no_stroke"
+            android:textColor="?attr/verifyNoStroke"
             android:textSize="13sp"
             android:visibility="gone" />
     </LinearLayout>
@@ -71,7 +71,7 @@
                     android:id="@+id/recordDate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -94,7 +94,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:textColor="@color/app_text_3"
+                    android:textColor="?attr/appText3"
                     android:textSize="11sp" />
             </LinearLayout>
 
@@ -116,14 +116,14 @@
                     <View
                         android:layout_width="4dp"
                         android:layout_height="18dp"
-                        android:background="@color/app_accent" />
+                        android:background="?attr/appAccent" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="9dp"
                         android:text="应验反馈"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -137,7 +137,7 @@
                         android:paddingTop="2dp"
                         android:paddingBottom="2dp"
                         android:text="记录结果"
-                        android:textColor="@color/app_accent"
+                        android:textColor="?attr/appAccent"
                         android:textSize="10sp" />
                 </LinearLayout>
 
@@ -146,7 +146,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="应验结果"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -165,7 +165,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="✓ 应验"
-                        android:textColor="@color/app_text_2"
+                        android:textColor="?attr/appText2"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -180,7 +180,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="≈ 部分应验"
-                        android:textColor="@color/app_text_2"
+                        android:textColor="?attr/appText2"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -195,7 +195,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="✕ 未应验"
-                        android:textColor="@color/app_text_2"
+                        android:textColor="?attr/appText2"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -205,7 +205,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="应验时间"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -227,14 +227,14 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="未选择"
-                        android:textColor="@color/app_text_3"
+                        android:textColor="?attr/appText3"
                         android:textSize="14sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="选择日期 ›"
-                        android:textColor="@color/app_accent"
+                        android:textColor="?attr/appAccent"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -244,7 +244,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="16dp"
                     android:text="后续发展（事情有了结果，回头补记）"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="13sp" />
 
                 <EditText
@@ -258,8 +258,8 @@
                     android:inputType="textMultiLine"
                     android:minLines="3"
                     android:padding="13dp"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -276,7 +276,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="所问之事"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="13sp" />
 
                 <EditText
@@ -290,8 +290,8 @@
                     android:inputType="textMultiLine"
                     android:minLines="3"
                     android:padding="13dp"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -306,7 +306,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="断语、分析"
-                        android:textColor="@color/app_text_2"
+                        android:textColor="?attr/appText2"
                         android:textSize="13sp" />
 
                     <TextView
@@ -320,7 +320,7 @@
                         android:paddingStart="10dp"
                         android:paddingEnd="10dp"
                         android:text="✦ AI 解卦"
-                        android:textColor="@color/app_accent"
+                        android:textColor="?attr/appAccent"
                         android:textSize="12sp" />
 
                     <TextView
@@ -328,7 +328,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="8dp"
-                        android:textColor="@color/app_text_3"
+                        android:textColor="?attr/appText3"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -343,8 +343,8 @@
                     android:inputType="textMultiLine"
                     android:minLines="5"
                     android:padding="13dp"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -358,7 +358,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="保存"
-                android:textColor="#FFFFFF"
+                android:textColor="?attr/onAccent"
                 android:textSize="17sp" />
 
         </LinearLayout>

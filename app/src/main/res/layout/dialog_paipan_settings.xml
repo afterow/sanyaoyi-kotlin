@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="偏好设置"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="22sp"
             android:textStyle="bold" />
 
@@ -31,7 +31,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="8dp"
             android:text="重置"
-            android:textColor="@color/app_accent"
+            android:textColor="?attr/appAccent"
             android:textSize="15sp" />
 
         <TextView
@@ -42,7 +42,7 @@
             android:background="?attr/selectableItemBackgroundBorderless"
             android:padding="8dp"
             android:text="✕"
-            android:textColor="@color/app_text_3"
+            android:textColor="?attr/appText3"
             android:textSize="15sp" />
     </LinearLayout>
 
@@ -52,7 +52,7 @@
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
         android:text="排盘 · 显示 · 字段"
-        android:textColor="@color/app_text_3"
+        android:textColor="?attr/appText3"
         android:textSize="11sp" />
 
     <!-- 页签 -->

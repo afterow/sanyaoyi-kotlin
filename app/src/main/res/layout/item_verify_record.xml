@@ -19,7 +19,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="水雷屯 之 水泽节"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -43,7 +43,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="5dp"
         android:text="所问：换工作的时机"
-        android:textColor="@color/app_text_2"
+        android:textColor="?attr/appText2"
         android:textSize="12sp" />
 
     <TextView
@@ -53,6 +53,6 @@
         android:layout_marginTop="7dp"
         android:lineSpacingExtra="2dp"
         android:text="应验于 2026-12-22：收到 offer"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="12sp" />
 </LinearLayout>

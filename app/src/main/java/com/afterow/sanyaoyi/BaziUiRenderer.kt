@@ -33,15 +33,15 @@ import com.afterow.sanyaoyi.utils.ShiShen
 class BaziUiRenderer(private val context: Context) {
 
     // ---------------- 语义色与尺寸 ----------------
-    fun baziInk(): Int = ContextCompat.getColor(context, R.color.bazi_ink)
-    fun baziInk2(): Int = ContextCompat.getColor(context, R.color.bazi_ink2)
-    fun baziInk3(): Int = ContextCompat.getColor(context, R.color.bazi_ink3)
-    fun baziSep(): Int = ContextCompat.getColor(context, R.color.bazi_sep)
-    fun baziGold(): Int = ContextCompat.getColor(context, R.color.bazi_gold)
-    fun baziFocusBg(): Int = ContextCompat.getColor(context, R.color.bazi_focus_bg)
-    fun baziFocusStroke(): Int = ContextCompat.getColor(context, R.color.bazi_focus_stroke)
-    fun baziGreen(): Int = ContextCompat.getColor(context, R.color.bazi_green)
-    fun baziRed(): Int = ContextCompat.getColor(context, R.color.bazi_red)
+    fun baziInk(): Int = AppColors.c(R.color.bazi_ink)
+    fun baziInk2(): Int = AppColors.c(R.color.bazi_ink2)
+    fun baziInk3(): Int = AppColors.c(R.color.bazi_ink3)
+    fun baziSep(): Int = AppColors.c(R.color.bazi_sep)
+    fun baziGold(): Int = AppColors.c(R.color.bazi_gold)
+    fun baziFocusBg(): Int = AppColors.c(R.color.bazi_focus_bg)
+    fun baziFocusStroke(): Int = AppColors.c(R.color.bazi_focus_stroke)
+    fun baziGreen(): Int = AppColors.c(R.color.bazi_green)
+    fun baziRed(): Int = AppColors.c(R.color.bazi_red)
 
     fun elementColor(element: String): Int = ElementColors.of(
         element,

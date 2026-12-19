@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 晚子时选中：白底 + 绿描边 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/bazi_card" />
+    <solid android:color="?attr/baziCard" />
     <corners android:radius="10dp" />
-    <stroke android:width="1.4dp" android:color="@color/bazi_green" />
+    <stroke android:width="1.4dp" android:color="?attr/baziGreen" />
 </shape>

@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:fitsSystemWindows="true"
     android:orientation="vertical"
     tools:ignore="Orientation">
@@ -214,7 +214,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="记录卦例"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="14sp"
             android:textStyle="bold" />
 
@@ -228,8 +228,8 @@
             android:hint="所问之事"
             android:inputType="textMultiLine"
             android:minLines="2"
-            android:textColor="#FF2B2B2B"
-            android:textColorHint="#FFB5B5B5"
+            android:textColor="?attr/appText"
+            android:textColorHint="?attr/appText3"
             android:textSize="14sp" />
 
         <EditText
@@ -242,8 +242,8 @@
             android:hint="断语、分析"
             android:inputType="textMultiLine"
             android:minLines="2"
-            android:textColor="#FF2B2B2B"
-            android:textColorHint="#FFB5B5B5"
+            android:textColor="?attr/appText"
+            android:textColorHint="?attr/appText3"
             android:textSize="14sp" />
 
         <EditText
@@ -256,8 +256,8 @@
             android:hint="反馈、应验（可留空）"
             android:inputType="textMultiLine"
             android:minLines="2"
-            android:textColor="#FF2B2B2B"
-            android:textColorHint="#FFB5B5B5"
+            android:textColor="?attr/appText"
+            android:textColorHint="?attr/appText3"
             android:textSize="14sp" />
 
         <TextView
@@ -270,7 +270,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="保存卦例"
-            android:textColor="@color/bazi_green"
+            android:textColor="?attr/baziGreen"
             android:textSize="14sp" />
     </LinearLayout>
 

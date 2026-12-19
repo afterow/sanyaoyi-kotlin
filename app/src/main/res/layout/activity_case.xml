@@ -3,13 +3,13 @@
     android:id="@+id/caseRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bazi_bg"
+    android:background="?attr/baziBg"
     android:orientation="vertical">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:background="@color/bazi_card"
+        android:background="?attr/baziCard"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
@@ -22,7 +22,7 @@
             android:contentDescription="返回"
             android:padding="8dp"
             android:src="@drawable/ic_back"
-            android:tint="@color/bazi_ink" />
+            android:tint="?attr/baziInk" />
 
         <TextView
             android:layout_width="0dp"
@@ -30,7 +30,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="我的案例"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -42,7 +42,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/bazi_card"
+        android:background="?attr/baziCard"
         android:orientation="horizontal"
         android:paddingStart="20dp"
         android:paddingTop="6dp"
@@ -66,7 +66,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="八字笔记"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -80,7 +80,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="我的卦例"
-                android:textColor="@color/bazi_ink3"
+                android:textColor="?attr/baziInk3"
                 android:textSize="16sp" />
         </LinearLayout>
     </LinearLayout>
@@ -127,7 +127,7 @@
             android:gravity="center"
             android:lineSpacingMultiplier="1.4"
             android:text="还没有八字笔记"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="14sp"
             android:visibility="gone" />
     </FrameLayout>

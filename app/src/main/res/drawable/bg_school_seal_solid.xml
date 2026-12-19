@@ -2,6 +2,6 @@
 <!-- 学堂刊头闲章：朱砂实底白字（阳文印），小篆节气字 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
-    <solid android:color="@color/school_accent" />
+    <solid android:color="?attr/schoolAccent" />
     <corners android:radius="2dp" />
 </shape>

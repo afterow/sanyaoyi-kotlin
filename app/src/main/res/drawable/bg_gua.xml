@@ -3,11 +3,11 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/gua_paper" />
+            <solid android:color="?attr/guaPaper" />
             <corners android:radius="18dp" />
             <stroke
                 android:width="1dp"
-                android:color="@color/gua_line" />
+                android:color="?attr/guaLine" />
         </shape>
     </item>
     <item
@@ -19,7 +19,7 @@
             <corners android:radius="12dp" />
             <stroke
                 android:width="0.6dp"
-                android:color="@color/gua_line_inner" />
+                android:color="?attr/guaLineInner" />
         </shape>
     </item>
 </layer-list>

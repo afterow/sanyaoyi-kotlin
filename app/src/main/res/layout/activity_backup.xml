@@ -2,7 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:orientation="vertical">
 
     <!-- 顶部返回 + 标题 -->
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="数据备份"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -62,7 +62,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="本地备份"
-                android:textColor="@color/c_8d6e2f"
+                android:textColor="?attr/baziGold"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -84,13 +84,13 @@
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="导出备份到文件"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp" />
 
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/app_text_3" />
+                    android:background="?attr/appText3" />
 
                 <TextView
                     android:id="@+id/localImportRow"
@@ -103,7 +103,7 @@
                     android:paddingTop="8dp"
                     android:paddingBottom="8dp"
                     android:text="从文件导入备份"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp" />
             </LinearLayout>
 
@@ -113,7 +113,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
                 android:text="WebDAV 备份"
-                android:textColor="@color/c_8d6e2f"
+                android:textColor="?attr/baziGold"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -132,8 +132,8 @@
                     android:hint="服务器地址，如 https://dav.example.com/backup"
                     android:inputType="textUri"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <EditText
@@ -144,8 +144,8 @@
                     android:hint="用户名"
                     android:inputType="text"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <EditText
@@ -156,8 +156,8 @@
                     android:hint="密码"
                     android:inputType="textPassword"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <EditText
@@ -168,8 +168,8 @@
                     android:hint="备份文件夹名（默认 sanyaoyi）"
                     android:inputType="text"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
-                    android:textColorHint="@color/app_text_3"
+                    android:textColor="?attr/appText"
+                    android:textColorHint="?attr/appText3"
                     android:textSize="14sp" />
 
                 <LinearLayout
@@ -187,7 +187,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="保存配置"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="14sp" />
 
                     <TextView
@@ -200,7 +200,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="测试连接"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="14sp" />
                 </LinearLayout>
 
@@ -219,7 +219,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="上传备份"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="14sp" />
 
                     <TextView
@@ -232,7 +232,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="选择备份恢复"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="14sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -244,7 +244,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:text="准备就绪"
-                android:textColor="@color/app_text_2"
+                android:textColor="?attr/appText2"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>

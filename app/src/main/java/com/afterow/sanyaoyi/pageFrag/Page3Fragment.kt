@@ -5,8 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.databinding.FragmentPage3Binding
 import com.afterow.sanyaoyi.utils.BAGUA_TABLE
@@ -92,7 +92,7 @@ class Page3Fragment : Fragment() {
             pos.favorable -> R.color.app_text
             else -> R.color.app_text_2
         }
-        cell.setTextColor(ContextCompat.getColor(requireContext(), color))
+        cell.setTextColor(AppColors.c(color))
     }
 
     /**

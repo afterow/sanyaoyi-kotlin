@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bazi_bg"
+    android:background="?attr/baziBg"
     android:orientation="vertical">
 
     <!-- 顶栏 -->
@@ -31,7 +31,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="入藏典籍"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -79,7 +79,7 @@
                         android:id="@+id/detailName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -88,7 +88,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:textColor="@color/bazi_green"
+                        android:textColor="?attr/baziGreen"
                         android:textSize="14sp" />
 
                     <TextView
@@ -96,7 +96,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:textColor="@color/bazi_ink3"
+                        android:textColor="?attr/baziInk3"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -123,7 +123,7 @@
                         android:id="@+id/detailWords"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -132,7 +132,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="字数"
-                        android:textColor="@color/bazi_ink3"
+                        android:textColor="?attr/baziInk3"
                         android:textSize="11sp" />
                 </LinearLayout>
 
@@ -151,7 +151,7 @@
                         android:id="@+id/detailChapters"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="18sp"
                         android:textStyle="bold" />
 
@@ -160,7 +160,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="卷篇"
-                        android:textColor="@color/bazi_ink3"
+                        android:textColor="?attr/baziInk3"
                         android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -172,7 +172,7 @@
                 android:layout_marginStart="22dp"
                 android:layout_marginTop="20dp"
                 android:text="内容简介"
-                android:textColor="@color/bazi_green"
+                android:textColor="?attr/baziGreen"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -186,7 +186,7 @@
                 android:background="@drawable/bg_book_item"
                 android:lineSpacingExtra="6dp"
                 android:padding="16dp"
-                android:textColor="@color/bazi_ink2"
+                android:textColor="?attr/baziInk2"
                 android:textSize="14sp" />
 
             <!-- 按钮 -->
@@ -206,7 +206,7 @@
                     android:background="@drawable/bg_book_btn_ghost"
                     android:gravity="center"
                     android:text="查看目录"
-                    android:textColor="@color/bazi_green"
+                    android:textColor="?attr/baziGreen"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -220,7 +220,7 @@
                     android:background="@drawable/bg_book_btn_solid"
                     android:gravity="center"
                     android:text="开始阅读"
-                    android:textColor="@color/bazi_card"
+                    android:textColor="?attr/baziCard"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>

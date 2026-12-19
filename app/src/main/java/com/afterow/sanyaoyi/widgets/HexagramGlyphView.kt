@@ -6,7 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
-import androidx.core.content.ContextCompat
+import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
 
 /**
@@ -31,12 +31,20 @@ class HexagramGlyphView @JvmOverloads constructor(
 
     // 跟随主题：日间墨黑+朱砂，夜间自动切浅墨+浅朱砂（与列表文字同色系）
     private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.bazi_ink)
+        color = AppColors.c(R.color.bazi_ink)
         style = Paint.Style.FILL
     }
     private val zhuPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = ContextCompat.getColor(context, R.color.bazi_red)
+        color = AppColors.c(R.color.bazi_red)
         style = Paint.Style.FILL
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // 主题切换后 Activity 重建会重新构造本 View；此处再取一次确保颜色与当前主题一致
+        inkPaint.color = AppColors.c(R.color.bazi_ink)
+        zhuPaint.color = AppColors.c(R.color.bazi_red)
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {

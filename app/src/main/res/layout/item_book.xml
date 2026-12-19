@@ -42,7 +42,7 @@
         android:maxLines="1"
         android:paddingStart="2dp"
         android:paddingEnd="2dp"
-        android:textColor="@color/school_ink"
+        android:textColor="?attr/schoolInk"
         android:textSize="11sp"
         android:textStyle="bold" />
 
@@ -51,7 +51,7 @@
         android:layout_height="1dp"
         android:layout_gravity="center"
         android:layout_marginTop="3dp"
-        android:background="@color/school_accent" />
+        android:background="?attr/schoolAccent" />
 
     <TextView
         android:id="@+id/bookAuthor"
@@ -63,7 +63,7 @@
         android:maxLines="1"
         android:paddingStart="2dp"
         android:paddingEnd="2dp"
-        android:textColor="@color/school_ink_2"
+        android:textColor="?attr/schoolInk2"
         android:textSize="9sp" />
 
 </LinearLayout>

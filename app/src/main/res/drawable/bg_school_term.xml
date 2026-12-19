@@ -3,14 +3,14 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:gravity="top">
         <shape android:shape="rectangle">
-            <solid android:color="@color/school_line" />
+            <solid android:color="?attr/schoolLine" />
             <size android:height="1dp" />
         </shape>
     </item>
     <!-- 底部细线收尾 -->
     <item android:gravity="bottom">
         <shape android:shape="rectangle">
-            <solid android:color="@color/school_line" />
+            <solid android:color="?attr/schoolLine" />
             <size android:height="1dp" />
         </shape>
     </item>

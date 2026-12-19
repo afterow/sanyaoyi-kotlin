@@ -3,7 +3,7 @@
     android:id="@+id/aiSettingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bazi_bg"
+    android:background="?attr/baziBg"
     android:orientation="vertical">
 
     <!-- 顶栏 -->
@@ -24,7 +24,7 @@
             android:layout_height="40dp"
             android:gravity="center"
             android:text="‹"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="30sp" />
 
         <TextView
@@ -32,7 +32,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="AI 解读设置"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -59,7 +59,7 @@
                 android:lineSpacingExtra="4dp"
                 android:padding="14dp"
                 android:text="AI 解读使用你自己的 API Key，排盘数据直接发送到你填写的服务端点，不经过本应用任何服务器。密钥仅保存在本机。\n\n支持 DeepSeek、OpenAI 及任何兼容 Chat Completions 格式的服务。"
-                android:textColor="@color/bazi_ink2"
+                android:textColor="?attr/baziInk2"
                 android:textSize="13sp" />
 
             <!-- 端点 -->
@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="接口地址（Base URL）"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -82,8 +82,8 @@
                 android:inputType="textUri"
                 android:padding="12dp"
                 android:singleLine="true"
-                android:textColor="@color/bazi_ink"
-                android:textColorHint="@color/bazi_ink3"
+                android:textColor="?attr/baziInk"
+                android:textColorHint="?attr/baziInk3"
                 android:textSize="14sp" />
 
             <!-- 模型 -->
@@ -92,7 +92,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="模型名称"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -106,8 +106,8 @@
                 android:inputType="text"
                 android:padding="12dp"
                 android:singleLine="true"
-                android:textColor="@color/bazi_ink"
-                android:textColorHint="@color/bazi_ink3"
+                android:textColor="?attr/baziInk"
+                android:textColorHint="?attr/baziInk3"
                 android:textSize="14sp" />
 
             <TextView
@@ -121,7 +121,7 @@
                 android:paddingEnd="14dp"
                 android:paddingBottom="8dp"
                 android:text="⇩ 获取模型列表"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="13sp" />
 
             <Spinner
@@ -138,7 +138,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:text="API Key"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
@@ -152,8 +152,8 @@
                 android:inputType="textPassword"
                 android:padding="12dp"
                 android:singleLine="true"
-                android:textColor="@color/bazi_ink"
-                android:textColorHint="@color/bazi_ink3"
+                android:textColor="?attr/baziInk"
+                android:textColorHint="?attr/baziInk3"
                 android:textSize="14sp" />
 
             <!-- 按钮行 -->
@@ -185,7 +185,7 @@
                     android:gravity="center"
                     android:padding="12dp"
                     android:text="测试连接"
-                    android:textColor="@color/bazi_ink"
+                    android:textColor="?attr/baziInk"
                     android:textSize="14sp" />
             </LinearLayout>
 
@@ -195,7 +195,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
                 android:text="解读提示词"
-                android:textColor="@color/bazi_ink"
+                android:textColor="?attr/baziInk"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -205,7 +205,7 @@
                 android:layout_marginTop="6dp"
                 android:lineSpacingExtra="3dp"
                 android:text="可分别编辑「解卦」「八字」各版本的提示词，并指定默认版本。点击解读时还能临时选择本次所用版本。"
-                android:textColor="@color/bazi_ink3"
+                android:textColor="?attr/baziInk3"
                 android:textSize="12sp" />
 
             <!-- 解卦提示词卡 -->
@@ -221,7 +221,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="解卦提示词版本"
-                    android:textColor="@color/bazi_ink"
+                    android:textColor="?attr/baziInk"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -245,8 +245,8 @@
                     android:lineSpacingExtra="3dp"
                     android:minLines="5"
                     android:padding="12dp"
-                    android:textColor="@color/bazi_ink"
-                    android:textColorHint="@color/bazi_ink3"
+                    android:textColor="?attr/baziInk"
+                    android:textColorHint="?attr/baziInk3"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -264,7 +264,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="保存此版本"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="13sp" />
 
                     <TextView
@@ -277,7 +277,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="恢复内置"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -286,7 +286,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="@color/bazi_ink2"
+                    android:textColor="?attr/baziInk2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -303,7 +303,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="八字提示词版本"
-                    android:textColor="@color/bazi_ink"
+                    android:textColor="?attr/baziInk"
                     android:textSize="14sp"
                     android:textStyle="bold" />
 
@@ -327,8 +327,8 @@
                     android:lineSpacingExtra="3dp"
                     android:minLines="5"
                     android:padding="12dp"
-                    android:textColor="@color/bazi_ink"
-                    android:textColorHint="@color/bazi_ink3"
+                    android:textColor="?attr/baziInk"
+                    android:textColorHint="?attr/baziInk3"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -346,7 +346,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="保存此版本"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="13sp" />
 
                     <TextView
@@ -359,7 +359,7 @@
                         android:gravity="center"
                         android:padding="10dp"
                         android:text="恢复内置"
-                        android:textColor="@color/bazi_ink"
+                        android:textColor="?attr/baziInk"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -368,7 +368,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:textColor="@color/bazi_ink2"
+                    android:textColor="?attr/baziInk2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -379,7 +379,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
                 android:lineSpacingExtra="3dp"
-                android:textColor="@color/bazi_ink2"
+                android:textColor="?attr/baziInk2"
                 android:textSize="13sp" />
 
             <!-- 免责 -->
@@ -389,7 +389,7 @@
                 android:layout_marginTop="26dp"
                 android:lineSpacingExtra="4dp"
                 android:text="@string/ai_disclaimer"
-                android:textColor="@color/bazi_ink3"
+                android:textColor="?attr/baziInk3"
                 android:textSize="11sp" />
         </LinearLayout>
     </ScrollView>

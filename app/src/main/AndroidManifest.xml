@@ -31,6 +31,9 @@
             android:name=".SelectActivity"
             android:exported="true" />
         <activity
+            android:name=".ThemeSettingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".RecordDetailActivity"
             android:exported="false" />
         <activity

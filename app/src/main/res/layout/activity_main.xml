@@ -2,7 +2,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:orientation="vertical">
 
     <FrameLayout
@@ -14,13 +14,13 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:background="@color/app_sep" />
+        android:background="?attr/appSep" />
 
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/app_surface"
+        android:background="?attr/appSurface"
         android:paddingTop="4dp"
         app:itemIconTint="@color/nav_item"
         app:itemTextColor="@color/nav_item"

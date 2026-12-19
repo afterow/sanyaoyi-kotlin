@@ -3,7 +3,7 @@
     android:id="@+id/sealRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:orientation="vertical">
 
     <!-- 顶部返回 + 标题 -->
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="印章配置"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="20sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -69,7 +69,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="印章一（上）"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -86,7 +86,7 @@
                     android:paddingEnd="14dp"
                     android:paddingBottom="10dp"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp" />
 
                 <TextView
@@ -94,7 +94,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="竖排显示在上方较大的印章中"
-                    android:textColor="@color/app_text_3"
+                    android:textColor="?attr/appText3"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -111,7 +111,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="印章二（下）"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -128,7 +128,7 @@
                     android:paddingEnd="14dp"
                     android:paddingBottom="10dp"
                     android:singleLine="true"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp" />
 
                 <TextView
@@ -136,7 +136,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:text="竖排显示在下方较小的印章中"
-                    android:textColor="@color/app_text_3"
+                    android:textColor="?attr/appText3"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -149,7 +149,7 @@
                 android:layout_marginTop="18dp"
                 android:padding="10dp"
                 android:text="恢复默认（清和子 / 观命）"
-                android:textColor="@color/app_text_3"
+                android:textColor="?attr/appText3"
                 android:textSize="13sp" />
         </LinearLayout>
     </ScrollView>

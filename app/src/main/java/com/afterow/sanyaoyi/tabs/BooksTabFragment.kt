@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.BookDetailActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.VerifyCalendarActivity
@@ -103,11 +104,11 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
                     androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.noto_serif_sc_subset)
                 } catch (e: Exception) { typeface }
                 setTypeface(typeface, if (on) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-                setTextColor(resources.getColor(
-                    if (on) R.color.school_accent else R.color.school_ink_3, null))
+                setTextColor(AppColors.c(
+                    if (on) R.color.school_accent else R.color.school_ink_3))
             })
             cell.addView(android.view.View(requireContext()).apply {
-                setBackgroundColor(resources.getColor(R.color.school_accent, null))
+                setBackgroundColor(AppColors.c(R.color.school_accent))
                 visibility = if (on) android.view.View.VISIBLE else android.view.View.INVISIBLE
             }, LinearLayout.LayoutParams(dp(16), dp(2)).apply { topMargin = dp(2) })
             categoryRow.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -131,7 +132,7 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
                 androidx.core.content.res.ResourcesCompat.getFont(requireContext(), R.font.noto_serif_sc_subset)
             } catch (e: Exception) { typeface }
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(resources.getColor(R.color.school_accent, null))
+            setTextColor(AppColors.c(R.color.school_accent))
             setPadding(16, 5, 16, 7)
         })
     }

@@ -16,7 +16,7 @@
         android:gravity="center"
         android:maxLines="2"
         android:lineSpacingExtra="1dp"
-        android:textColor="@color/bazi_ink3"
+        android:textColor="?attr/baziInk3"
         android:textSize="8sp" />
 
     <TextView
@@ -26,7 +26,7 @@
         android:layout_marginTop="1dp"
         android:gravity="center"
         android:includeFontPadding="false"
-        android:textColor="@color/bazi_ink"
+        android:textColor="?attr/baziInk"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -37,7 +37,7 @@
         android:layout_marginTop="0dp"
         android:gravity="center"
         android:includeFontPadding="false"
-        android:textColor="@color/bazi_ink"
+        android:textColor="?attr/baziInk"
         android:textSize="14sp"
         android:textStyle="bold" />
 
@@ -49,7 +49,7 @@
         android:gravity="center"
         android:maxLines="2"
         android:lineSpacingExtra="1dp"
-        android:textColor="@color/bazi_ink3"
+        android:textColor="?attr/baziInk3"
         android:textSize="8sp" />
 
 </LinearLayout>

@@ -17,7 +17,7 @@
             android:layout_height="wrap_content"
             android:gravity="center"
             android:text="九爻排盘"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:textColor="@color/app_text_2"
+            android:textColor="?attr/appText2"
             android:textSize="13sp" />
 
         <!-- 洛书九宫：自下而上九位，按洛书方位排布 -->
@@ -46,9 +46,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <TextView android:id="@+id/cell4" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell9" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell2" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell4" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell9" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell2" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -56,9 +56,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <TextView android:id="@+id/cell3" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell5" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell7" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell3" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell5" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell7" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginBottom="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -66,9 +66,9 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <TextView android:id="@+id/cell8" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell1" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
-                <TextView android:id="@+id/cell6" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:background="@drawable/border" android:gravity="center" android:textColor="@color/app_text" android:textSize="13sp" />
+                <TextView android:id="@+id/cell8" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell1" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:layout_marginEnd="-1dp" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
+                <TextView android:id="@+id/cell6" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -79,7 +79,7 @@
             android:layout_marginTop="6dp"
             android:gravity="center"
             android:text="阳爻 ━━━　阴爻 ━　━　｜　○顺　╳逆　⊕逆而可化　｜　中爻为主：阳动阴静　｜　盘面上下滑记卦例"
-            android:textColor="@color/app_text_3"
+            android:textColor="?attr/appText3"
             android:textSize="11sp" />
 
         <!-- 解卦诗 -->
@@ -97,7 +97,7 @@
                 android:layout_height="wrap_content"
                 android:gravity="center"
                 android:text="解卦诗"
-                android:textColor="@color/app_text"
+                android:textColor="?attr/appText"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
@@ -108,7 +108,7 @@
                 android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:lineSpacingExtra="6dp"
-                android:textColor="@color/app_text"
+                android:textColor="?attr/appText"
                 android:textSize="15sp" />
 
             <TextView
@@ -117,7 +117,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:lineSpacingExtra="4dp"
-                android:textColor="@color/app_text_2"
+                android:textColor="?attr/appText2"
                 android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>

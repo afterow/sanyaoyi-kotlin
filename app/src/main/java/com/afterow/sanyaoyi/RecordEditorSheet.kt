@@ -277,7 +277,7 @@ class RecordEditorSheet private constructor(
             }
             column.addView(TextView(context).apply {
                 text = labels[index]; textSize = 10f
-                setTextColor(ContextCompat.getColor(context, R.color.c_aaaaaa)); gravity = Gravity.CENTER
+                setTextColor(AppColors.c(R.color.app_text_3)); gravity = Gravity.CENTER
             })
             column.addView(TextView(context).apply {
                 text = pillar.heavenStem.name; textSize = 16f
@@ -314,7 +314,7 @@ class RecordEditorSheet private constructor(
             GuaColumn("[主]", man.name, man.nature, manBits, ContextCompat.getColor(context, R.color.c_8d6e2f)),
             GuaColumn("[互]", hu?.name ?: "", hu?.nature ?: "", hu?.bits ?: emptyList(), ContextCompat.getColor(context, R.color.c_c62828)),
             GuaColumn("[变]", bian?.name ?: "", bian?.nature ?: "", bian?.bits ?: emptyList(), ContextCompat.getColor(context, R.color.c_c08a00)),
-            GuaColumn("[错]", cuo?.name ?: "", cuo?.nature ?: "", cuo?.bits ?: emptyList(), ContextCompat.getColor(context, R.color.c_2e7d32)),
+            GuaColumn("[错]", cuo?.name ?: "", cuo?.nature ?: "", cuo?.bits ?: emptyList(), AppColors.c(R.color.cfg_green)),
             GuaColumn("[综]", zong?.name ?: "", zong?.nature ?: "", zong?.bits ?: emptyList(), ContextCompat.getColor(context, R.color.c_d4b106))
         )
 
@@ -328,7 +328,7 @@ class RecordEditorSheet private constructor(
             }
             column.addView(TextView(context).apply {
                 text = col.label; textSize = 12f
-                setTextColor(ContextCompat.getColor(context, R.color.c_8a8a8a)); gravity = Gravity.CENTER
+                setTextColor(AppColors.c(R.color.app_text_3)); gravity = Gravity.CENTER
             })
             val linesBox = LinearLayout(context).apply {
                 orientation = LinearLayout.VERTICAL
@@ -360,14 +360,14 @@ class RecordEditorSheet private constructor(
             column.addView(linesBox)
             column.addView(TextView(context).apply {
                 text = col.name; textSize = 16f; gravity = Gravity.CENTER
-                setTextColor(ContextCompat.getColor(context, R.color.c_1a1a1a))
+                setTextColor(AppColors.c(R.color.app_text))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply { topMargin = 8.dp() }
             })
             column.addView(TextView(context).apply {
                 text = col.nature; textSize = 11f
-                setTextColor(ContextCompat.getColor(context, R.color.c_9a9a9a)); gravity = Gravity.CENTER
+                setTextColor(AppColors.c(R.color.app_text_2)); gravity = Gravity.CENTER
             })
             row.addView(column)
         }
@@ -391,15 +391,15 @@ class RecordEditorSheet private constructor(
             view.setTextColor(color)
         }
         style(binding.verifyYes, verification == Verification.YES,
-            R.drawable.bg_verify_yes, ContextCompat.getColor(context, R.color.c_2e7d32))
+            R.drawable.bg_verify_yes, AppColors.c(R.color.cfg_green))
         style(binding.verifyPart, verification == Verification.PART,
-            R.drawable.bg_verify_part, ContextCompat.getColor(context, R.color.verify_orange_text))
+            R.drawable.bg_verify_part, AppColors.c(R.color.verify_orange_text))
         style(binding.verifyNo, verification == Verification.NO,
-            R.drawable.bg_verify_no, ContextCompat.getColor(context, R.color.bazi_red))
+            R.drawable.bg_verify_no, AppColors.c(R.color.bazi_red))
         binding.verifyDateText.text = verifyDate.ifBlank { "未选择" }
         binding.verifyDateText.setTextColor(
-            if (verifyDate.isBlank()) ContextCompat.getColor(context, R.color.app_text_3)
-            else ContextCompat.getColor(context, R.color.app_text)
+            if (verifyDate.isBlank()) AppColors.c(R.color.app_text_3)
+            else AppColors.c(R.color.app_text)
         )
     }
 

@@ -96,7 +96,7 @@ object AiVersionPicker {
             val on = i == selected
             view.setBackgroundResource(if (on) R.drawable.bg_option_on else R.drawable.bg_option)
             view.setTextColor(
-                android.graphics.Color.parseColor(if (on) "#2E5A34" else "#222222")
+                AppColors.c(if (on) R.color.bazi_green else R.color.app_text)
             )
         }
     }
@@ -130,7 +130,7 @@ object AiVersionPicker {
             val tv = TextView(context).apply {
                 text = fullPrompt
                 textSize = 13f
-                setTextColor(android.graphics.Color.parseColor("#222222"))
+                setTextColor(AppColors.c(R.color.app_text))
                 setPadding(48, 24, 48, 24)
             }
             addView(tv, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

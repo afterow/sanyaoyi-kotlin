@@ -3,14 +3,14 @@
     android:id="@+id/calendarRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:orientation="vertical">
 
     <!-- 顶栏 -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="52dp"
-        android:background="@color/app_surface"
+        android:background="?attr/appSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="8dp"
@@ -30,7 +30,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:text="应期日历"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="17sp"
             android:textStyle="bold" />
 
@@ -41,7 +41,7 @@
             android:gravity="center"
             android:minWidth="44dp"
             android:text="本月"
-            android:textColor="@color/app_accent"
+            android:textColor="?attr/appAccent"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -77,7 +77,7 @@
                         android:layout_height="36dp"
                         android:gravity="center"
                         android:text="‹"
-                        android:textColor="@color/app_accent"
+                        android:textColor="?attr/appAccent"
                         android:textSize="24sp" />
 
                     <TextView
@@ -87,7 +87,7 @@
                         android:layout_weight="1"
                         android:gravity="center"
                         android:text="2026年12月"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -97,7 +97,7 @@
                         android:layout_height="36dp"
                         android:gravity="center"
                         android:text="›"
-                        android:textColor="@color/app_accent"
+                        android:textColor="?attr/appAccent"
                         android:textSize="24sp" />
                 </LinearLayout>
 
@@ -108,20 +108,20 @@
                     android:orientation="horizontal">
 
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                        <TextView android:id="@+id/statYes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/c_2e7d32" android:textSize="22sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="应验" android:textColor="@color/app_text_2" android:textSize="11sp" />
+                        <TextView android:id="@+id/statYes" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="?attr/cfgGreen" android:textSize="22sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="应验" android:textColor="?attr/appText2" android:textSize="11sp" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                        <TextView android:id="@+id/statPart" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/verify_orange_text" android:textSize="22sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="部分应验" android:textColor="@color/app_text_2" android:textSize="11sp" />
+                        <TextView android:id="@+id/statPart" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="?attr/verifyOrangeText" android:textSize="22sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="部分应验" android:textColor="?attr/appText2" android:textSize="11sp" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                        <TextView android:id="@+id/statNo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/bazi_red" android:textSize="22sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="未应验" android:textColor="@color/app_text_2" android:textSize="11sp" />
+                        <TextView android:id="@+id/statNo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="?attr/baziRed" android:textSize="22sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="未应验" android:textColor="?attr/appText2" android:textSize="11sp" />
                     </LinearLayout>
                     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                        <TextView android:id="@+id/statPending" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="@color/app_text_3" android:textSize="22sp" android:textStyle="bold" />
-                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="待验证" android:textColor="@color/app_text_2" android:textSize="11sp" />
+                        <TextView android:id="@+id/statPending" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textColor="?attr/appText3" android:textSize="22sp" android:textStyle="bold" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="待验证" android:textColor="?attr/appText2" android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -140,13 +140,13 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="日" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="一" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="二" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="三" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="四" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="五" android:textColor="@color/app_text_3" android:textSize="12sp" />
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="六" android:textColor="@color/app_text_3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="日" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="一" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="二" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="三" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="四" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="五" android:textColor="?attr/appText3" android:textSize="12sp" />
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:text="六" android:textColor="?attr/appText3" android:textSize="12sp" />
                 </LinearLayout>
 
                 <GridLayout
@@ -181,7 +181,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="12月13日 的卦例"
-                        android:textColor="@color/app_text"
+                        android:textColor="?attr/appText"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
@@ -190,7 +190,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="共 1 条"
-                        android:textColor="@color/app_text_3"
+                        android:textColor="?attr/appText3"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -210,7 +210,7 @@
                 android:layout_marginTop="24dp"
                 android:gravity="center"
                 android:text="点日历上的圆点查看当天卦例，点卦例可修改应验记录"
-                android:textColor="@color/app_text_3"
+                android:textColor="?attr/appText3"
                 android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>

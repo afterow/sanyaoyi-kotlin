@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:fillViewport="true"
     android:scrollbars="none"
     tools:context=".tabs.HomeTabFragment">
@@ -178,7 +178,7 @@
             android:layout_marginTop="28dp"
             android:layout_marginBottom="10dp"
             android:text="起卦"
-            android:textColor="@color/app_text_2"
+            android:textColor="?attr/appText2"
             android:textSize="13sp" />
 
         <LinearLayout
@@ -197,7 +197,7 @@
                     android:background="@drawable/bg_icon"
                     android:gravity="center"
                     android:text="时"
-                    android:textColor="@color/app_accent"
+                    android:textColor="?attr/appAccent"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -206,7 +206,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="时间排盘"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -216,7 +216,7 @@
                     android:layout_marginTop="2dp"
                     android:maxLines="1"
                     android:text="按此刻起卦"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -231,7 +231,7 @@
                     android:background="@drawable/bg_icon"
                     android:gravity="center"
                     android:text="随"
-                    android:textColor="@color/app_accent"
+                    android:textColor="?attr/appAccent"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -240,7 +240,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="随机排盘"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -250,7 +250,7 @@
                     android:layout_marginTop="2dp"
                     android:maxLines="1"
                     android:text="随手一卦"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
@@ -272,7 +272,7 @@
                     android:background="@drawable/bg_icon"
                     android:gravity="center"
                     android:text="指"
-                    android:textColor="@color/app_accent"
+                    android:textColor="?attr/appAccent"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -281,7 +281,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="指定排盘"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -291,7 +291,7 @@
                     android:layout_marginTop="2dp"
                     android:maxLines="1"
                     android:text="择时择卦"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -306,7 +306,7 @@
                     android:background="@drawable/bg_icon"
                     android:gravity="center"
                     android:text="数"
-                    android:textColor="@color/app_accent"
+                    android:textColor="?attr/appAccent"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -315,7 +315,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:text="报数排盘"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
@@ -325,7 +325,7 @@
                     android:layout_marginTop="2dp"
                     android:maxLines="1"
                     android:text="三数起卦"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>

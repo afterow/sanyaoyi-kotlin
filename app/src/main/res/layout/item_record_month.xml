@@ -13,7 +13,7 @@
         android:layout_height="wrap_content"
         android:fontFamily="@font/noto_serif_sc_subset"
         android:text="十月"
-        android:textColor="@color/bazi_ink2"
+        android:textColor="?attr/baziInk2"
         android:textSize="14sp" />
 
     <View
@@ -26,6 +26,6 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:text="三卦"
-        android:textColor="@color/bazi_ink3"
+        android:textColor="?attr/baziInk3"
         android:textSize="12sp" />
 </LinearLayout>

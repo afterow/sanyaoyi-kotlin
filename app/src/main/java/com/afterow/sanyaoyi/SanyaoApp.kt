@@ -1,15 +1,58 @@
 package com.afterow.sanyaoyi
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import com.afterow.sanyaoyi.utils.ShenSha
 import com.afterow.sanyaoyi.utils.ShiShen
 import com.afterow.sanyaoyi.utils.NineYaoPoems
+import java.util.WeakHashMap
 
 class SanyaoApp : Application() {
+    /** 每个 Activity 实例创建时所处的主题版本；resume 时比对，变化则重建应用新主题 */
+    private val activityRevisions = WeakHashMap<Activity, Int>()
+
     override fun onCreate() {
         super.onCreate()
-        AppColors.init(this)
+        // 先恢复深浅模式，再初始化带主题的颜色缓存
         Appearance.applySaved(this)
+        AppColors.init(this)
+        ThemeManager.applySaved(this)
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
+                applyTheme(activity)
+                activityRevisions[activity] = ThemeManager.revision(activity)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+
+            override fun onActivityStarted(activity: Activity) {}
+
+            override fun onActivityResumed(activity: Activity) {
+                // 主题切换后返回已有页面：版本不一致则重建，确保整页（含 Fragment）换肤
+                if (activity.isFinishing || activity.isDestroyed) return
+                val created = activityRevisions[activity]
+                val now = ThemeManager.revision(activity)
+                if (created != null && created != now) {
+                    activityRevisions[activity] = now
+                    activity.recreate()
+                }
+            }
+
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {
+                activityRevisions.remove(activity)
+            }
+
+            private fun applyTheme(activity: Activity) {
+                // Splash 保持自身启动主题；其余页面统一应用当前主题（含原 Paper 页面）
+                if (activity is SplashActivity) return
+                activity.setTheme(ThemeManager.styleRes(activity))
+                AppColors.onThemeChanged(activity)
+            }
+        })
         // 释义 JSON 改为首次访问时懒加载，避免冷启动时同步解析 assets 拖慢启动
         ShenSha.init(this)
         ShiShen.init(this)

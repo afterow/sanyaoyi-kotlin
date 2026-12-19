@@ -1,5 +1,7 @@
 package com.afterow.sanyaoyi.utils
 
+import com.afterow.sanyaoyi.AppColors
+
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -17,7 +19,7 @@ object ScreenshotUtils {
 
     // 使用可变参数来支持一个或多个 View
     fun captureAndShowScreenshot(activity: AppCompatActivity, vararg views: View, fileName: String) {
-        val bg = androidx.core.content.ContextCompat.getColor(activity, R.color.app_bg)
+        val bg = AppColors.c(R.color.app_bg)
         val bitmap = createBitmapFromViews(bg, *views) // 使用展开运算符传递 View 数组
         showImageDialog(activity, bitmap, fileName)
     }
@@ -36,7 +38,7 @@ object ScreenshotUtils {
         savePrefix: String,
         chooserLabel: String
     ) {
-        val bg = androidx.core.content.ContextCompat.getColor(activity, R.color.app_bg)
+        val bg = AppColors.c(R.color.app_bg)
         val bitmap = createBitmapFromViews(bg, *views)
         val file = java.io.File(activity.cacheDir, "share_${System.currentTimeMillis()}.png")
         runCatching {

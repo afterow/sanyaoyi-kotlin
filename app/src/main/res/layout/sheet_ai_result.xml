@@ -34,7 +34,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:text="AI 解读"
-            android:textColor="@color/cfg_ink"
+            android:textColor="?attr/cfgInk"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -48,7 +48,7 @@
             android:paddingTop="6dp"
             android:paddingBottom="6dp"
             android:text="复制"
-            android:textColor="@color/cfg_ink_2"
+            android:textColor="?attr/cfgInk2"
             android:textSize="13sp" />
     </LinearLayout>
 
@@ -63,7 +63,7 @@
         <ProgressBar
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:indeterminateTint="@color/c_8d6e2f" />
+            android:indeterminateTint="?attr/baziGold" />
 
         <TextView
             android:id="@+id/aiLoadingText"
@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:text="正在研读卦象，请稍候…"
-            android:textColor="@color/cfg_ink_2"
+            android:textColor="?attr/cfgInk2"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -92,7 +92,7 @@
             android:paddingStart="20dp"
             android:paddingEnd="20dp"
             android:paddingBottom="8dp"
-            android:textColor="@color/cfg_ink"
+            android:textColor="?attr/cfgInk"
             android:textSize="15sp" />
     </ScrollView>
 
@@ -110,7 +110,7 @@
             android:id="@+id/aiErrorText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/c_c62828"
+            android:textColor="?attr/baziRed"
             android:textSize="14sp" />
 
         <TextView
@@ -124,7 +124,7 @@
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
             android:text="重试"
-            android:textColor="@color/cfg_ink"
+            android:textColor="?attr/cfgInk"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -136,6 +136,6 @@
         android:paddingStart="20dp"
         android:paddingEnd="20dp"
         android:text="@string/ai_disclaimer"
-        android:textColor="@color/cfg_ink_3"
+        android:textColor="?attr/cfgInk3"
         android:textSize="11sp" />
 </LinearLayout>

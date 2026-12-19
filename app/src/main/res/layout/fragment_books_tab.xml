@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/school_paper"
+    android:background="?attr/schoolPaper"
     android:orientation="vertical">
 
     <!-- Masthead：宋体标题 + 朱砂短线（收紧：上边距 10→8、标题 26→23sp、闲章 34→30dp） -->
@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/noto_serif_sc_subset"
             android:text="学堂"
-            android:textColor="@color/school_ink"
+            android:textColor="?attr/schoolInk"
             android:textSize="23sp"
             android:textStyle="bold" />
 
@@ -30,7 +30,7 @@
             android:layout_height="2dp"
             android:layout_marginStart="10dp"
             android:layout_marginTop="3dp"
-            android:background="@color/school_accent" />
+            android:background="?attr/schoolAccent" />
 
         <View
             android:layout_width="0dp"
@@ -70,8 +70,8 @@
         android:paddingEnd="2dp"
         android:singleLine="true"
         android:fontFamily="@font/noto_serif_sc_subset"
-        android:textColor="@color/school_ink"
-        android:textColorHint="@color/school_ink_3"
+        android:textColor="?attr/schoolInk"
+        android:textColorHint="?attr/schoolInk3"
         android:textSize="13sp" />
 
     <!-- 山医命相卜：纯文字 tab，等分铺满 -->

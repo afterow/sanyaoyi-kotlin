@@ -4,11 +4,11 @@
     android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:centerColor="@color/parchment_mid"
-        android:endColor="@color/parchment_deep"
-        android:startColor="@color/parchment_light" />
+        android:centerColor="?attr/parchmentMid"
+        android:endColor="?attr/parchmentDeep"
+        android:startColor="?attr/parchmentLight" />
     <corners android:radius="18dp" />
     <stroke
         android:width="1dp"
-        android:color="@color/parchment_edge" />
+        android:color="?attr/parchmentEdge" />
 </shape>

@@ -13,7 +13,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import com.afterow.sanyaoyi.Appearance
+import com.afterow.sanyaoyi.AppColors
+import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.utils.PillarTimeResolver
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
@@ -56,16 +57,15 @@ class DateTimePickerDialog(
     private val yearMax = 9998
     private fun safeEcYear(y: Int) = y.coerceIn(yearMin, yearMax)
 
-    // 一地一墨一强调：随 Night 反色。地=白/深，台阶=冷灰两级，墨=近黑/浅
-    private val dark = Appearance.isDark(context)
-    private val ink = if (dark) 0xFFEDEAE3.toInt() else 0xFF16161A.toInt()       // 主文字 / 选中字
-    private val ink2 = if (dark) 0xFFB6B6B3.toInt() else 0xFF6E6E73.toInt()      // 常规次级字
-    private val ink3 = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAEB2.toInt()      // 注脚字
-    private val step1 = if (dark) 0xFF2C2C2E.toInt() else 0xFFF2F2F5.toInt()     // 台阶一：分段容器 / 输入框
-    private val step2 = if (dark) 0xFF1C1C1E.toInt() else 0xFFECECF0.toInt()     // 台阶二：滚轮选中行
-    private val surface = if (dark) 0xFF1C1C1E.toInt() else Color.WHITE          // 面板底色
-    private val accent = if (dark) 0xFF2E7D32.toInt() else 0xFF16161A.toInt()    // 确定按钮底（配白字）
-    private val onStep = if (dark) 0xFF3A3A3C.toInt() else Color.WHITE           // 选中 pill 底（配 ink 字）
+    // 一地一墨一强调：全部走主题属性解析，随六套主题（含深浅）整体换肤
+    private val ink = AppColors.c(R.color.app_text)          // 主文字 / 选中字
+    private val ink2 = AppColors.c(R.color.app_text_2)       // 常规次级字
+    private val ink3 = AppColors.c(R.color.app_text_3)       // 注脚字
+    private val step1 = AppColors.c(R.color.app_surface_2)   // 台阶一：分段容器 / 输入框
+    private val step2 = AppColors.c(R.color.app_surface)     // 台阶二：滚轮选中行
+    private val surface = AppColors.c(R.color.app_surface)   // 面板底色
+    private val accent = AppColors.c(R.color.app_accent)     // 确定按钮底（配白字）
+    private val onStep = AppColors.c(R.color.app_surface)    // 选中 pill 底（配 ink 字）
 
     // 字号三档
     private val sizeHero = 28f      // 特大：滚轮选中（在 WheelView）
@@ -125,7 +125,7 @@ class DateTimePickerDialog(
         }
         val okBtn = TextView(context).apply {
             text = "确定"; textSize = sizeBody; typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            setTextColor(AppColors.c(R.color.on_accent)); gravity = Gravity.CENTER
             background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(19f).toFloat() }
             layoutParams = LinearLayout.LayoutParams(dp(76f), dp(38f)).apply { marginStart = dp(10f) }
             setOnClickListener { onConfirm(current); dismiss() }
@@ -307,7 +307,7 @@ class DateTimePickerDialog(
         wrapper.addView(columnCap(label, slot, first, placeholder = slot == -1))
         // 标题下方横线贯通全部五列（分列用等高占位行保证齐平）
         wrapper.addView(View(context).apply {
-            setBackgroundColor(0xFFDEDEE4.toInt())
+            setBackgroundColor(AppColors.c(R.color.app_sep))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, maxOf(dp(1f), 1)
             ).apply { topMargin = dp(2f); bottomMargin = dp(6f) }

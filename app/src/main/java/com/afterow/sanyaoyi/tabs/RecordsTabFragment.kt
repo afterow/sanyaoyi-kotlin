@@ -8,6 +8,8 @@ import com.afterow.sanyaoyi.AiSettingsActivity
 import com.afterow.sanyaoyi.BackupActivity
 import com.afterow.sanyaoyi.CaseActivity
 import com.afterow.sanyaoyi.R
+import com.afterow.sanyaoyi.ThemeManager
+import com.afterow.sanyaoyi.ThemeSettingsActivity
 import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.AiConfig
 import com.afterow.sanyaoyi.data.AppDatabase
@@ -28,6 +30,7 @@ import kotlinx.coroutines.withContext
 class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
 
     private lateinit var summary: TextView
+    private lateinit var themeSummary: TextView
     private lateinit var paipanSummary: TextView
     private lateinit var sealSummary: TextView
     private lateinit var calendarSummary: TextView
@@ -37,6 +40,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         summary = view.findViewById(R.id.caseSummary)
+        themeSummary = view.findViewById(R.id.themeSummary)
         paipanSummary = view.findViewById(R.id.paipanSummary)
         sealSummary = view.findViewById(R.id.sealSummary)
         calendarSummary = view.findViewById(R.id.calendarSummary)
@@ -92,17 +96,29 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
             )
             paintTheme()
         }
+
+        // 主题风格：六套主题自由切换
+        view.findViewById<View>(R.id.themeEntry).setOnClickListener {
+            startActivity(ThemeSettingsActivity.createIntent(requireContext()))
+        }
+        updateThemeSummary()
         loadSummary()
     }
 
     override fun onResume() {
         super.onResume()
         if (::summary.isInitialized) loadSummary()
+        if (::themeSummary.isInitialized) updateThemeSummary()
         if (::paipanSummary.isInitialized) updatePaipanSummary()
         if (::sealSummary.isInitialized) updateSealSummary()
         if (::calendarSummary.isInitialized) updateCalendarSummary()
         if (::backupSummary.isInitialized) updateBackupSummary()
         if (::aiSummary.isInitialized) updateAiSummary()
+    }
+
+    /** 主题入口副标题：当前主题名 */
+    private fun updateThemeSummary() {
+        themeSummary.text = ThemeManager.current(requireContext()).label
     }
 
     /** AI 入口副标题：是否已配置 Key */

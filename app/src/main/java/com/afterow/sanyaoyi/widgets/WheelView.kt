@@ -2,7 +2,8 @@ package com.afterow.sanyaoyi.widgets
 
 import android.content.Context
 import android.graphics.Canvas
-import com.afterow.sanyaoyi.Appearance
+import com.afterow.sanyaoyi.AppColors
+import com.afterow.sanyaoyi.R
 import android.graphics.Paint
 import android.graphics.RectF
 import android.os.Build
@@ -70,11 +71,10 @@ class WheelView @JvmOverloads constructor(
         dragRaw = scrollY
     }
 
-    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。夜间整体反色
-    private val dark = Appearance.isDark(context)
-    private val selectedColor = if (dark) 0xFFEDEAE3.toInt() else 0xFF1C1C1E.toInt()
-    private val normalColor = if (dark) 0xFF8A8B8F.toInt() else 0xFFAEAAAE.toInt()
-    private val centerBarColor = if (dark) 0xFF3A3A3C.toInt() else 0xFFE2E2E8.toInt()
+    // taste：特大 / 常规两级拉开（28 : 15），无中间档；一墨即强调。随主题整体换肤
+    private val selectedColor = AppColors.c(R.color.app_text)
+    private val normalColor = AppColors.c(R.color.app_text_3)
+    private val centerBarColor = AppColors.c(R.color.app_surface_2)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         textSize = 15f * density

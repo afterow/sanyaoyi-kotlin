@@ -17,8 +17,8 @@
         android:inputType="textMultiLine"
         android:minLines="3"
         android:padding="12dp"
-        android:textColor="@color/app_text"
-        android:textColorHint="#FFAAAAAA"
+        android:textColor="?attr/appText"
+        android:textColorHint="?attr/appText3"
         android:textSize="15sp" />
 
 </LinearLayout>

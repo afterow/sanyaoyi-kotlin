@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="本次 AI 解读"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="19sp"
         android:textStyle="bold" />
 
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
         android:text="选择本次使用的提示词版本"
-        android:textColor="@color/app_text_3"
+        android:textColor="?attr/appText3"
         android:textSize="13sp" />
 
     <LinearLayout
@@ -37,7 +37,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="16dp"
-        android:background="@color/bazi_sep" />
+        android:background="?attr/baziSep" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -55,7 +55,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="复制提示词"
-            android:textColor="@color/app_text"
+            android:textColor="?attr/appText"
             android:textSize="14sp" />
 
         <TextView
@@ -69,7 +69,7 @@
             android:focusable="true"
             android:gravity="center"
             android:text="开始解读"
-            android:textColor="@android:color/white"
+            android:textColor="?attr/onAccent"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -84,7 +84,7 @@
         android:gravity="center"
         android:padding="8dp"
         android:text="取消"
-        android:textColor="@color/app_text_3"
+        android:textColor="?attr/appText3"
         android:textSize="14sp" />
 
 </LinearLayout>

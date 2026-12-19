@@ -1,30 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- 夜间主题：同一切换令牌，状态栏转为浅色内容 -->
-    <style name="Theme.Sanyaoyi" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+    <!-- 原版清和深色：只覆盖主题属性，其他主题样式不受夜间限定 -->
+    <style name="Theme.Sanyaoyi" parent="Theme.Sanyaoyi.Base">
+        <item name="appBg">@color/tp_cls_d_appBg</item>
+        <item name="appSurface">@color/tp_cls_d_appSurface</item>
+        <item name="appSurface2">@color/tp_cls_d_appSurface2</item>
+        <item name="appText">@color/tp_cls_d_appText</item>
+        <item name="appText2">@color/tp_cls_d_appText2</item>
+        <item name="appText3">@color/tp_cls_d_appText3</item>
+        <item name="appSep">@color/tp_cls_d_appSep</item>
+        <item name="appAccent">@color/tp_cls_d_appAccent</item>
+        <item name="appAccentSoft">@color/tp_cls_d_appAccentSoft</item>
+        <item name="appInk">@color/tp_cls_d_appInk</item>
+        <item name="appPaper">@color/tp_cls_d_appPaper</item>
+        <item name="pageBg">@color/tp_cls_d_pageBg</item>
+        <item name="baziBg">@color/tp_cls_d_baziBg</item>
+        <item name="baziCard">@color/tp_cls_d_baziCard</item>
+        <item name="baziInk">@color/tp_cls_d_baziInk</item>
+        <item name="baziInk2">@color/tp_cls_d_baziInk2</item>
+        <item name="baziInk3">@color/tp_cls_d_baziInk3</item>
+        <item name="baziSep">@color/tp_cls_d_baziSep</item>
+        <item name="baziGold">@color/tp_cls_d_baziGold</item>
+        <item name="baziGreen">@color/tp_cls_d_baziGreen</item>
+        <item name="baziRed">@color/tp_cls_d_baziRed</item>
+        <item name="navChecked">@color/tp_cls_d_navChecked</item>
+        <item name="navUnchecked">@color/tp_cls_d_navUnchecked</item>
+        <item name="cellAlt">@color/tp_cls_d_cellAlt</item>
+        <item name="parchmentDeep">@color/tp_cls_d_parchmentDeep</item>
+        <item name="parchmentMid">@color/tp_cls_d_parchmentMid</item>
+        <item name="parchmentLight">@color/tp_cls_d_parchmentLight</item>
+        <item name="parchmentEdge">@color/tp_cls_d_parchmentEdge</item>
+        <item name="parchmentInk">@color/tp_cls_d_parchmentInk</item>
+        <item name="parchmentText">@color/tp_cls_d_parchmentText</item>
+        <item name="parchmentText2">@color/tp_cls_d_parchmentText2</item>
+        <item name="guaPaper">@color/tp_cls_d_guaPaper</item>
+        <item name="guaLine">@color/tp_cls_d_guaLine</item>
+        <item name="guaLineInner">@color/tp_cls_d_guaLineInner</item>
+        <item name="clockArc">@color/tp_cls_d_clockArc</item>
+        <item name="clockHour">@color/tp_cls_d_clockHour</item>
+        <item name="clockRing">@color/tp_cls_d_clockRing</item>
+        <item name="clockTick">@color/tp_cls_d_clockTick</item>
+        <item name="clockDot">@color/tp_cls_d_clockDot</item>
+        <item name="schoolPaper">@color/tp_cls_d_schoolPaper</item>
+        <item name="schoolSurface">@color/tp_cls_d_schoolSurface</item>
+        <item name="schoolInk">@color/tp_cls_d_schoolInk</item>
+        <item name="schoolInk2">@color/tp_cls_d_schoolInk2</item>
+        <item name="schoolInk3">@color/tp_cls_d_schoolInk3</item>
+        <item name="schoolAccent">@color/tp_cls_d_schoolAccent</item>
+        <item name="schoolAccentSoft">@color/tp_cls_d_schoolAccentSoft</item>
+        <item name="schoolLine">@color/tp_cls_d_schoolLine</item>
+        <item name="cfgPaper">@color/tp_cls_d_cfgPaper</item>
+        <item name="cfgCard">@color/tp_cls_d_cfgCard</item>
+        <item name="cfgPaperDeep">@color/tp_cls_d_cfgPaperDeep</item>
+        <item name="cfgInk">@color/tp_cls_d_cfgInk</item>
+        <item name="cfgInk2">@color/tp_cls_d_cfgInk2</item>
+        <item name="cfgInk3">@color/tp_cls_d_cfgInk3</item>
+        <item name="cfgLine">@color/tp_cls_d_cfgLine</item>
+        <item name="cfgRowAlt">@color/tp_cls_d_cfgRowAlt</item>
+        <item name="cfgGreen">@color/tp_cls_d_cfgGreen</item>
+        <item name="cfgGreenPale">@color/tp_cls_d_cfgGreenPale</item>
+        <item name="tabGroupBg">@color/tp_cls_d_tabGroupBg</item>
+        <item name="verifyInputBg">@color/tp_cls_d_verifyInputBg</item>
+        <item name="verifyOffBg">@color/tp_cls_d_verifyOffBg</item>
+        <item name="verifyOffStroke">@color/tp_cls_d_verifyOffStroke</item>
+        <item name="verifyYesBg">@color/tp_cls_d_verifyYesBg</item>
+        <item name="verifyYesStroke">@color/tp_cls_d_verifyYesStroke</item>
+        <item name="verifyPartBg">@color/tp_cls_d_verifyPartBg</item>
+        <item name="verifyPartStroke">@color/tp_cls_d_verifyPartStroke</item>
+        <item name="verifyNoBg">@color/tp_cls_d_verifyNoBg</item>
+        <item name="verifyNoStroke">@color/tp_cls_d_verifyNoStroke</item>
+        <item name="verifyOrange">@color/tp_cls_d_verifyOrange</item>
+        <item name="verifyOrangeText">@color/tp_cls_d_verifyOrangeText</item>
+        <item name="elementWood">@color/tp_cls_d_elementWood</item>
+        <item name="elementFire">@color/tp_cls_d_elementFire</item>
+        <item name="elementEarth">@color/tp_cls_d_elementEarth</item>
+        <item name="elementMetal">@color/tp_cls_d_elementMetal</item>
+        <item name="elementWater">@color/tp_cls_d_elementWater</item>
+        <item name="baziFocusBg">@color/tp_cls_d_baziFocusBg</item>
+        <item name="baziFocusStroke">@color/tp_cls_d_baziFocusStroke</item>
+        <item name="onAccent">@color/on_accent</item>
         <item name="android:fontFamily">sans-serif</item>
-
-        <item name="colorPrimary">@color/app_accent</item>
-        <item name="colorPrimaryVariant">@color/app_accent</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="colorSecondary">@color/app_accent</item>
-        <item name="colorControlActivated">@color/app_accent</item>
-        <item name="colorControlNormal">@color/app_text_3</item>
-        <item name="colorOnSecondary">@color/white</item>
-        <item name="colorSurface">@color/app_surface</item>
-        <item name="colorOnSurface">@color/app_text</item>
-        <item name="colorError">#FFFF453A</item>
-
-        <item name="android:windowBackground">@color/app_bg</item>
-        <item name="android:colorBackground">@color/app_bg</item>
-        <item name="android:textColorPrimary">@color/app_text</item>
-        <item name="android:textColorSecondary">@color/app_text_2</item>
-        <item name="android:textColorHint">@color/app_text_3</item>
-
+        <item name="colorPrimary">?attr/appAccent</item>
+        <item name="colorPrimaryVariant">?attr/appAccent</item>
+        <item name="colorOnPrimary">?attr/onAccent</item>
+        <item name="colorSecondary">?attr/appAccent</item>
+        <item name="colorControlActivated">?attr/appAccent</item>
+        <item name="colorControlNormal">?attr/appText3</item>
+        <item name="colorOnSecondary">?attr/onAccent</item>
+        <item name="colorSurface">?attr/appSurface</item>
+        <item name="colorOnSurface">?attr/appText</item>
+        <item name="colorError">?attr/baziRed</item>
+        <item name="android:windowBackground">?attr/appBg</item>
+        <item name="android:colorBackground">?attr/appBg</item>
+        <item name="android:textColorPrimary">?attr/appText</item>
+        <item name="android:textColorSecondary">?attr/appText2</item>
+        <item name="android:textColorHint">?attr/appText3</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">false</item>
-
         <item name="windowNoTitle">true</item>
         <item name="windowActionBar">false</item>
     </style>

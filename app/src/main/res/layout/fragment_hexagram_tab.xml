@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_bg"
+    android:background="?attr/appBg"
     android:orientation="vertical">
 
     <TextView
@@ -29,10 +29,10 @@
         android:clickable="true"
         android:focusable="true"
         android:foreground="?attr/selectableItemBackground"
-        app:cardBackgroundColor="@color/app_surface"
+        app:cardBackgroundColor="?attr/appSurface"
         app:cardCornerRadius="20dp"
         app:cardElevation="0dp"
-        app:strokeColor="@color/app_sep"
+        app:strokeColor="?attr/appSep"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -64,7 +64,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="大雪 · 第 7 天"
-                    android:textColor="@color/app_text"
+                    android:textColor="?attr/appText"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -75,7 +75,7 @@
                     android:layout_marginTop="3dp"
                     android:maxLines="1"
                     android:text="距冬至还有 8 天 · 农历十一月初五"
-                    android:textColor="@color/app_text_2"
+                    android:textColor="?attr/appText2"
                     android:textSize="12sp" />
             </LinearLayout>
 
@@ -83,7 +83,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="›"
-                android:textColor="@color/app_text_3"
+                android:textColor="?attr/appText3"
                 android:textSize="20sp" />
         </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

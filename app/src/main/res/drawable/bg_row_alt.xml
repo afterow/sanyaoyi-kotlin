@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 表格隔行：淡墨微染 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/cfg_row_alt" />
+    <solid android:color="?attr/cfgRowAlt" />
 </shape>

@@ -261,7 +261,7 @@ class BookReaderActivity : AppCompatActivity() {
         val head = TextView(this).apply {
             text = "目录 · ${chapters.size} 节"
             textSize = 18f
-            setTextColor(resources.getColor(R.color.bazi_ink, null))
+            setTextColor(AppColors.c(R.color.bazi_ink))
             typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
             setPadding(0, 0, 0, dp(12f))
         }
@@ -271,7 +271,7 @@ class BookReaderActivity : AppCompatActivity() {
             wrap.addView(TextView(this).apply {
                 text = "本书正文无明确章节标题，可用「上一节 / 下一节」或点击屏幕上下区域按页阅读。"
                 textSize = 14f
-                setTextColor(resources.getColor(R.color.bazi_ink2, null))
+                setTextColor(AppColors.c(R.color.bazi_ink2))
                 setPadding(0, dp(20f), 0, dp(20f))
             })
         }
@@ -283,11 +283,11 @@ class BookReaderActivity : AppCompatActivity() {
                 textSize = 15f
                 setPadding(dp(10f), dp(11f), dp(10f), dp(11f))
                 if (idx == currentChapter) {
-                    setTextColor(resources.getColor(R.color.school_accent, null))
+                    setTextColor(AppColors.c(R.color.school_accent))
                     typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
-                    setBackgroundColor(resources.getColor(R.color.school_accent_soft, null))
+                    setBackgroundColor(AppColors.c(R.color.school_accent_soft))
                 } else {
-                    setTextColor(resources.getColor(R.color.bazi_ink2, null))
+                    setTextColor(AppColors.c(R.color.bazi_ink2))
                 }
                 setOnClickListener {
                     currentChapter = idx
@@ -386,7 +386,7 @@ class BookReaderActivity : AppCompatActivity() {
         wrap.addView(TextView(this).apply {
             text = "阅读设置"
             textSize = 18f
-            setTextColor(resources.getColor(R.color.bazi_ink, null))
+            setTextColor(AppColors.c(R.color.bazi_ink))
             typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
             setPadding(0, 0, 0, dp(14f))
         })
@@ -413,7 +413,7 @@ class BookReaderActivity : AppCompatActivity() {
         row.addView(TextView(this).apply {
             text = label
             textSize = 15f
-            setTextColor(resources.getColor(R.color.bazi_ink2, null))
+            setTextColor(AppColors.c(R.color.bazi_ink2))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f)
         })
         val box = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -423,7 +423,7 @@ class BookReaderActivity : AppCompatActivity() {
                 textSize = 14f
                 gravity = Gravity.CENTER
                 setPadding(dp(14f), dp(9f), dp(14f), dp(9f))
-                setTextColor(resources.getColor(R.color.bazi_ink, null))
+                setTextColor(AppColors.c(R.color.bazi_ink))
                 background = resources.getDrawable(R.drawable.bg_book_btn_ghost, null)
                 setOnClickListener { actions.getOrNull(i)?.invoke() }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,

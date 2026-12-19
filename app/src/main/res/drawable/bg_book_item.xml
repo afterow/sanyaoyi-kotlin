@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Editorial 书卡：纯白纸面，无描边圆角，靠留白分隔 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/school_surface" />
+    <solid android:color="?attr/schoolSurface" />
 </shape>

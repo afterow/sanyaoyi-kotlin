@@ -50,6 +50,8 @@
     <color name="app_accent_soft">#140071E3</color>
     <color name="app_ink">#FF1D1D1F</color>
     <color name="app_paper">#FFFFFFFF</color>
+    <!-- 强调色之上的前景色（默认白，深底强调主题由 onAccent 属性覆盖） -->
+    <color name="on_accent">#FFFFFFFF</color>
 
     <!-- 八字页固定问真纸色（不随整体主题偏移） -->
     <color name="bazi_bg">#FFFDFBF7</color>

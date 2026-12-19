@@ -26,7 +26,7 @@
             android:fontFamily="@font/noto_serif_sc_subset"
             android:maxLines="1"
             android:text="所问之事"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="16sp" />
 
         <TextView
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:text="刚刚"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -59,7 +59,7 @@
             android:layout_marginStart="8dp"
             android:fontFamily="@font/noto_serif_sc_subset"
             android:text="本卦"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="15sp" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
             android:text="→"
-            android:textColor="@color/bazi_red"
+            android:textColor="?attr/baziRed"
             android:textSize="16sp" />
 
         <com.afterow.sanyaoyi.widgets.HexagramGlyphView
@@ -83,7 +83,7 @@
             android:layout_marginStart="8dp"
             android:fontFamily="@font/noto_serif_sc_subset"
             android:text="变卦"
-            android:textColor="@color/bazi_ink"
+            android:textColor="?attr/baziInk"
             android:textSize="15sp" />
 
         <TextView
@@ -92,7 +92,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="11dp"
             android:text="动初"
-            android:textColor="@color/bazi_red"
+            android:textColor="?attr/baziRed"
             android:textSize="12sp" />
 
         <View
@@ -104,7 +104,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="›"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="18sp" />
     </LinearLayout>
 
@@ -121,7 +121,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="时间卦"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="12sp" />
 
         <TextView
@@ -130,7 +130,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="6dp"
             android:text="·"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="12sp" />
 
         <!-- 应验状态小圆点：颜色沿用应验日历四色（绿/橙/红/灰） -->
@@ -139,7 +139,7 @@
             android:layout_width="6dp"
             android:layout_height="6dp"
             android:layout_marginStart="8dp"
-            android:background="@color/app_text_3" />
+            android:background="?attr/appText3" />
 
         <TextView
             android:id="@+id/recordVerify"
@@ -147,7 +147,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
             android:text="待验证"
-            android:textColor="@color/bazi_ink3"
+            android:textColor="?attr/baziInk3"
             android:textSize="12sp" />
     </LinearLayout>
 
@@ -156,5 +156,5 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="15dp"
-        android:background="@color/bazi_sep" />
+        android:background="?attr/baziSep" />
 </LinearLayout>

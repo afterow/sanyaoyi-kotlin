@@ -3,7 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/app_surface"
+    android:background="?attr/appSurface"
     android:gravity="center_horizontal"
     android:orientation="vertical"
     android:padding="24dp"
@@ -14,7 +14,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="48dp"
         android:text="报数排盘"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="24sp"
         android:textStyle="bold" />
 
@@ -23,7 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:text="心中默念所测之事，输入三个数字"
-        android:textColor="#666666"
+        android:textColor="?attr/appText2"
         android:textSize="14sp" />
 
     <EditText
@@ -37,7 +37,7 @@
         android:inputType="number"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="18sp"
         tools:ignore="RtlSymmetry" />
 
@@ -52,7 +52,7 @@
         android:inputType="number"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="18sp"
         tools:ignore="RtlSymmetry" />
 
@@ -67,7 +67,7 @@
         android:inputType="number"
         android:paddingStart="16dp"
         android:paddingEnd="16dp"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="18sp"
         tools:ignore="RtlSymmetry" />
 
@@ -76,9 +76,9 @@
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginTop="12dp"
-        android:backgroundTint="#EEF4FA"
+        android:backgroundTint="?attr/appSurface2"
         android:text="随机填数"
-        android:textColor="#333333"
+        android:textColor="?attr/appText"
         android:textSize="16sp" />
 
     <Button
@@ -86,9 +86,9 @@
         android:layout_width="match_parent"
         android:layout_height="52dp"
         android:layout_marginTop="32dp"
-        android:backgroundTint="#f0fcff"
+        android:backgroundTint="?attr/appAccentSoft"
         android:text="开始排盘"
-        android:textColor="@color/app_text"
+        android:textColor="?attr/appText"
         android:textSize="18sp" />
 
 </LinearLayout>

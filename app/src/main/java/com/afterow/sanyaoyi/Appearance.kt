@@ -3,7 +3,7 @@ package com.afterow.sanyaoyi
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 
-/** 外观偏好：默认跟随系统，可在「我的」里手动切换深浅色 */
+/** 外观偏好：原版主题遵循系统/手动深浅色；其他主题使用固定风格 */
 object Appearance {
     private const val PREFS = "appearance"
     private const val KEY_MODE = "night_mode"
@@ -14,17 +14,20 @@ object Appearance {
 
     fun applySaved(context: Context) {
         AppCompatDelegate.setDefaultNightMode(savedMode(context))
+        AppColors.onThemeChanged(context)
     }
 
     fun setMode(context: Context, mode: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putInt(KEY_MODE, mode).apply()
         AppCompatDelegate.setDefaultNightMode(mode)
+        AppColors.onThemeChanged(context)
     }
 
     fun isDark(context: Context): Boolean {
-        val mode = savedMode(context)
-        return when (mode) {
+        val theme = ThemeManager.current(context)
+        if (!theme.followsNightMode) return theme.dark
+        return when (savedMode(context)) {
             AppCompatDelegate.MODE_NIGHT_YES -> true
             AppCompatDelegate.MODE_NIGHT_NO -> false
             else -> (context.resources.configuration.uiMode and
