@@ -71,10 +71,12 @@ class SelectActivity : AppCompatActivity() {
         // 设置动爻按钮的点击事件监听器
         val dongyaoListener = View.OnClickListener { view ->
             val button = view as Button
+            // 布局从上到下为 yao1(上爻)、yao2(中爻)、yao3(初爻)，
+            // 而 GuaCalculator / 存储约定动爻索引 0=初爻、2=上爻，故上下对调。
             val index = when (button.id) {
-                R.id.dongyao1 -> 0
+                R.id.dongyao1 -> 2
                 R.id.dongyao2 -> 1
-                R.id.dongyao3 -> 2
+                R.id.dongyao3 -> 0
                 else -> -1
             }
             if (index != -1) {
@@ -96,7 +98,10 @@ class SelectActivity : AppCompatActivity() {
         // 设置 myButton 的点击事件
         myButton.setOnClickListener {
             val mutableList = mutableListOf<Int>()
-            val views = listOf(yao1, yao2, yao3)
+            // 布局从上到下为 yao1(上爻)、yao2(中爻)、yao3(初爻)，
+            // 而 createIntent/GuaCalculator 约定 lines 从下往上（索引 0=初爻），
+            // 故按 yao3→yao2→yao1 收集，避免本卦被上下颠倒（如艮被当成震）。
+            val views = listOf(yao3, yao2, yao1)
             views.forEach {
                 if (it.text == "⚊") {
                     mutableList.add(1)

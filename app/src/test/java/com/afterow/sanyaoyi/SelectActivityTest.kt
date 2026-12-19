@@ -55,4 +55,42 @@ class SelectActivityTest {
         assertNotNull(started)
         assertEquals("3,3,3", started.getStringExtra(DivinationActivity.EXTRA_JIUYAO_CODES))
     }
+
+    /**
+     * 回归：手选「艮」（屏幕最上爻为阳、中下为阴）应传 lines=[0,0,1]（从下往上），
+     * 而不是按屏幕从上到下的 [1,0,0]（会被当成震）。这是“艮变坤显示成震变坤”的根因。
+     */
+    @Test
+    fun `手选艮卦传给排盘页的爻序是从下往上的001`() {
+        val activity = startSelect()
+        // 初始三爻均为 ⚋（阴）。点最上爻 yao1 一次变 ⚊（阳）→ 屏幕从上到下 [阳,阴,阴]=艮
+        activity.findViewById<TextView>(R.id.yao1).performClick()
+
+        activity.findViewById<android.widget.Button>(R.id.anl1).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        // 从下往上应为 [初爻阴, 中爻阴, 上爻阳] = 0,0,1
+        assertEquals("0,0,1", started.getStringExtra(DivinationActivity.EXTRA_LIST_DATA))
+    }
+
+    /**
+     * 回归：动爻按钮最上（dongyao1）应映射为索引 2（上爻），最下（dongyao3）映射为 0（初爻）。
+     */
+    @Test
+    fun `动爻按钮上下映射与从下往上约定一致`() {
+        val activity = startSelect()
+        // 点最上动爻按钮 dongyao1 与最下 dongyao3
+        activity.findViewById<android.widget.Button>(R.id.dongyao1).performClick()
+        activity.findViewById<android.widget.Button>(R.id.dongyao3).performClick()
+
+        activity.findViewById<android.widget.Button>(R.id.anl1).performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        val started = shadowOf(activity).nextStartedActivity
+        assertNotNull(started)
+        // 集合顺序即点击顺序：2（上爻）, 0（初爻）
+        assertEquals("2,0", started.getStringExtra(DivinationActivity.EXTRA_YAOBIAN_LIST))
+    }
 }
