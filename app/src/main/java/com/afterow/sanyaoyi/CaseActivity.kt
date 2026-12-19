@@ -6,6 +6,7 @@ import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
+import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -19,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.DivinationRecord
 import com.afterow.sanyaoyi.data.NoteStore
+import com.afterow.sanyaoyi.data.Verification
 import com.afterow.sanyaoyi.tabs.RecordAdapter
 import com.afterow.sanyaoyi.utils.ElementColors
 import com.tyme.solar.SolarTime
@@ -53,6 +55,18 @@ class CaseActivity : AppCompatActivity() {
     private val loadedRecords = mutableListOf<DivinationRecord>()
     private lateinit var recordRecyclerView: RecyclerView
 
+    /** 搜索与筛选状态：query 为关键词，verification 为 null 表示不筛选 */
+    private var searchQuery = ""
+    private var filterVerification: String? = null
+    private lateinit var searchEdit: EditText
+    private lateinit var filterRow: LinearLayout
+    private lateinit var resultCountView: TextView
+    private val filterChips = mutableListOf<TextView>()
+    private val searchDebouncer = Debouncer { query ->
+        searchQuery = query.trim()
+        loadRecords()
+    }
+
     private lateinit var noteTab: TextView
     private lateinit var recordTab: TextView
     private lateinit var noteScroll: View
@@ -79,9 +93,14 @@ class CaseActivity : AppCompatActivity() {
         noteTab = findViewById(R.id.tabNote)
         recordTab = findViewById(R.id.tabRecord)
         noteScroll = findViewById(R.id.noteScroll)
-        recordPane = findViewById(R.id.recordList)
+        recordPane = findViewById(R.id.recordPane)
         emptyView = findViewById(R.id.caseEmpty)
         noteContainer = findViewById(R.id.noteContainer)
+        searchEdit = findViewById(R.id.recordSearch)
+        filterRow = findViewById(R.id.recordFilterRow)
+        resultCountView = findViewById(R.id.recordResultCount)
+
+        setupSearchAndFilter()
 
         val list = findViewById<RecyclerView>(R.id.recordList)
         recordRecyclerView = list
@@ -99,6 +118,75 @@ class CaseActivity : AppCompatActivity() {
         noteTab.setOnClickListener { switchTab(TAB_NOTE) }
         recordTab.setOnClickListener { switchTab(TAB_RECORD) }
         switchTab(TAB_NOTE)
+    }
+
+    /** 搜索框（防抖）+ 应验筛选 chips */
+    private fun setupSearchAndFilter() {
+        searchEdit.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                searchDebouncer.submit(s?.toString().orEmpty())
+            }
+        })
+        // 搜索键立即触发（跳过防抖等待）
+        searchEdit.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
+                searchDebouncer.cancel()
+                searchQuery = searchEdit.text.toString().trim()
+                loadRecords()
+                true
+            } else false
+        }
+
+        // 筛选维度：全部 / 应验 / 部分应验 / 未应验 / 待验证
+        val filters = listOf(
+            "全部" to null,
+            "应验" to Verification.YES,
+            "部分" to Verification.PART,
+            "未应验" to Verification.NO,
+            "待验证" to Verification.PENDING
+        )
+        filters.forEachIndexed { index, (label, value) ->
+            val chip = TextView(this).apply {
+                text = label
+                textSize = 13f
+                gravity = Gravity.CENTER
+                setPadding(28, 14, 28, 14)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { if (index > 0) marginStart = 16 }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    filterVerification = value
+                    paintFilterChips()
+                    loadRecords()
+                }
+            }
+            filterChips.add(chip)
+            filterRow.addView(chip)
+        }
+        paintFilterChips()
+    }
+
+    /** 高亮当前选中的筛选 chip */
+    private fun paintFilterChips() {
+        val filters = listOf(null, Verification.YES, Verification.PART, Verification.NO, Verification.PENDING)
+        filterChips.forEachIndexed { index, chip ->
+            val selected = filterVerification == filters[index]
+            chip.setBackgroundResource(
+                if (selected) R.drawable.bg_search_chip_on else R.drawable.bg_search_chip_off
+            )
+            chip.setTextColor(
+                AppColors.c(if (selected) R.color.app_accent else R.color.app_text_2)
+            )
+        }
+    }
+
+    override fun onDestroy() {
+        searchDebouncer.cancel()
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -124,13 +212,15 @@ class CaseActivity : AppCompatActivity() {
     }
 
     private fun updateEmpty() {
+        val filtering = searchQuery.isNotEmpty() || filterVerification != null
         val empty = when (currentTab) {
             TAB_NOTE -> noteCount == 0
             else -> recordCount == 0
         }
         emptyView.visibility = if (empty) View.VISIBLE else View.GONE
-        emptyView.text = when (currentTab) {
-            TAB_NOTE -> "还没有八字笔记。\n在命盘的「断事笔记」里记下第一笔，就会出现在这里。"
+        emptyView.text = when {
+            currentTab == TAB_NOTE -> "还没有八字笔记。\n在命盘的「断事笔记」里记下第一笔，就会出现在这里。"
+            filtering -> "没有匹配的卦例\n试试换个关键词或清除筛选"
             else -> "还没有保存的卦例"
         }
     }
@@ -270,17 +360,19 @@ class CaseActivity : AppCompatActivity() {
 
     // ---------------------------------------------------------------- 我的卦例
 
-    /** 加载卦例：append=false 重置到第一页；append=true 追加下一页 */
+    /** 加载卦例：append=false 重置到第一页；append=true 追加下一页。带搜索/筛选条件。 */
     private fun loadRecords(append: Boolean = false) {
         if (recordLoading) return
         if (append && !recordHasMore) return
         val context = applicationContext
+        val query = searchQuery
+        val verification = filterVerification
         recordLoading = true
         lifecycleScope.launch {
             val (page, total) = withContext(Dispatchers.IO) {
                 val dao = AppDatabase.get(context).recordDao()
-                val rows = dao.getPage(recordPageSize, recordOffset)
-                rows to dao.count()
+                val rows = dao.search(query, verification, recordPageSize, recordOffset)
+                rows to dao.searchCount(query, verification)
             }
             // lifecycleScope 随 Activity 销毁自动取消，不会回调到已销毁的界面
             if (append) loadedRecords.addAll(page) else {
@@ -292,6 +384,13 @@ class CaseActivity : AppCompatActivity() {
             adapter.submit(loadedRecords)
             recordCount = total
             recordTab.text = "我的卦例 $recordCount"
+
+            // 搜索/筛选激活时显示结果数；无匹配时给出明确提示
+            val filtering = query.isNotEmpty() || verification != null
+            resultCountView.visibility = if (filtering && currentTab == TAB_RECORD) View.VISIBLE else View.GONE
+            if (filtering) {
+                resultCountView.text = if (total == 0) "没有匹配的卦例" else "找到 $total 条卦例"
+            }
             updateEmpty()
             recordLoading = false
         }

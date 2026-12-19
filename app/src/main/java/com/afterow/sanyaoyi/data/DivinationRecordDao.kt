@@ -24,6 +24,40 @@ interface DivinationRecordDao {
     @Query("SELECT COUNT(*) FROM divination_record")
     fun count(): Int
 
+    /**
+     * 搜索卦例：关键词模糊匹配占问之事、断语、后续、本卦/之卦名、起卦时间；
+     * 应验状态精确筛选（null 表示不筛选——因 PENDING 本身就是空串，不能用空串当哨兵）。
+     * 两者可叠加，按起卦时间倒序分页。用参数绑定而非字符串拼接，避免 SQL 注入。
+     */
+    @Query("""
+        SELECT * FROM divination_record
+        WHERE (:query = '' OR
+            question LIKE '%' || :query || '%' OR
+            judgment LIKE '%' || :query || '%' OR
+            feedback LIKE '%' || :query || '%' OR
+            manGua LIKE '%' || :query || '%' OR
+            bianGua LIKE '%' || :query || '%' OR
+            dateTime LIKE '%' || :query || '%')
+        AND (:verification IS NULL OR verification = :verification)
+        ORDER BY createdAt DESC
+        LIMIT :limit OFFSET :offset
+    """)
+    fun search(query: String, verification: String?, limit: Int, offset: Int): List<DivinationRecord>
+
+    /** 与 [search] 同条件的总数，用于分页与「找到 N 条」提示 */
+    @Query("""
+        SELECT COUNT(*) FROM divination_record
+        WHERE (:query = '' OR
+            question LIKE '%' || :query || '%' OR
+            judgment LIKE '%' || :query || '%' OR
+            feedback LIKE '%' || :query || '%' OR
+            manGua LIKE '%' || :query || '%' OR
+            bianGua LIKE '%' || :query || '%' OR
+            dateTime LIKE '%' || :query || '%')
+        AND (:verification IS NULL OR verification = :verification)
+    """)
+    fun searchCount(query: String, verification: String?): Int
+
     @Query("SELECT * FROM divination_record WHERE id = :id")
     fun getById(id: Long): DivinationRecord?
 
