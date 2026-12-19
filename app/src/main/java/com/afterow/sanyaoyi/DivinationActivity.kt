@@ -121,12 +121,14 @@ class DivinationActivity : AppCompatActivity() {
     private var savedRecordId: Long = 0L
 
     /**
-     * 记录手势状态：仅在第 3 页九爻盘面（jiuyaoGrid）内上下滑动才弹出卦例记录。
+     * 记录手势状态：四个卦页面均可在「中宫」区域上下滑动唤出卦例记录。
+     * - 页面 3/4 九宫盘：中宫格 cell5 / xct5；
+     * - 页面 1/2 十二宫盘：取盘面容器中心 1/3 区域作为中宫。
      * 放在 Activity 顶层「观察」触摸，避开 ViewPager2 内部对事件的消费；不消费事件。
      */
     private var gestureDownX = 0f
     private var gestureDownY = 0f
-    private var gestureTracking = false   // 本次按下是否落在九爻盘面内、且处于第 3 页
+    private var gestureTracking = false   // 本次按下是否落在当前页的中宫区域内
     private var gestureFired = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -226,7 +228,7 @@ class DivinationActivity : AppCompatActivity() {
         // 分享入口：节气卡右上角箭头图标（透明底），点击分享卦象
         binding.cardShareButton.setOnClickListener { shareChart() }
 
-        // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：仅第 3 页九爻盘面内上下滑动触发
+        // 记录浮窗由 Activity.dispatchTouchEvent 顶层捕获：四页均可在中宫区域上下滑动触发
     }
 
     /** 生成卦象长图并进入内置预览页（与八字页「分享命盘」同一页） */
@@ -252,8 +254,10 @@ class DivinationActivity : AppCompatActivity() {
     /**
      * 在 Activity 最顶层捕获触摸，绕开 ViewPager2 内部 RecyclerView 对事件的消费。
      * 只「观察」不消费：始终返回 super，左右翻页/点击等原有交互完全不受影响。
-     * 触发条件（全部满足）：当前为第 3 页九爻盘 + 按下点落在九宫盘面(jiuyaoGrid)内 + 纵向滑动超过阈值且纵向为主。
-     * 不再支持长按、不再支持页面任意位置触发。
+     * 四个卦页面均可唤出，触发条件（全部满足）：按下点落在当前页「中宫」区域内
+     * + 纵向滑动超过阈值且纵向为主。
+     *  - 页面 3/4 九宫盘：中宫格 cell5 / xct5；
+     *  - 页面 1/2 十二宫盘：取盘面容器中心 1/3 区域。
      */
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         observeRecordGesture(event)
@@ -264,23 +268,54 @@ class DivinationActivity : AppCompatActivity() {
     private val swipeThresholdPx: Float
         get() = 48f * (resources?.displayMetrics?.density ?: 1f)
 
+    /**
+     * 当前页「中宫」的屏幕矩形，用屏幕绝对坐标（rawX/rawY + getLocationOnScreen 同系），避免 insets 偏差。
+     * 返回 [left, top, right, bottom]；当前页中宫 view 尚未布局时返回 null。
+     */
+    private fun centerRect(position: Int): FloatArray? {
+        val centerId = when (position) {
+            2 -> R.id.cell5   // 九爻盘九宫中宫
+            3 -> R.id.xct5    // 小成图盘九宫中宫
+            else -> 0         // 页面 1/2 十二宫盘无独立中宫格，用盘面中心
+        }
+        val containerId = when (position) {
+            2 -> R.id.jiuyaoGrid
+            3 -> R.id.xctGrid
+            else -> R.id.scrollView2
+        }
+        // 优先用独立中宫格；其尚未布局（宽高为 0）时回退到盘面容器中心 1/3 区域
+        val cell = if (centerId != 0) findViewById<View>(centerId) else null
+        val useCell = cell != null && cell.width > 0 && cell.height > 0
+        val anchor: View = if (useCell) cell!! else findViewById(containerId) ?: return null
+        if (anchor.width == 0 || anchor.height == 0) return null
+
+        val loc = IntArray(2)
+        anchor.getLocationOnScreen(loc)
+        return if (useCell) {
+            // 九宫中宫格：按下点须落在该格内
+            floatArrayOf(
+                loc[0].toFloat(), loc[1].toFloat(),
+                (loc[0] + anchor.width).toFloat(), (loc[1] + anchor.height).toFloat()
+            )
+        } else {
+            // 十二宫盘 / 中宫格未布局：取盘面中心 1/3 宽高作为中宫
+            val midX = loc[0] + anchor.width / 2f
+            val midY = loc[1] + anchor.height / 2f
+            val halfW = anchor.width / 6f
+            val halfH = anchor.height / 6f
+            floatArrayOf(midX - halfW, midY - halfH, midX + halfW, midY + halfH)
+        }
+    }
+
     private fun observeRecordGesture(event: android.view.MotionEvent) {
         val vp: ViewPager2 = findViewById(R.id.viewPager) ?: return
         when (event.actionMasked) {
             android.view.MotionEvent.ACTION_DOWN -> {
                 gestureFired = false
                 gestureTracking = false
-                // 只在第 3 页（九爻排盘）响应
-                if (vp.currentItem != 2) return
-                val grid: View = findViewById(R.id.jiuyaoGrid) ?: return
-                if (grid.width == 0 || grid.height == 0) return
-                // 用屏幕绝对坐标，与 getLocationOnScreen 同一坐标系，避免 insets 偏差
-                val loc = IntArray(2)
-                grid.getLocationOnScreen(loc)
-                val x = event.rawX - loc[0]
-                val y = event.rawY - loc[1]
-                // 按下点必须落在九宫盘面矩形内
-                gestureTracking = x in 0f..grid.width.toFloat() && y in 0f..grid.height.toFloat()
+                val rect = centerRect(vp.currentItem) ?: return
+                // 按下点必须落在当前页中宫区域内
+                gestureTracking = event.rawX in rect[0]..rect[2] && event.rawY in rect[1]..rect[3]
                 if (gestureTracking) {
                     gestureDownX = event.rawX
                     gestureDownY = event.rawY

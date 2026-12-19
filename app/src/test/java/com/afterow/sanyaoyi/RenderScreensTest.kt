@@ -134,21 +134,29 @@ class RenderScreensTest {
         ev.recycle()
     }
 
-    /** 模拟在第 3 页九爻盘面内纵向滑动：走 Activity.dispatchTouchEvent 真实事件路径 */
+    /** 模拟在第 3 页九爻盘中宫格内纵向滑动：走 Activity.dispatchTouchEvent 真实事件路径 */
     private fun swipeOnJiuyaoGrid(activity: com.afterow.sanyaoyi.DivinationActivity, upward: Boolean = true) {
         val (x, y) = jiuyaoGridCenterInWindow(activity)
-        // 阈值 48dp，xxhdpi 下约 144px；用 200px 保证越过阈值
-        val fromY = if (upward) y + 200f else y - 200f
+        // DOWN 必须落在中宫格内（中心 1/3 区域），故从中心起手；MOVE 200px 越过 48dp 阈值
         val toY = if (upward) y - 200f else y + 200f
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, fromY)
+        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x, toY)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, toY)
         shadowOf(Looper.getMainLooper()).idle()
     }
 
-    /** 手势范围收窄：仅第 3 页九爻盘面内纵向滑动触发，页面任意点击/长按/横滑都不再触发 */
+    /** 辅助：关闭最近弹出的记录浮窗，便于下一轮手势断言 */
+    private fun dismissLatestDialog() {
+        org.robolectric.shadows.ShadowDialog.getLatestDialog()?.dismiss()
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    /**
+     * 四个卦页面均可在「中宫」区域纵向滑动唤出记录；点击/长按/横滑不触发。
+     * 页面 1/2 十二宫盘取盘面中心，页面 3/4 九宫盘取中宫格。
+     */
     @Test
-    fun recordGestureOnlyOnJiuyaoGridVerticalSwipe() {
+    fun recordGestureOnAllPagesCenterVerticalSwipe() {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val draw = com.afterow.sanyaoyi.utils.RandomDivination.cast().first
         val intent = com.afterow.sanyaoyi.DivinationActivity.createIntent(
@@ -163,36 +171,72 @@ class RenderScreensTest {
         fun dialogShowing(): Boolean =
             org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true
 
-        // 第 1 页任意位置纵滑：不应弹出（不再全局响应）
+        fun swipeAt(x: Float, y: Float, upward: Boolean = true) {
+            // DOWN 落在中宫中心，MOVE 200px 越过阈值
+            val toY = if (upward) y - 200f else y + 200f
+            dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
+            dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x, toY)
+            dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, toY)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+
         val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
+
+        // 页面 1：盘面中心纵滑 → 应弹出
         vp.setCurrentItem(0, false)
         shadowOf(Looper.getMainLooper()).idle()
-        val (vx, vy) = viewPagerCenterInWindow(activity)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, vx, vy + 200f)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, vx, vy - 200f)
-        dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, vx, vy - 200f)
-        shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertFalse("第 1 页纵滑不应弹出记录", dialogShowing())
+        val (x1, y1) = viewPagerCenterInWindow(activity)
+        swipeAt(x1, y1)
+        org.junit.Assert.assertTrue("第 1 页中宫纵滑应弹出记录", dialogShowing())
+        dismissLatestDialog()
 
-        // 第 3 页九爻盘面内「点击」（无位移）：不应弹出
+        // 页面 2：盘面中心纵滑 → 应弹出
+        vp.setCurrentItem(1, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        val (x2, y2) = viewPagerCenterInWindow(activity)
+        swipeAt(x2, y2)
+        org.junit.Assert.assertTrue("第 2 页中宫纵滑应弹出记录", dialogShowing())
+        dismissLatestDialog()
+
+        // 页面 3：九爻中宫点击（无位移）→ 不弹出
         val (x, y) = jiuyaoGridCenterInWindow(activity)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
-        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000)) // 覆盖长按
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000))
         dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x, y)
         shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertFalse("九爻盘面点击/长按不应弹出记录", dialogShowing())
+        org.junit.Assert.assertFalse("九爻中宫点击/长按不应弹出记录", dialogShowing())
 
-        // 第 3 页九爻盘面内「横向滑动」：不应弹出
+        // 页面 3：九爻中宫横滑 → 不弹出
         dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x + 200f, y)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x + 200f, y)
         shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertFalse("九爻盘面横滑不应弹出记录", dialogShowing())
+        org.junit.Assert.assertFalse("九爻中宫横滑不应弹出记录", dialogShowing())
 
-        // 第 3 页九爻盘面内「纵向滑动」：应弹出
+        // 页面 3：九爻中宫纵滑 → 应弹出
         swipeOnJiuyaoGrid(activity)
         shadowOf(Looper.getMainLooper()).idle()
-        org.junit.Assert.assertTrue("九爻盘面纵滑应弹出记录", dialogShowing())
+        org.junit.Assert.assertTrue("九爻中宫纵滑应弹出记录", dialogShowing())
+        dismissLatestDialog()
+
+        // 页面 4：小成图中宫纵滑 → 应弹出
+        vp.setCurrentItem(3, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        val xct = activity.findViewById<View>(R.id.xct5)
+        if (xct != null && (xct.width == 0 || xct.height == 0)) {
+            xct.measure(
+                View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY)
+            )
+            xct.layout(0, 0, xct.measuredWidth, xct.measuredHeight)
+        }
+        val xctLoc = IntArray(2)
+        (xct ?: activity.findViewById(R.id.xctGrid)).getLocationOnScreen(xctLoc)
+        val x4 = xctLoc[0] + (xct?.width ?: widthPx) / 2f
+        val y4 = xctLoc[1] + (xct?.height ?: 600) / 2f
+        swipeAt(x4, y4)
+        org.junit.Assert.assertTrue("第 4 页中宫纵滑应弹出记录", dialogShowing())
+        dismissLatestDialog()
     }
 
     private fun findText(view: View, text: String): View? {
