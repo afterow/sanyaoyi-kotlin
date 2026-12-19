@@ -28,6 +28,7 @@ import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.pageFrag.Page1Fragment
 import com.afterow.sanyaoyi.pageFrag.Page2Fragment
 import com.afterow.sanyaoyi.pageFrag.Page3Fragment
+import com.afterow.sanyaoyi.pageFrag.Page4Fragment
 import com.afterow.sanyaoyi.databinding.ActivityDivinationBinding
 import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.SolarTermBackground
@@ -63,12 +64,20 @@ class DivinationActivity : AppCompatActivity() {
         const val EXTRA_JIUYAO_CODES = "jiuyaoCodes"
 
         /**
+         * 小成图起卦的四个天地数（1-10），供页面四使用。
+         * 前两个构成本卦上/下，后两个构成之卦上/下。未传时页面四会先由
+         * [EXTRA_JIUYAO_CODES] 兜底推导，再退到默认例 1146。
+         */
+        const val EXTRA_XIAOCHENG_CODES = "xiaochengCodes"
+
+        /**
          * 构造排盘页的启动 Intent，随机、报数、指定三种起卦方式共用。
          * @param lines 三爻阴阳，从下往上排列
          * @param changingLines 动爻位置列表，0 为最下爻
          * @param dateTime 排盘所用时间；传入后页头按该时间显示八字，不传则用当前时间
          * @param source 起卦方式，默认按手选爻起卦
          * @param jiuyaoCodes 九爻三才卦序（先天序 1-8），仅页面三使用；为空时兜底推导
+         * @param xiaochengCodes 小成图四天地数，仅页面四使用；为空时兜底推导
          */
         fun createIntent(
             context: Context,
@@ -76,7 +85,8 @@ class DivinationActivity : AppCompatActivity() {
             changingLines: List<Int>,
             dateTime: LocalDateTime? = null,
             source: String = RecordSource.MANUAL,
-            jiuyaoCodes: List<Int>? = null
+            jiuyaoCodes: List<Int>? = null,
+            xiaochengCodes: List<Int>? = null
         ): Intent = Intent(context, DivinationActivity::class.java).apply {
             putExtra(EXTRA_LIST_DATA, lines.joinToString(","))
             putExtra(EXTRA_YAOBIAN_LIST, changingLines.joinToString(","))
@@ -86,6 +96,9 @@ class DivinationActivity : AppCompatActivity() {
             }
             if (jiuyaoCodes != null && jiuyaoCodes.size == 3) {
                 putExtra(EXTRA_JIUYAO_CODES, jiuyaoCodes.joinToString(","))
+            }
+            if (xiaochengCodes != null && xiaochengCodes.size == 4) {
+                putExtra(EXTRA_XIAOCHENG_CODES, xiaochengCodes.joinToString(","))
             }
         }
 
@@ -220,8 +233,12 @@ class DivinationActivity : AppCompatActivity() {
     private fun shareChart() {
         val viewPager = findViewById<ViewPager2>(R.id.viewPager)
         val fragment = (viewPager.adapter as ViewPagerAdapter).createFragment(viewPager.currentItem)
-        // 页面三是新建的九爻盘，九宫容器改用独立 id，避免与前两页 scrollView2 重名
-        val chartViewId = if (viewPager.currentItem == 2) R.id.jiuyaoGrid else R.id.scrollView2
+        // 页面三九爻盘、页面四小成图盘各有独立九宫容器 id，避免与前两页 scrollView2 重名
+        val chartViewId = when (viewPager.currentItem) {
+            2 -> R.id.jiuyaoGrid
+            3 -> R.id.xctGrid
+            else -> R.id.scrollView2
+        }
         val chartView: View = fragment.requireView().findViewById(chartViewId)
         val scrollView1: View = findViewById(R.id.scrollView1)
         ScreenshotUtils.captureAndPreview(
@@ -328,7 +345,8 @@ class ViewPagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activi
     private val fragments = listOf(
         Page1Fragment(),
         Page2Fragment(),
-        Page3Fragment()
+        Page3Fragment(),
+        Page4Fragment()
     )
 
     override fun getItemCount(): Int = fragments.size
