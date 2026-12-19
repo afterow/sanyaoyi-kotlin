@@ -139,8 +139,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         viewLifecycleOwner.lifecycleScope.launch {
             val verified = withContext(Dispatchers.IO) {
                 runCatching {
-                    AppDatabase.get(context).recordDao().getAll()
-                        .count { it.verification == Verification.YES }
+                    Verification.stats(AppDatabase.get(context).recordDao().getAll().map { it.verification }).yes
                 }.getOrDefault(0)
             }
             calendarSummary.text = if (verified == 0) "按月回顾卦例的应验情况"

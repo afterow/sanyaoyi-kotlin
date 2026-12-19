@@ -46,7 +46,32 @@ object Verification {
         NO -> "未应验"
         else -> "待验证"
     }
+
+    /**
+     * 应验率统计口径（唯一来源，避免各处算法不一导致统计失真）：
+     * - 分母 = 已给出结论的卦例（YES + PART + NO），PENDING 不计入——没验证的卦不该拉低准确率；
+     * - 分子 = 应验(YES)；部分应验(PART)单独计数，不折半计入分子，避免人为抬高准确率；
+     * - 返回 [VerifiedStats]：应验数 / 部分应验数 / 未应验数 / 已结论总数 / 应验率(0..1，无结论时为 0)。
+     */
+    fun stats(values: List<String>): VerifiedStats {
+        val yes = values.count { it == YES }
+        val part = values.count { it == PART }
+        val no = values.count { it == NO }
+        val concluded = yes + part + no
+        val rate = if (concluded == 0) 0f else yes.toFloat() / concluded
+        return VerifiedStats(yes, part, no, concluded, rate)
+    }
 }
+
+/** 应验统计结果 */
+data class VerifiedStats(
+    val yes: Int,
+    val part: Int,
+    val no: Int,
+    val concluded: Int,
+    /** 应验率：应验数 / 已结论数，范围 0..1；无已结论卦例时为 0 */
+    val rate: Float
+)
 
 /** 起卦方式 */
 object RecordSource {
