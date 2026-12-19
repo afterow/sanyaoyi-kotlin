@@ -29,6 +29,12 @@ class NatalChartView @JvmOverloads constructor(
     attrs: AttributeSet? = null
 ) : View(context, attrs) {
 
+    init {
+        // 天体图由 onDraw 绘制；声明可访问，setData 时生成可读描述
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = "出生天体图"
+    }
+
     private val branches = listOf(
         "子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"
     )
@@ -108,6 +114,14 @@ class NatalChartView @JvmOverloads constructor(
         this.lunarDay = lunarDay.coerceIn(1, 30)
         this.lunarMonthLabel = lunarMonthLabel
         this.leapMonth = leapMonth
+        contentDescription = buildString {
+            append("出生天体图：")
+            append("年支$yearBranch，日支$dayBranch，")
+            append("节气${terms[termIndex]}，")
+            append(if (lunarMonthLabel.isNotBlank()) "农历$lunarMonthLabel" else "农历月")
+            append(if (leapMonth) "闰月" else "")
+            append("第${lunarDay}日")
+        }
         invalidate()
     }
 

@@ -23,11 +23,34 @@ class HexagramGlyphView @JvmOverloads constructor(
 
     /** 阴阳：1 为阳爻（整线），0 为阴爻（断线），从下往上 */
     var lines: List<Int> = emptyList()
-        set(value) { field = value; invalidate() }
+        set(value) { field = value; updateAccessibility(); invalidate() }
 
     /** 动爻位置索引，从下往上（0 = 初爻）。命中的爻用朱砂色 */
     var changing: List<Int> = emptyList()
-        set(value) { field = value; invalidate() }
+        set(value) { field = value; updateAccessibility(); invalidate() }
+
+    init {
+        // 卦象由 onDraw 绘制，TalkBack 默认读不到；声明为可访问并动态生成描述
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        updateAccessibility()
+    }
+
+    /** 生成 TalkBack 可读描述：从下往上逐爻读阴阳，并标注动爻位置 */
+    private fun updateAccessibility() {
+        if (lines.isEmpty()) {
+            contentDescription = "卦象"
+            return
+        }
+        val names = listOf("初", "二", "三", "四", "五", "上")
+        val sb = StringBuilder("卦象，从下往上：")
+        lines.forEachIndexed { i, yao ->
+            if (i > 0) sb.append("，")
+            val pos = names.getOrElse(i) { "第${i + 1}爻" }
+            sb.append(pos).append(if (yao == 1) "阳爻" else "阴爻")
+            if (changing.contains(i)) sb.append("（动爻）")
+        }
+        contentDescription = sb.toString()
+    }
 
     // 跟随主题：日间墨黑+朱砂，夜间自动切浅墨+浅朱砂（与列表文字同色系）
     private val inkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

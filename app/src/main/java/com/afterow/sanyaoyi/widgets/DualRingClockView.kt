@@ -55,6 +55,8 @@ class DualRingClockView @JvmOverloads constructor(
     private var minute = 0
 
     init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
+        contentDescription = "双环时钟"
         loadColors()
     }
 
@@ -78,6 +80,7 @@ class DualRingClockView @JvmOverloads constructor(
         if (hour == hourOfDay && minute == min) return
         hour = hourOfDay
         minute = min
+        contentDescription = "当前时间 ${hourOfDay} 点 ${String.format("%02d", min)} 分"
         invalidate()
     }
 
