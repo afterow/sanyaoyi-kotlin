@@ -21,6 +21,19 @@ import com.afterow.sanyaoyi.utils.NineYaoPoems
  */
 class Page3Fragment : Fragment() {
 
+    companion object {
+        /**
+         * 九爻每位的文字色。主爻/可化用强调色，普通位用主文字色（appText）而非次要文字色：
+         * 次要文字色在夜间为 #98989D 灰，在深灰卦盘上对比度不足，阴爻断线尤其看不清。
+         * 主文字色日间深、夜间白，跨主题都清晰；顺/逆仍由 ○/╳ 符号区分，不依赖颜色。
+         */
+        internal fun colorResFor(master: Boolean, resolved: Boolean): Int = when {
+            master -> R.color.school_accent
+            resolved -> R.color.app_accent
+            else -> R.color.app_text
+        }
+    }
+
     private lateinit var binding: FragmentPage3Binding
 
     override fun onCreateView(
@@ -86,13 +99,7 @@ class Page3Fragment : Fragment() {
             append(pos.symbolText())
         }
         cell.text = text
-        val color = when {
-            pos.master -> R.color.school_accent
-            pos.resolved -> R.color.app_accent
-            pos.favorable -> R.color.app_text
-            else -> R.color.app_text_2
-        }
-        cell.setTextColor(AppColors.c(color))
+        cell.setTextColor(AppColors.c(colorResFor(pos.master, pos.resolved)))
     }
 
     /**
