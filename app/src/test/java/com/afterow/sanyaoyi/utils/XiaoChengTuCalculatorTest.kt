@@ -349,7 +349,5 @@ class XiaoChengTuCalculatorTest {
             "坎" to listOf(0, 1, 0), "离" to listOf(1, 0, 1)).forEach { (name, expected) ->
             assertEquals(name, expected, palaceOf(name).linesTopFirst())
         }
-        // 单行文本同源：兑的第一段必须是断线
-        assertEquals("━　━━━━━━━", palaceOf("兑").linesText())
     }
 }

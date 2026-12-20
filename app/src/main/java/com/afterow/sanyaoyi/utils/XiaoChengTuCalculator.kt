@@ -74,11 +74,6 @@ object XiaoChengTuCalculator {
          * 直接用原序会把整个卦上下颠倒——兑(110)会画成巽、震(100)会画成艮。
          */
         fun linesTopFirst(): List<Int> = (hexLines ?: tianPan.lines).asReversed()
-
-        /** 中宫展示六爻重卦，其余宫展示天盘三爻（单行，上爻在前） */
-        fun linesText(): String {
-            return linesTopFirst().joinToString("") { if (it == 1) "━━━" else "━　━" }
-        }
     }
 
     /** 阖辟往来判词 */
@@ -298,7 +293,7 @@ object XiaoChengTuCalculator {
         // 本卦六爻（下→上）：下卦三爻 + 上卦三爻
         val benLines = benLower.lines + benUpper.lines
         // 之卦：动爻位取反
-        val zhiLines = benLines.toMutableList().also { it[moving - 1] = 1 - it[moving - 1] }
+        val zhiLines = YaoFlip.bianAtMovingLine(benLines, moving)
         val zhiLower = findGua(zhiLines.take(3))!!
         val zhiUpper = findGua(zhiLines.drop(3))!!
 
@@ -336,7 +331,7 @@ object XiaoChengTuCalculator {
         val moving = ((rawThird - 1) % 6) + 1
 
         val benLines = benLower.lines + benUpper.lines
-        val zhiLines = benLines.toMutableList().also { it[moving - 1] = 1 - it[moving - 1] }
+        val zhiLines = YaoFlip.bianAtMovingLine(benLines, moving)
         val zhiLower = findGua(zhiLines.take(3))!!
         val zhiUpper = findGua(zhiLines.drop(3))!!
         fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]

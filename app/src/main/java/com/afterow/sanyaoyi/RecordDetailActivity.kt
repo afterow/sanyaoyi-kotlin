@@ -23,6 +23,7 @@ import com.afterow.sanyaoyi.databinding.ActivityRecordDetailBinding
 import com.afterow.sanyaoyi.utils.ElementColors
 import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.HexagramCatalog
+import com.afterow.sanyaoyi.utils.YaoFlip
 import com.tyme.solar.SolarTime
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -219,7 +220,7 @@ class RecordDetailActivity : AppCompatActivity() {
 
         val hu = HexagramCatalog.trigramByName(huName)
         val bian = HexagramCatalog.trigramByName(bianName)
-        val cuo = HexagramCatalog.trigramOf(manBits.map { 1 - it })
+        val cuo = HexagramCatalog.trigramOf(YaoFlip.cuo(manBits))
         val zong = HexagramCatalog.trigramOf(manBits.reversed())
 
         val columns = listOf(

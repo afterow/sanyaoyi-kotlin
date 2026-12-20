@@ -68,6 +68,15 @@ object HexagramCatalog {
 
     fun findByName(name: String): Hexagram? = all.firstOrNull { it.name == name }
 
+    /**
+     * 按八卦序号（1-8，乾兑离震巽坎艮坤）取重卦名，供三爻排盘直接查表。
+     * 序号越界返回空串，与旧矩阵越界时报错的行为区分开，由调用方判断。
+     */
+    fun nameOf(upperIndex: Int, lowerIndex: Int): String {
+        if (upperIndex !in 1..8 || lowerIndex !in 1..8) return ""
+        return all[(upperIndex - 1) * 8 + (lowerIndex - 1)].name
+    }
+
     /** 由六爻阴阳（从下往上）查找卦名 */
     fun find(lines: List<Int>): Hexagram? {
         if (lines.size != 6) return null
