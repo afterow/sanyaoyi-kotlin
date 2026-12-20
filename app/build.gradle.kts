@@ -57,6 +57,17 @@ android {
     buildFeatures {
         viewBinding = true
     }
+
+    // 静态检查：只在显式跑 lint 任务时出报告，不阻断打包（CI 里取 html/xml 报告做留档）
+    lint {
+        abortOnError = false
+        checkReleaseBuilds = false
+        checkDependencies = false
+        warningsAsErrors = false
+        htmlReport = true
+        xmlReport = true
+        sarifReport = false
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
@@ -124,4 +135,46 @@ tasks.withType<Test>().configureEach {
     // 31 个测试类并行跑（GitHub runner 2 核），截图文件名唯一、无 @BeforeClass 共享状态
     maxParallelForks = 2
     maxHeapSize = "1g"
+
+    // 4G 小机器一次跑不完整个测试集：-PforkEvery=1 让每个测试类起一个 JVM，
+    // 内存随类回收；-Pshard=1/3 只跑哈希分片里的三分之一（可多机/多次并行）
+    (project.findProperty("forkEvery") as String?)?.toIntOrNull()?.let { forkEvery = it.toLong() }
+    applyShardFilter(this)
 }
+
+/**
+ * 测试分片：-Pshard=N/M（N 从 1 起）按测试类名的哈希取模，把用例切成 M 片跑第 N 片。
+ * 只做过滤，不改变任何测试本身的执行方式；不带该参数时行为与原来完全一致。
+ */
+fun applyShardFilter(task: Test) {
+    val spec = (task.project.findProperty("shard") as String?)?.split("/") ?: return
+    if (spec.size != 2) return
+    val index = spec[0].toIntOrNull() ?: return
+    val total = spec[1].toIntOrNull() ?: return
+    if (total <= 0 || index < 1 || index > total) return
+
+    val testRoot = task.project.file("src/test/java")
+    val nameRegex = Regex("""^\s*(?:@\w+(?:\([^)]*\))?\s*)*class\s+(\w+)""", RegexOption.MULTILINE)
+    val classes = testRoot.walkTopDown()
+        .filter { it.isFile && it.extension == "kt" }
+        .mapNotNull { file ->
+            val pkg = file.parentFile.relativeTo(testRoot).path.replace('/', '.').trim('.')
+            nameRegex.find(file.readText())?.groupValues?.get(1)?.let { name ->
+                if (pkg.isEmpty()) "com.afterow.sanyaoyi.$name" else "com.afterow.sanyaoyi.$pkg.$name"
+            }
+        }
+        .sorted()
+        .toList()
+
+    val picked = classes.filterIndexed { i, name ->
+        Math.floorMod(name.hashCode(), total) == index - 1
+    }
+    task.filter {
+        isFailOnNoMatchingTests = false
+        picked.forEach { includeTestsMatching(it) }
+    }
+    task.doFirst {
+        println("测试分片 $index/$total：${picked.size}/${classes.size} 个测试类")
+    }
+}
+

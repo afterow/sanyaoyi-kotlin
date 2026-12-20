@@ -88,7 +88,19 @@ jobs:
       # release 主代码只编译一次，测试与打包共享产物；
       # 省掉 debug 整条编译链 + 第二次 gradle 配置开销。测试不依赖 BuildConfig.DEBUG。
       - name: 运行 release 单元测试并构建带签名 APK
-        run: ./gradlew testReleaseUnitTest assembleRelease -Pandroid.injected.signing.store.file=./key.keystore -Pandroid.injected.signing.store.password=${{ env.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.KEY_ALIAS }} -Pandroid.injected.signing.key.alias.password=${{ env.KEY_ALIAS_PASSWORD }}
+        run: ./gradlew testReleaseUnitTest assembleRelease lintRelease -Pandroid.injected.signing.store.file=./key.keystore -Pandroid.injected.signing.store.password=${{ env.KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ env.KEY_ALIAS }} -Pandroid.injected.signing.key.alias.password=${{ env.KEY_ALIAS_PASSWORD }}
+
+      # 静态检查留档：lint 配置为不阻断构建，报告随 Release 一起存档便于回看
+      - name: 上传 lint 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report-${{ env.VERSION_NAME }}
+          path: |
+            app/build/reports/lint-results-release.html
+            app/build/reports/lint-results-release.xml
+          if-no-files-found: ignore
+          retention-days: 30
 
       - name: 处理构建产物
         run: |
