@@ -112,6 +112,8 @@ class BookLocalTest {
         val intent = BookReaderActivity.createIntent(ctx, "渊海子平")
         val activity = Robolectric.buildActivity(BookReaderActivity::class.java, intent).setup().get()
         val label = activity.findViewById<TextView>(R.id.readerText)
+        // 正文改在 IO 线程解压解析，主线程先从占位文案开始，这里等后台结果回主线程
+        awaitReaderText(label)
         assertTrue("阅读页显示本地正文", label.text.toString().contains("渊海子平"))
         assertTrue("正文有内容", label.text.length > 1000)
         assertTrue("目录按钮存在", activity.findViewById<View>(R.id.readerCatalog) != null)
@@ -137,6 +139,16 @@ class BookLocalTest {
         assertTrue("点击中部后菜单显示", top.visibility == View.VISIBLE && bottom.visibility == View.VISIBLE)
         shadowOf(Looper.getMainLooper()).idle()
         shot(activity.window.decorView, "bk_reader_menu")
+    }
+
+    /** 等阅读页后台解压/解析完成、结果回到主线程（Robolectric 主线程队列需手动 idle） */
+    private fun awaitReaderText(label: TextView, minLength: Int = 1000, timeoutMs: Long = 8000) {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (label.text.length >= minLength) return
+            Thread.sleep(20)
+        }
     }
 
     private fun shot(view: View, name: String) {

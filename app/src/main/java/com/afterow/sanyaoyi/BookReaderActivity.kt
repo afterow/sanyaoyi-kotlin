@@ -13,10 +13,14 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.afterow.sanyaoyi.data.BookCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 /**
@@ -29,6 +33,9 @@ import kotlin.math.abs
  *  - 排版：字号 A-/A+、行距、宋体；主题 纸白/护眼/夜读
  * 正文全部来自 assets/books 本地内置，离线可读。
  */
+private const val NOT_COLLECTED_TEXT =
+    "该书正文暂未收录。\n\n本书为现代整理类内容，开源古籍库暂无对应原文。"
+
 class BookReaderActivity : AppCompatActivity() {
 
     private lateinit var root: View
@@ -41,7 +48,8 @@ class BookReaderActivity : AppCompatActivity() {
     private lateinit var seekBar: SeekBar
 
     private var bookName: String = ""
-    private lateinit var chapters: List<BookToc.Item>
+    /** 章节表在后台解析完成后才可用，之前一律按「无目录」处理 */
+    private var chapters: List<BookToc.Item> = emptyList()
     private var currentChapter = 0
     private var restoringProgress = false
     private var seeking = false
@@ -82,15 +90,30 @@ class BookReaderActivity : AppCompatActivity() {
         lineSpacingDp = prefs.getFloat("spacing", 8f)
         themeIndex = prefs.getInt("theme", 0)
 
-        val raw = loadText(book?.localText)
-        val text = if (raw.isEmpty())
-            "该书正文暂未收录。\n\n本书为现代整理类内容，开源古籍库暂无对应原文。"
-        else raw
-        textLabel.text = text
-
-        chapters = BookToc.parse(text)
+        // 正文要先 Brotli 解压、再逐行规整、再解析目录，最大单本 1.6MB。
+        // 这些都在 IO 线程做完再一次性上屏，主线程只负责渲染，避免打开瞬间白屏卡顿。
         applyTypeface()
         applyTheme()
+        textLabel.text = book?.localText?.let { "正在载入正文…" } ?: NOT_COLLECTED_TEXT
+        if (book?.localText != null) {
+            val assetPath = book.localText
+            lifecycleScope.launch {
+                val loaded = withContext(Dispatchers.IO) {
+                    val text = loadText(assetPath)
+                    if (text.isEmpty()) "" to emptyList<BookToc.Item>()
+                    else text to BookToc.parse(text)
+                }
+                if (isFinishing || isDestroyed) return@launch
+                val (text, toc) = loaded
+                textLabel.text = text.ifEmpty { NOT_COLLECTED_TEXT }
+                chapters = toc
+                // 正文换过之后高度才成立，重新对一次章节标题与续读位置
+                scroll.post {
+                    applyCurrentChapterByScroll()
+                    restoreProgress()
+                }
+            }
+        }
 
         // 菜单按钮
         findViewById<View>(R.id.readerBack).setOnClickListener { finish() }
