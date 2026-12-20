@@ -25,7 +25,8 @@ object NineYaoCalculator {
         val yangPosition: Boolean, // 爻位阴阳：奇数为阳位
         val favorable: Boolean,    // 是否顺
         val master: Boolean,       // 是否第五爻（主爻）
-        val resolved: Boolean      // 逆爻且被主爻化解
+        val resolved: Boolean,     // 逆爻且被主爻化解
+        val keBy: List<String> = emptyList() // 克此位的两位（九义名，按洛书数从小到大）
     ) {
         /**
          * 盘面结论文字版：主爻「刚·动/柔·和」，顺「得X」，逆「失X/失X可化」。
@@ -54,6 +55,12 @@ object NineYaoCalculator {
 
         /** 位名，如「天九」 */
         fun label(): String = "$image$number"
+
+        /**
+         * 克此位的两位，如「权」为「运、利」，「威」为「产、势」；中宫主爻不受克，返回空串。
+         * 只在顺爻（○）上批注，与书中「运、利克权，产、势克威」的写法一致。
+         */
+        fun keText(): String = keBy.joinToString("、")
     }
 
     /** 书中同款符号：顺、逆、可化（APK 中由 StringFog 加密的 ○ ╳ ⊕） */
@@ -167,6 +174,26 @@ object NineYaoCalculator {
     }
 
     /**
+     * 九位的相克：盘面按先天八卦方位排，外圈八位顺时针依次为
+     * 权9 → 运2 → 时7 → 功6 → 产1 → 威8 → 势3 → 利4，
+     * 每位都被环上左右相邻的两宫所克，中宫「主」为全盘之主、不受克。
+     *
+     * 书中例一正是这两条批注：「运、利克权」（权在环上邻运、利）、
+     * 「产、势克威」（威邻产、势），故不查表、直接由环位算出。
+     */
+    private val KE_RING = listOf(9, 2, 7, 6, 1, 8, 3, 4)
+
+    /** 克 [number] 位的两位九义名，按洛书数从小到大；中宫返回空 */
+    fun keBy(number: Int): List<String> {
+        if (number == 5) return emptyList()
+        val i = KE_RING.indexOf(number)
+        if (i < 0) return emptyList()
+        val n = KE_RING.size
+        val ring = listOf(KE_RING[(i + n - 1) % n], KE_RING[(i + 1) % n]).sorted()
+        return ring.map { IMAGES[it - 1].meaning }
+    }
+
+    /**
      * 三才数（对八取余，0..7）归一到先天卦序 1..8。
      * 「以八除余数定卦」：余 1→乾…余 7→艮，整除(0)→坤(8)。
      */
@@ -216,7 +243,10 @@ object NineYaoCalculator {
                 (masterLine == 1 && line == 0 && yangPosition) ||
                     (masterLine == 0 && line == 1 && !yangPosition)
                 )
-            Position(number, img.name, img.meaning, line, yangPosition, favorable, master, resolved)
+            Position(
+                number, img.name, img.meaning, line, yangPosition, favorable, master, resolved,
+                keBy(number)
+            )
         }
 
         return Chart(

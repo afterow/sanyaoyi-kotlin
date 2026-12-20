@@ -49,7 +49,9 @@ class NineYaoWheelView @JvmOverloads constructor(
         val yang: Boolean,   // 阳爻整线、阴爻断线
         val symbol: Symbol,
         val verdict: String, // 判词，如「得权」「失时可化」「刚·动」
-        val color: Int       // 字、爻线与符号色
+        val color: Int,      // 字、爻线与符号色
+        /** 克此位的两位（九义名，如「运、利」）；只给顺爻标，主爻留空 */
+        val keBy: String = ""
     )
 
     var cells: List<Cell> = emptyList()
@@ -259,6 +261,16 @@ class NineYaoWheelView @JvmOverloads constructor(
             text.textAlign = Paint.Align.LEFT
             text.textSize = dp(13f)
             canvas.drawText(cell.verdict, verdictLeft, baseline, text)
+
+            // 顺爻若被邻位所克，判词后补一条淡色批注，如「得权　运、利克」（书中原样）
+            if (cell.keBy.isNotEmpty()) {
+                val verdictEnd = verdictLeft + text.measureText(cell.verdict)
+                text.textSize = dp(10.5f)
+                text.alpha = 150
+                canvas.drawText("${cell.keBy}克", verdictEnd + dp(5f), baseline, text)
+                text.textSize = dp(13f)
+            }
+
             text.alpha = 255
             text.textAlign = Paint.Align.CENTER
         }

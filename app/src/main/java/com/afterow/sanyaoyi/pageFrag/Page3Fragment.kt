@@ -92,7 +92,8 @@ class Page3Fragment : Fragment() {
                     yang = pos.line == 1,
                     symbol = wheelSymbol(pos),
                     verdict = pos.resultText(),
-                    color = AppColors.c(colorResFor(pos.master, pos.resolved))
+                    color = AppColors.c(colorResFor(pos.master, pos.resolved)),
+                    keBy = if (pos.favorable) pos.keText() else ""
                 )
             }
         }
