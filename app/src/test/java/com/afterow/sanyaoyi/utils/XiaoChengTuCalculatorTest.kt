@@ -249,6 +249,52 @@ class XiaoChengTuCalculatorTest {
         assertEquals(9, chart.palaces.size)
     }
 
+    // ---- 报数起卦（原始报数取余定动爻）----
+
+    @Test
+    fun `报数1120动爻用原始20取余得四数1116`() {
+        // 归一[1,1,4]定本卦上乾下乾；动爻必须用原始20取余=2（归一后4取余=4是错的）
+        val nums = XiaoChengTuCalculator.fromReportNumbers(listOf(1, 1, 20))
+        assertEquals(listOf(1, 1, 1, 6), nums)
+        val chart = XiaoChengTuCalculator.chart(nums!!)
+        assertNotNull(chart)
+        assertEquals("乾为天", chart!!.benName)
+        assertEquals("天火同人", chart.zhiName)
+        // 九宫散表：乾乾乾 / 乾中离 / 乾乾巽（上排4/9/2，中排3/5/7，下排8/1/6）
+        assertEquals("乾", chart.palace(4)!!.tianPan.name)
+        assertEquals("乾", chart.palace(9)!!.tianPan.name)
+        assertEquals("乾", chart.palace(2)!!.tianPan.name)
+        assertEquals("乾", chart.palace(3)!!.tianPan.name)
+        assertEquals("离", chart.palace(7)!!.tianPan.name)
+        assertEquals("乾", chart.palace(8)!!.tianPan.name)
+        assertEquals("乾", chart.palace(1)!!.tianPan.name)
+        assertEquals("巽", chart.palace(6)!!.tianPan.name)
+    }
+
+    @Test
+    fun `报数352第三数小于8归一不改变动爻口径`() {
+        // 第三数2≤8，归一前后一致，动爻仍是2 → 与 fromXianTian3 口径相同
+        assertEquals(
+            XiaoChengTuCalculator.fromXianTian3(listOf(3, 5, 2)),
+            XiaoChengTuCalculator.fromReportNumbers(listOf(3, 5, 2))
+        )
+        assertEquals(listOf(6, 8, 6, 3), XiaoChengTuCalculator.fromReportNumbers(listOf(3, 5, 2)))
+    }
+
+    @Test
+    fun `报数含0以0当10定动爻`() {
+        // 第三数0当10 → ((10-1)%6)+1=4；前两数0当10归一→坤(8)
+        val nums = XiaoChengTuCalculator.fromReportNumbers(listOf(0, 1, 0))
+        assertEquals(4, nums!!.size)
+        assertTrue(nums.all { it in 1..8 })
+    }
+
+    @Test
+    fun `报数非法输入返回null`() {
+        assertEquals(null, XiaoChengTuCalculator.fromReportNumbers(listOf(1, 2)))
+        assertEquals(null, XiaoChengTuCalculator.fromReportNumbers(emptyList()))
+    }
+
     @Test
     fun `先天三数非法输入返回null`() {
         assertEquals(null, XiaoChengTuCalculator.fromXianTian3(listOf(1, 2)))

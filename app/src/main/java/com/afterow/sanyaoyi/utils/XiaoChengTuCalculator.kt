@@ -299,4 +299,40 @@ object XiaoChengTuCalculator {
         fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]
         return listOf(toTianDi(benUpper), toTianDi(benLower), toTianDi(zhiUpper), toTianDi(zhiLower))
     }
+
+    /**
+     * 报数起卦（原始报数）→ 小成图四天地数。
+     *
+     * 与 [fromXianTian3] 的区别仅在动爻来源：
+     *   - 定卦仍用归一后的先天序（前两数 [NineYaoCalculator.fromReport] 归一，1-8）；
+     *   - 动爻用**原始第三数**对 6 取余，而非归一后的卦序。
+     *
+     * 原因：报数可大于 8（如 20），归一后变 4，取余结果改变（20→4 动爻由 2 变 4），
+     * 导致整盘错。梅花六爻以原始数减 6 取余定动爻，故动爻必须回退到原始报数。
+     * 第三数 ≤8 时归一不改变其值，两种口径一致（如 352 仍是动爻 2）。
+     *
+     * 例：报数 1,1,20 → 归一 [1,1,4] 定本卦上乾下乾；动爻 = ((20-1)%6)+1 = 2
+     *     → 之卦上乾下离 → 四数 [1,1,1,6]，九宫「乾乾乾/乾中离/乾乾巽」。
+     *
+     * @param rawNumbers 三个原始报数（可含 0，以 0 当 10）
+     * @return 四个天地数（1-8），可直接传给 [chart]；输入非三个数返回 null
+     */
+    fun fromReportNumbers(rawNumbers: List<Int>): List<Int>? {
+        if (rawNumbers.size != 3) return null
+        // 定卦：前两数归一到先天序 1-8（0 当 10，对 8 取余）
+        val benUpperCode = NineYaoCalculator.fromReport(rawNumbers[0])
+        val benLowerCode = NineYaoCalculator.fromReport(rawNumbers[1])
+        val benUpper = BAGUA_TABLE[benUpperCode - 1]
+        val benLower = BAGUA_TABLE[benLowerCode - 1]
+        // 动爻：用原始第三数对 6 取余（0 当 10），余 0 当 6
+        val rawThird = if (rawNumbers[2] == 0) 10 else rawNumbers[2]
+        val moving = ((rawThird - 1) % 6) + 1
+
+        val benLines = benLower.lines + benUpper.lines
+        val zhiLines = benLines.toMutableList().also { it[moving - 1] = 1 - it[moving - 1] }
+        val zhiLower = findGua(zhiLines.take(3))!!
+        val zhiUpper = findGua(zhiLines.drop(3))!!
+        fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]
+        return listOf(toTianDi(benUpper), toTianDi(benLower), toTianDi(zhiUpper), toTianDi(zhiLower))
+    }
 }
