@@ -7,18 +7,14 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.utils.NineYaoCalculator
+import com.afterow.sanyaoyi.utils.PythonSanyaoInput
+import com.afterow.sanyaoyi.utils.XiaoChengTuCalculator
 
 class CountingActivity : AppCompatActivity() {
 
     companion object {
         /** 随机报数的取值范围，三个数字互相独立 */
         val RANDOM_RANGE = 1..99
-
-        /** 动爻取模与序号：三数之和按 3 取模，1↔2 对调，0 表示无动爻 */
-        private const val MODULO = 3
-        private const val NO_MOVING = 0
-        private const val MOVING_FIRST = 1
-        private const val MOVING_SECOND = 2
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,41 +42,27 @@ class CountingActivity : AppCompatActivity() {
                 editText3.text.toString().toIntOrNull()
             )
 
-            val mutableList = mutableListOf<Int>()
-            for (input in inputs) {
-                // 检查 input 是否非空
-                if (input != null) {
-                    // 判断是奇数还是偶数
-                    if (input % 2 == 0) {
-                        mutableList.add(0) // 偶数
-                    } else {
-                        mutableList.add(1) // 奇数
-                    }
-                }
-            }
+            val rawInputs = inputs.mapNotNull { it }
 
-            val validInputs = mutableList.toList()
-
-            if (validInputs.size == 3) {  // 三个输入都必须有效
-                val dynamicIndex = inputs.sumOf { it ?: 0 } % MODULO
-                // 动爻序号 1↔2 对调，0（无动爻）保持不变
-                val modifiedIndex = when (dynamicIndex) {
-                    MOVING_FIRST -> MOVING_SECOND
-                    MOVING_SECOND -> MOVING_FIRST
-                    else -> NO_MOVING
-                }
-
-                val yaobianList = mutableListOf<Int>(modifiedIndex)
+            if (rawInputs.size == 3) {  // 三个输入都必须有效
+                // 三爻排盘对齐 Python paipan.py：报数奇偶按「上→下」解释，动爻取阳数%3。
+                // PythonSanyaoInput 负责把这套口径转成项目内部的「下→上」lines 与动爻索引。
+                val validInputs = PythonSanyaoInput.toKotlinLines(rawInputs)
+                val yaobianList = listOf(PythonSanyaoInput.toKotlinMoving(rawInputs))
 
                 // 九爻排盘：复用三个报数，按文档规则归一到先天卦序（9→1、0→2 以 0 当 10）
-                val jiuyaoCodes = inputs.map { NineYaoCalculator.fromReport(it ?: 0) }
+                val jiuyaoCodes = rawInputs.map(NineYaoCalculator::fromReport)
+                // 小成图：动爻须用原始报数取余（如 20%6=2），不能在归一后取余（20→4 会错）。
+                // 原始报数在归一后丢失，故在此用原始 inputs 直接算好四天地数传给页面四。
+                val xiaochengCodes = XiaoChengTuCalculator.fromReportNumbers(rawInputs)
                 startActivity(
                     DivinationActivity.createIntent(
                         this,
                         validInputs,
                         yaobianList,
                         source = RecordSource.COUNTING,
-                        jiuyaoCodes = jiuyaoCodes
+                        jiuyaoCodes = jiuyaoCodes,
+                        xiaochengCodes = xiaochengCodes
                     )
                 )
             } else {
