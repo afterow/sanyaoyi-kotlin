@@ -204,17 +204,38 @@ class XiaoChengTuCalculatorTest {
     // ---- 三数起法：先天数 → 天地数 ----
 
     @Test
-    fun `先天三数123转天地数1641`() {
-        // 先天1乾→天地1、先天2兑→天地4、先天3离→天地6
-        // 本上=1、本下=第3数=6、之上=第2数=4、之下=第1数=1
-        assertEquals(listOf(1, 6, 4, 1), XiaoChengTuCalculator.fromXianTian3(listOf(1, 2, 3)))
+    fun `先天三数123本卦天泽履动爻3之卦乾为天`() {
+        // 第1数乾=本上、第2数兑=本下；第3数3取余6=动爻3。
+        // 本卦上乾下兑=天泽履（六爻下兑110+上乾111→动第3爻取反得乾为天）。
+        // 四数=[本上乾天地1, 本下兑天地4, 之上乾天地1, 之下乾天地1]
+        assertEquals(listOf(1, 4, 1, 1), XiaoChengTuCalculator.fromXianTian3(listOf(1, 2, 3)))
     }
 
     @Test
-    fun `先天三数326转天地数6546`() {
-        // 先天3离→天地6、先天2兑→天地4、先天6坎→天地5
-        // 本上=6、本下=第3数=5、之上=第2数=4、之下=第1数=6
-        assertEquals(listOf(6, 5, 4, 6), XiaoChengTuCalculator.fromXianTian3(listOf(3, 2, 6)))
+    fun `先天三数326本卦火泽睽动爻6之卦雷泽归妹`() {
+        // 第1数离=本上、第2数兑=本下；第3数6取余6=动爻6（余0当6）。
+        // 四数=[本上离天地6, 本下兑天地4, 之上震天地7, 之下兑天地4]
+        assertEquals(listOf(6, 4, 7, 4), XiaoChengTuCalculator.fromXianTian3(listOf(3, 2, 6)))
+    }
+
+    @Test
+    fun `先天三数352本卦火风鼎动爻2之卦火山旅_用户回归`() {
+        // 用户报 352 排错：旧法当「无动爻固定展开」错排。
+        // 正解：第1数离=本上、第2数巽=本下 → 本卦火风鼎；
+        //       第3数2取余6=动爻2 → 之卦上离下艮=火山旅；
+        //       四数=[6,8,6,3]，四正宫天盘「离离/巽艮」。
+        val nums = XiaoChengTuCalculator.fromXianTian3(listOf(3, 5, 2))
+        assertEquals(listOf(6, 8, 6, 3), nums)
+        val chart = XiaoChengTuCalculator.chart(nums!!)
+        assertNotNull(chart)
+        assertEquals("火风鼎", chart!!.benName)
+        assertEquals("火山旅", chart.zhiName)
+        assertEquals(9, chart.palaces.size)
+        // 四正宫天盘：本上离、本下巽、之上离、之下艮
+        assertEquals("离", chart.palace(9)!!.tianPan.name)
+        assertEquals("巽", chart.palace(1)!!.tianPan.name)
+        assertEquals("离", chart.palace(3)!!.tianPan.name)
+        assertEquals("艮", chart.palace(7)!!.tianPan.name)
     }
 
     @Test
@@ -222,9 +243,9 @@ class XiaoChengTuCalculatorTest {
         val nums = XiaoChengTuCalculator.fromXianTian3(listOf(1, 2, 3))!!
         val chart = XiaoChengTuCalculator.chart(nums)
         assertNotNull(chart)
-        assertEquals(listOf(1, 6, 4, 1), chart!!.numbers)
-        assertEquals("天火同人", chart.benName) // 本上乾、本下离 → 上乾下离
-        assertEquals("泽天夬", chart.zhiName)   // 之上兑、之下乾 → 上兑下乾
+        assertEquals(listOf(1, 4, 1, 1), chart!!.numbers)
+        assertEquals("天泽履", chart.benName) // 本上乾、本下兑 → 上乾下兑
+        assertEquals("乾为天", chart.zhiName) // 动爻3取反 → 乾为天
         assertEquals(9, chart.palaces.size)
     }
 

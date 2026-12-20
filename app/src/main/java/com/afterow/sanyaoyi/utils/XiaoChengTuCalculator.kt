@@ -260,23 +260,43 @@ object XiaoChengTuCalculator {
         List(4) { random.nextInt(10) + 1 }
 
     /**
-     * 三数起法（先天数转天地数）在本页的可复现落地：
-     * 报三个先天数（1-8），按卦名对应转成天地数，展开成小成图所需的四个天地数。
+     * 三数起法（先天数起卦）→ 小成图四天地数。
      *
-     * 展开规则（与九爻三才兜底一致）：
-     *   本卦上 = 第1数，本卦下 = 第3数，之卦上 = 第2数，之卦下 = 第1数。
-     * 三数不含动爻，之卦下卦沿用本卦上卦（无动爻以本卦之象相承），
-     * 使三数可完整排入小成图九宫。
+     * 三数为先天卦序（1-8，上/中/下 = 本上/本下/动爻）：
+     *   本卦上 = 第1数对应的卦，本卦下 = 第2数对应的卦；
+     *   动爻 = 第3数（对 6 取余，余 0 当 6，即 ((n-1)%6)+1），从下往上数；
+     *   之卦 = 本卦六爻在动爻位取反；
+     *   四数 = [本上天地数, 本下天地数, 之上天地数, 之下天地数]。
      *
-     * 例：先天 1,2,3(乾兑离) → 天地 1,6,4,1 → 天火同人之泽天夬；
-     *     先天 3,2,6(离兑坎) → 天地 6,5,4,6。
+     * 与九爻「卦序 + 动爻」口径一致：前两数定本卦，第三数定动爻，
+     * 不再用旧的「无动爻固定展开」（旧法把第三数当卦用，导致 352 被错排）。
+     *
+     * 例：先天 3,5,2 → 本卦上离下巽(火风鼎)、动爻2 → 之卦上离下艮(火山旅)
+     *     → 四数 [6,8,6,3]，对应四正宫天盘「离离/巽艮」。
+     *     先天 1,2,3 → 本卦上乾下兑(天泽履)、动爻3 → 之卦乾为天 → [1,4,1,1]；
+     *     先天 3,2,6 → 本卦上离下兑(火泽睽)、动爻6 → 之卦上震下兑(雷泽归妹) → [6,4,7,4]。
      *
      * @param xianTian 三个先天数，范围 1-8
      * @return 四个天地数（1-8），可直接传给 [chart]；输入非法返回 null
      */
     fun fromXianTian3(xianTian: List<Int>): List<Int>? {
         if (xianTian.size != 3 || xianTian.any { it !in 1..8 }) return null
-        fun conv(c: Int) = XIAN_TIAN_TO_TIAN_DI[c - 1]
-        return listOf(conv(xianTian[0]), conv(xianTian[2]), conv(xianTian[1]), conv(xianTian[0]))
+
+        // 前两数定本卦：先天序 1-8 直接对应 BAGUA_TABLE 下标 0-7
+        val benUpper = BAGUA_TABLE[xianTian[0] - 1]
+        val benLower = BAGUA_TABLE[xianTian[1] - 1]
+        // 第三数定动爻：对 6 取余，余 0 当 6（1..8 → 1..6）
+        val moving = ((xianTian[2] - 1) % 6) + 1
+
+        // 本卦六爻（下→上）：下卦三爻 + 上卦三爻
+        val benLines = benLower.lines + benUpper.lines
+        // 之卦：动爻位取反
+        val zhiLines = benLines.toMutableList().also { it[moving - 1] = 1 - it[moving - 1] }
+        val zhiLower = findGua(zhiLines.take(3))!!
+        val zhiUpper = findGua(zhiLines.drop(3))!!
+
+        // 卦 → 天地数：用先天序号反查映射表（卦的 index 即先天序 1-8）
+        fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]
+        return listOf(toTianDi(benUpper), toTianDi(benLower), toTianDi(zhiUpper), toTianDi(zhiLower))
     }
 }
