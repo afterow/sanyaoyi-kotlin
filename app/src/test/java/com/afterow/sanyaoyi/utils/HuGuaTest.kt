@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi.utils
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -22,20 +23,22 @@ class HuGuaTest {
     }
 
     @Test
-    fun `两个计算器互卦结果一致`() {
+    fun `单一计算器 坎变坤 四卦与十二宫齐全`() {
         // 三爻取奇偶 0/1 即阴阳，动中爻(索引1)
         val nums = listOf(0, 1, 0)      // 本卦坎
         val yao = listOf(1)             // 动中爻 → 变卦坤
 
-        val page1 = GuaCalculator().toggleElement(nums, yao)
-        val page2 = GuaCalculator2().calculateGua(nums, yao)
+        val result = GuaCalculator().toggleElement(nums, yao)
 
-        assertEquals("本卦", page1[GuaCalculator.INDEX_MAN_GUA], page2[12])
-        assertEquals("变卦", page1[GuaCalculator.INDEX_BIAN_GUA], page2[13])
-        assertEquals("互本应一致且为艮", "艮", page1[GuaCalculator.INDEX_HU_BEN])
-        assertEquals("互本应一致且为艮", "艮", page2[14])
-        assertEquals("互变应一致且为坤", "坤", page1[GuaCalculator.INDEX_HU_BIAN])
-        assertEquals("互变应一致且为坤", "坤", page2[15])
+        assertEquals("结果长度", GuaCalculator.RESULT_SIZE, result.size)
+        assertEquals("本卦", "坎", result[GuaCalculator.INDEX_MAN_GUA])
+        assertEquals("变卦", "坤", result[GuaCalculator.INDEX_BIAN_GUA])
+        assertEquals("互本应为艮", "艮", result[GuaCalculator.INDEX_HU_BEN])
+        assertEquals("互变应为坤", "坤", result[GuaCalculator.INDEX_HU_BIAN])
+        // 十二宫每格都应有卦名（合并两套实现后不再有第二份输出可对照，这里守住非空）
+        result.take(12).forEachIndexed { index, name ->
+            assertTrue("第 $index 宫不应为空", name.isNotBlank())
+        }
     }
 
     @Test
