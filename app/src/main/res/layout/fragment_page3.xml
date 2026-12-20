@@ -31,13 +31,19 @@
             android:textSize="13sp" />
 
         <!-- 洛书九宫：自下而上九位，按洛书方位排布 -->
-        <!-- 九爻盘面：卦例记录手势的专属感应区（仅此处上下滑动弹出） -->
-        <LinearLayout
+        <!-- 九爻盘面：卦例记录手势的专属感应区（仅此处上下滑动弹出）。
+             方框九宫与圆形洛书盘二选一显示，样式在「我的 → 排盘配置 → 显示」里切换 -->
+        <FrameLayout
             android:id="@+id/jiuyaoGrid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_gua_compass"
+            android:background="@drawable/bg_gua_compass">
+
+        <LinearLayout
+            android:id="@+id/jiuyaoBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:orientation="vertical"
             android:padding="6dp">
 
@@ -71,6 +77,14 @@
                 <TextView android:id="@+id/cell6" android:layout_width="0dp" android:layout_height="96dp" android:layout_weight="1" android:background="@drawable/border" android:gravity="center" android:textColor="?attr/appText" android:textSize="13sp" />
             </LinearLayout>
         </LinearLayout>
+
+        <!-- 圆形洛书盘：同一份九位数据，按洛书方位排在圆环上 -->
+        <com.afterow.sanyaoyi.widgets.NineYaoWheelView
+            android:id="@+id/jiuyaoWheel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+        </FrameLayout>
 
         <!-- 图例说明 -->
         <TextView

@@ -31,6 +31,8 @@ object PaipanPrefs {
     private const val K_SAVE_CHART = "save_chart"
     private const val K_BASIC = "basic_"        // 前缀 + 字段名
     private const val K_MAJOR = "major_"        // 前缀 + 字段名
+    private const val K_JIUYAO_WHEEL = "jiuyao_wheel" // 九爻盘面：true=圆形洛书盘，false=方框九宫
+    private const val K_XCT_WHEEL = "xiaocheng_wheel" // 小成图盘面：true=圆形洛书盘，false=方框九宫
     private const val K_SEAL_1 = "seal_1"       // 水墨分享印章一
     private const val K_SEAL_2 = "seal_2"       // 水墨分享印章二
 
@@ -121,6 +123,22 @@ object PaipanPrefs {
     fun fullYearView(context: Context): Boolean = prefs(context).getBoolean(K_FULL_YEAR_VIEW, false)
 
     fun saveChart(context: Context): Boolean = prefs(context).getBoolean(K_SAVE_CHART, true)
+
+    /** 九爻盘面是否用圆形洛书盘（默认方框九宫，与历史版本一致） */
+    fun jiuyaoWheel(context: Context): Boolean =
+        prefs(context).getBoolean(K_JIUYAO_WHEEL, false)
+
+    fun setJiuyaoWheel(context: Context, wheel: Boolean) {
+        prefs(context).edit().putBoolean(K_JIUYAO_WHEEL, wheel).apply()
+    }
+
+    /** 小成图盘面形态：true 圆形洛书盘，false 方框九宫（默认） */
+    fun xiaochengWheel(context: Context): Boolean =
+        prefs(context).getBoolean(K_XCT_WHEEL, false)
+
+    fun setXiaochengWheel(context: Context, wheel: Boolean) {
+        prefs(context).edit().putBoolean(K_XCT_WHEEL, wheel).apply()
+    }
 
     /**
      * 配置快照签名：把当前所有偏好拼成一个整数，用于判断「设置动过没有」。

@@ -628,8 +628,32 @@ class RenderScreensTest {
     @Test
     fun divination_jiuyao() = divinationAt(1, "24_divination_jiuyao")
 
+    /** 九爻盘圆形样式：切到「圆形」后同一卦应排出洛书圆图 */
+    @Test
+    fun divination_jiuyao_wheel() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setJiuyaoWheel(ctx, true)
+        try {
+            divinationAt(1, "24_divination_jiuyao_wheel")
+        } finally {
+            com.afterow.sanyaoyi.paipan.PaipanPrefs.setJiuyaoWheel(ctx, false)
+        }
+    }
+
     @Test
     fun divination_xiaocheng() = divinationAt(2, "24_divination_xiaocheng")
+
+    /** 小成图圆形样式：切到「圆形」后同一卦应排出洛书圆图 */
+    @Test
+    fun divination_xiaocheng_wheel() {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setXiaochengWheel(ctx, true)
+        try {
+            divinationAt(2, "24_divination_xiaocheng_wheel")
+        } finally {
+            com.afterow.sanyaoyi.paipan.PaipanPrefs.setXiaochengWheel(ctx, false)
+        }
+    }
 
     @Test
     @Config(qualifiers = "w411dp-h914dp-night-xxhdpi")

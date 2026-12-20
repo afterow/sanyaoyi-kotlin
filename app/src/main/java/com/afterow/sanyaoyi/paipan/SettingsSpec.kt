@@ -54,6 +54,15 @@ object SettingsSpec {
         Group("晚子时界定", "影响日柱归属", null, Kind.RADIO, sectOptions),
         Group("人元司令", "按流派取用事天干，影响细盘司令", null, Kind.RADIO, renYuanOptions),
         Group("四柱流运格式", "控制列序与阅读方向", null, Kind.RADIO, formatRows.flatMap { it.options }),
+        // 三爻（梅花）排盘第二页的盘面形态：与八字无关，但同属「排盘」页的呈现方式，放在本页最末
+        Group("九爻盘样式", "三爻排盘「九爻」页：方框九宫或圆形洛书盘", null, Kind.RADIO, listOf(
+            Option("box", "方框", "洛书九宫格"),
+            Option("wheel", "圆形", "洛书圆图"),
+        )),
+        Group("小成图盘样式", "三爻排盘「小成图」页：方框九宫或圆形洛书盘", null, Kind.RADIO, listOf(
+            Option("box", "方框", "洛书九宫格"),
+            Option("wheel", "圆形", "洛书圆图"),
+        )),
     )
 
     // ================= 页签 2 · 显示 =================

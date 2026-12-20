@@ -9,6 +9,8 @@ import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.databinding.FragmentPage3Binding
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
+import com.afterow.sanyaoyi.widgets.NineYaoWheelView
 import com.afterow.sanyaoyi.utils.BAGUA_TABLE
 import com.afterow.sanyaoyi.utils.NineYaoCalculator
 import com.afterow.sanyaoyi.utils.NineYaoPoems
@@ -77,6 +79,24 @@ class Page3Fragment : Fragment() {
             cells[pos.number]?.let { cell -> renderPosition(cell, pos) }
         }
 
+        // 盘面形态：方框九宫 / 圆形洛书盘，二选一显示（样式在排盘配置里切换）
+        val wheel = PaipanPrefs.jiuyaoWheel(requireContext())
+        binding.jiuyaoBox.visibility = if (wheel) View.GONE else View.VISIBLE
+        binding.jiuyaoWheel.visibility = if (wheel) View.VISIBLE else View.GONE
+        if (wheel) {
+            binding.jiuyaoWheel.cells = chart.positions.map { pos ->
+                NineYaoWheelView.Cell(
+                    number = pos.number,
+                    name = pos.meaning,
+                    head = "${pos.image}${pos.number}",
+                    yang = pos.line == 1,
+                    symbol = wheelSymbol(pos),
+                    verdict = pos.resultText(),
+                    color = AppColors.c(colorResFor(pos.master, pos.resolved))
+                )
+            }
+        }
+
         // 断语：由九爻顺逆状态实时推算，不查 JSON 静态 readings 表
         binding.poemReadings.text = chart.readings().joinToString("\n") { it.display() }
 
@@ -89,6 +109,14 @@ class Page3Fragment : Fragment() {
             binding.poemTitle.text = "解卦诗"
             binding.poemText.text = "（该卦解卦诗暂缺）"
         }
+    }
+
+    /** 方框盘用文字符号，圆盘用几何图形，两边取同一套语义 */
+    private fun wheelSymbol(pos: NineYaoCalculator.Position): NineYaoWheelView.Symbol = when {
+        pos.master -> if (pos.line == 1) NineYaoWheelView.Symbol.DONG else NineYaoWheelView.Symbol.JING
+        pos.resolved -> NineYaoWheelView.Symbol.HUA
+        pos.favorable -> NineYaoWheelView.Symbol.SHUN
+        else -> NineYaoWheelView.Symbol.NI
     }
 
     /** 渲染单个爻位：位名、爻象、书中同款符号（顺○/逆╳/可化⊕/主爻动静），主爻/可化着色 */

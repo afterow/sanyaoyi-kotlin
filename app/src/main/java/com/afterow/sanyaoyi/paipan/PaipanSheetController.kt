@@ -693,6 +693,8 @@ class PaipanSheetController(
             "晚子时界定" -> PaipanPrefs.sect(context).toString() == opt.value
             "人元司令" -> PaipanPrefs.renYuanType(context) == opt.value
             "界面主题" -> isThemeSelected(opt.value)
+            "九爻盘样式" -> PaipanPrefs.jiuyaoWheel(context) == (opt.value == "wheel")
+            "小成图盘样式" -> PaipanPrefs.xiaochengWheel(context) == (opt.value == "wheel")
             else -> false
         }
         val cell = LinearLayout(context).apply {
@@ -727,6 +729,8 @@ class PaipanSheetController(
             "晚子时界定" -> PaipanPrefs.setSect(context, opt.value.toInt())
             "人元司令" -> PaipanPrefs.setRenYuanType(context, opt.value)
             "界面主题" -> setTheme(opt.value)
+            "九爻盘样式" -> PaipanPrefs.setJiuyaoWheel(context, opt.value == "wheel")
+            "小成图盘样式" -> PaipanPrefs.setXiaochengWheel(context, opt.value == "wheel")
         }
         onSaved(group.title)
         renderContent()

@@ -9,7 +9,9 @@ import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.data.RecordSource
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.XiaoChengTuCalculator
+import com.afterow.sanyaoyi.widgets.XiaoChengWheelView
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -49,6 +51,12 @@ class Page4Fragment : Fragment() {
         }
 
         val numbers = initialNumbers()
+
+        // 盘面形态：方框九宫 / 圆形洛书盘，二选一显示（样式在排盘配置里切换）
+        val wheel = PaipanPrefs.xiaochengWheel(requireContext())
+        root.findViewById<View>(R.id.xctBox).visibility = if (wheel) View.GONE else View.VISIBLE
+        root.findViewById<View>(R.id.xctWheel).visibility = if (wheel) View.VISIBLE else View.GONE
+
         render(numbers)
         renderSource()
         renderRelationRules()
@@ -125,12 +133,38 @@ class Page4Fragment : Fragment() {
         chart.palaces.forEach { palace ->
             cells[palace.number]?.let { cell -> renderPalace(cell, palace) }
         }
+        renderWheel(chart)
 
         // 中宫归藏：精简为四正/四隅归藏所得上下卦与重卦，附归藏口诀
         root.findViewById<TextView>(R.id.xctGuiCangText).text = buildString {
             append("中宫 ${chart.centerHexName}　上${chart.centerUpper.name}·下${chart.centerLower.name}\n")
             append("四正归藏得上卦 ${chart.centerUpper.name}　四隅归藏得下卦 ${chart.centerLower.name}\n")
             append("归藏口诀：两卦三爻相对，同者阴、异者阳")
+        }
+    }
+
+    /** 圆形洛书盘：同一份九宫数据，按洛书区位画成圆图 */
+    private fun renderWheel(chart: XiaoChengTuCalculator.Chart) {
+        val wheel = root.findViewById<XiaoChengWheelView>(R.id.xctWheel) ?: return
+        wheel.cells = chart.palaces.map { palace ->
+            val isCenter = palace.hexName != null
+            XiaoChengWheelView.Cell(
+                number = palace.number,
+                head = if (isCenter) "中宫" else "${palace.position}${palace.number}",
+                name = if (isCenter) palace.hexName!! else palace.tianPan.name,
+                lines = palace.linesTopFirst().map { it == 1 },
+                foot = if (isCenter) {
+                    "归藏"
+                } else {
+                    buildString {
+                        append(palace.source)
+                        palace.relation?.result?.let { append("·$it") }
+                    }
+                },
+                color = AppColors.c(
+                    if (isCenter) R.color.app_text else resultColor(palace.relation?.result)
+                )
+            )
         }
     }
 
