@@ -148,8 +148,8 @@ class Page4Fragment : Fragment() {
             "$head\n${palace.hexName}\n归藏重卦\n中宫"
         } else {
             // 其余宫：卦名 + 竖排三爻 + 来源·吉凶
-            val lines = palace.tianPan.lines
-            val yao = lines.joinToString("\n") { if (it == 1) "━━━" else "━ ━" }
+            // linesTopFirst 把「下→上」的存储序翻成屏幕序，否则兑会画成巽、震会画成艮
+            val yao = palace.linesTopFirst().joinToString("\n") { if (it == 1) "━━━" else "━ ━" }
             val foot = buildString {
                 append(palace.source)
                 if (result != null) append("·$result")

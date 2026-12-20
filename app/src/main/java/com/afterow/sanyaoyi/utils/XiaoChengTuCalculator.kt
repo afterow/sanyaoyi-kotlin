@@ -67,10 +67,17 @@ object XiaoChengTuCalculator {
         val hexName: String? = null,   // 中宫六爻重卦名（如「山泽损」），仅中宫有值
         val hexLines: List<Int>? = null // 中宫六爻（下→上），仅中宫有值
     ) {
-        /** 中宫展示六爻重卦，其余宫展示天盘三爻 */
+        /**
+         * 竖排显示用的爻序：从上爻到初爻。
+         *
+         * [GuaInfo.lines] 与 [hexLines] 存的都是「下→上」（初爻在前），而屏幕是从上往下画，
+         * 直接用原序会把整个卦上下颠倒——兑(110)会画成巽、震(100)会画成艮。
+         */
+        fun linesTopFirst(): List<Int> = (hexLines ?: tianPan.lines).asReversed()
+
+        /** 中宫展示六爻重卦，其余宫展示天盘三爻（单行，上爻在前） */
         fun linesText(): String {
-            val lines = hexLines ?: tianPan.lines
-            return lines.joinToString("") { if (it == 1) "━━━" else "━　━" }
+            return linesTopFirst().joinToString("") { if (it == 1) "━━━" else "━　━" }
         }
     }
 

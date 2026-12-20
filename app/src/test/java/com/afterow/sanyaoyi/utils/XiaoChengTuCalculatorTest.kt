@@ -327,4 +327,29 @@ class XiaoChengTuCalculatorTest {
         val female = XiaoChengTuCalculator.fromDateTimeDoc(2026, 12, 19, 12, 50, 0, "女")
         assertEquals(4, female.size)
     }
+
+    // ---- 竖排爻序（屏幕从上往下） ----
+
+    @Test
+    fun `竖排爻序从上爻到初爻 兑不能画成巽`() {
+        fun palaceOf(name: String) = XiaoChengTuCalculator.Palace(
+            number = 9, position = "上中", diPan = "乾",
+            tianPan = gua(name), source = "本上", relation = null
+        )
+
+        // 兑三爻下→上是 110，屏幕从上往下应为 0(阴)、1(阳)、1(阳)
+        assertEquals(listOf(0, 1, 1), palaceOf("兑").linesTopFirst())
+        // 巽三爻下→上是 011，屏幕从上往下应为 1、1、0
+        assertEquals(listOf(1, 1, 0), palaceOf("巽").linesTopFirst())
+        // 震 100 → 屏幕 001；艮 001 → 屏幕 100
+        assertEquals(listOf(0, 0, 1), palaceOf("震").linesTopFirst())
+        assertEquals(listOf(1, 0, 0), palaceOf("艮").linesTopFirst())
+        // 乾坤坎离上下对称，正反一致
+        listOf("乾" to listOf(1, 1, 1), "坤" to listOf(0, 0, 0),
+            "坎" to listOf(0, 1, 0), "离" to listOf(1, 0, 1)).forEach { (name, expected) ->
+            assertEquals(name, expected, palaceOf(name).linesTopFirst())
+        }
+        // 单行文本同源：兑的第一段必须是断线
+        assertEquals("━　━━━━━━━", palaceOf("兑").linesText())
+    }
 }
