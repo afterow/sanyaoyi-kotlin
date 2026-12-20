@@ -89,12 +89,12 @@ class RenderScreensTest {
     }
 
     /**
-     * 第 3 页九爻盘面（jiuyaoGrid）在屏幕中的中心坐标。
-     * 生产代码只在该区域内、纵向滑动才弹出记录，故测试必须先切到第 3 页并定位九宫容器。
+     * 第 2 页九爻盘面（jiuyaoGrid）在屏幕中的中心坐标。
+     * 生产代码只在该区域内、纵向滑动才弹出记录，故测试必须先切到第 2 页并定位九宫容器。
      */
     private fun jiuyaoGridCenterInWindow(activity: com.afterow.sanyaoyi.DivinationActivity): FloatArray {
         val vp = activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.viewPager)
-        vp.setCurrentItem(2, false)
+        vp.setCurrentItem(1, false)
         shadowOf(Looper.getMainLooper()).idle()
         val grid = activity.findViewById<View>(R.id.jiuyaoGrid)
         if (grid == null || grid.width == 0 || grid.height == 0) {
@@ -134,7 +134,7 @@ class RenderScreensTest {
         ev.recycle()
     }
 
-    /** 模拟在第 3 页九爻盘中宫格内纵向滑动：走 Activity.dispatchTouchEvent 真实事件路径 */
+    /** 模拟在第 2 页九爻盘中宫格内纵向滑动：走 Activity.dispatchTouchEvent 真实事件路径 */
     private fun swipeOnJiuyaoGrid(activity: com.afterow.sanyaoyi.DivinationActivity, upward: Boolean = true) {
         val (x, y) = jiuyaoGridCenterInWindow(activity)
         // DOWN 必须落在中宫格内（中心 1/3 区域），故从中心起手；MOVE 200px 越过 48dp 阈值
@@ -152,8 +152,8 @@ class RenderScreensTest {
     }
 
     /**
-     * 四个卦页面均可在「中宫」区域纵向滑动唤出记录；点击/长按/横滑不触发。
-     * 页面 1/2 十二宫盘取盘面中心，页面 3/4 九宫盘取中宫格。
+     * 三个卦页面均可在「中宫」区域纵向滑动唤出记录；点击/长按/横滑不触发。
+     * 页面 1 十二宫盘取盘面中心，页面 2/3 九宫盘取中宫格。
      */
     @Test
     fun recordGestureOnAllPagesCenterVerticalSwipe() {
@@ -190,15 +190,9 @@ class RenderScreensTest {
         org.junit.Assert.assertTrue("第 1 页中宫纵滑应弹出记录", dialogShowing())
         dismissLatestDialog()
 
-        // 页面 2：盘面中心纵滑 → 应弹出
+        // 页面 2：九爻中宫点击（无位移）→ 不弹出
         vp.setCurrentItem(1, false)
         shadowOf(Looper.getMainLooper()).idle()
-        val (x2, y2) = viewPagerCenterInWindow(activity)
-        swipeAt(x2, y2)
-        org.junit.Assert.assertTrue("第 2 页中宫纵滑应弹出记录", dialogShowing())
-        dismissLatestDialog()
-
-        // 页面 3：九爻中宫点击（无位移）→ 不弹出
         val (x, y) = jiuyaoGridCenterInWindow(activity)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(1000))
@@ -206,21 +200,21 @@ class RenderScreensTest {
         shadowOf(Looper.getMainLooper()).idle()
         org.junit.Assert.assertFalse("九爻中宫点击/长按不应弹出记录", dialogShowing())
 
-        // 页面 3：九爻中宫横滑 → 不弹出
+        // 页面 2：九爻中宫横滑 → 不弹出
         dispatchMotion(activity, android.view.MotionEvent.ACTION_DOWN, x, y)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_MOVE, x + 200f, y)
         dispatchMotion(activity, android.view.MotionEvent.ACTION_UP, x + 200f, y)
         shadowOf(Looper.getMainLooper()).idle()
         org.junit.Assert.assertFalse("九爻中宫横滑不应弹出记录", dialogShowing())
 
-        // 页面 3：九爻中宫纵滑 → 应弹出
+        // 页面 2：九爻中宫纵滑 → 应弹出
         swipeOnJiuyaoGrid(activity)
         shadowOf(Looper.getMainLooper()).idle()
         org.junit.Assert.assertTrue("九爻中宫纵滑应弹出记录", dialogShowing())
         dismissLatestDialog()
 
-        // 页面 4：小成图中宫纵滑 → 应弹出
-        vp.setCurrentItem(3, false)
+        // 页面 3：小成图中宫纵滑 → 应弹出
+        vp.setCurrentItem(2, false)
         shadowOf(Looper.getMainLooper()).idle()
         val xct = activity.findViewById<View>(R.id.xct5)
         if (xct != null && (xct.width == 0 || xct.height == 0)) {
@@ -235,7 +229,7 @@ class RenderScreensTest {
         val x4 = xctLoc[0] + (xct?.width ?: widthPx) / 2f
         val y4 = xctLoc[1] + (xct?.height ?: 600) / 2f
         swipeAt(x4, y4)
-        org.junit.Assert.assertTrue("第 4 页中宫纵滑应弹出记录", dialogShowing())
+        org.junit.Assert.assertTrue("第 3 页中宫纵滑应弹出记录", dialogShowing())
         dismissLatestDialog()
     }
 
@@ -632,10 +626,10 @@ class RenderScreensTest {
     }
 
     @Test
-    fun divination_p2() = divinationAt(1, "24_divination_p2")
+    fun divination_jiuyao() = divinationAt(1, "24_divination_jiuyao")
 
     @Test
-    fun divination_p3() = divinationAt(2, "24_divination_p3")
+    fun divination_xiaocheng() = divinationAt(2, "24_divination_xiaocheng")
 
     @Test
     @Config(qualifiers = "w411dp-h914dp-night-xxhdpi")
@@ -707,7 +701,7 @@ class RenderScreensTest {
         // 分享只保留节气卡右上角箭头图标
         org.junit.Assert.assertNotNull("节气卡内应有分享图标", activity.findViewById<android.view.View>(R.id.cardShareButton))
 
-        // 第 3 页九爻盘面内纵向滑动应弹出记录浮窗（而非内嵌面板/跳页）；节气卡不被压缩
+        // 第 2 页九爻盘面内纵向滑动应弹出记录浮窗（而非内嵌面板/跳页）；节气卡不被压缩
         val hero = activity.findViewById<android.view.View>(R.id.scrollView1)
         val heroHeightBefore = hero.layoutParams.height
         swipeOnJiuyaoGrid(activity)

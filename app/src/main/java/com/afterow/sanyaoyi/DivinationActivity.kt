@@ -26,7 +26,6 @@ import com.afterow.sanyaoyi.data.DivinationRecord
 import com.afterow.sanyaoyi.data.RecordCodec
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.pageFrag.Page1Fragment
-import com.afterow.sanyaoyi.pageFrag.Page2Fragment
 import com.afterow.sanyaoyi.pageFrag.Page3Fragment
 import com.afterow.sanyaoyi.pageFrag.Page4Fragment
 import com.afterow.sanyaoyi.databinding.ActivityDivinationBinding
@@ -235,10 +234,10 @@ class DivinationActivity : AppCompatActivity() {
     private fun shareChart() {
         val viewPager = findViewById<ViewPager2>(R.id.viewPager)
         val fragment = (viewPager.adapter as ViewPagerAdapter).createFragment(viewPager.currentItem)
-        // 页面三九爻盘、页面四小成图盘各有独立九宫容器 id，避免与前两页 scrollView2 重名
+        // 页面二九爻盘、页面三小成图盘各有独立九宫容器 id，避免与十二宫页 scrollView2 重名
         val chartViewId = when (viewPager.currentItem) {
-            2 -> R.id.jiuyaoGrid
-            3 -> R.id.xctGrid
+            1 -> R.id.jiuyaoGrid
+            2 -> R.id.xctGrid
             else -> R.id.scrollView2
         }
         val chartView: View = fragment.requireView().findViewById(chartViewId)
@@ -254,10 +253,10 @@ class DivinationActivity : AppCompatActivity() {
     /**
      * 在 Activity 最顶层捕获触摸，绕开 ViewPager2 内部 RecyclerView 对事件的消费。
      * 只「观察」不消费：始终返回 super，左右翻页/点击等原有交互完全不受影响。
-     * 四个卦页面均可唤出，触发条件（全部满足）：按下点落在当前页「中宫」区域内
+     * 三个卦页面均可唤出，触发条件（全部满足）：按下点落在当前页「中宫」区域内
      * + 纵向滑动超过阈值且纵向为主。
-     *  - 页面 3/4 九宫盘：中宫格 cell5 / xct5；
-     *  - 页面 1/2 十二宫盘：取盘面容器中心 1/3 区域。
+     *  - 页面 2/3 九宫盘：中宫格 cell5 / xct5；
+     *  - 页面 1 十二宫盘：取盘面容器中心 1/3 区域。
      */
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         observeRecordGesture(event)
@@ -274,13 +273,13 @@ class DivinationActivity : AppCompatActivity() {
      */
     private fun centerRect(position: Int): FloatArray? {
         val centerId = when (position) {
-            2 -> R.id.cell5   // 九爻盘九宫中宫
-            3 -> R.id.xct5    // 小成图盘九宫中宫
-            else -> 0         // 页面 1/2 十二宫盘无独立中宫格，用盘面中心
+            1 -> R.id.cell5   // 九爻盘九宫中宫
+            2 -> R.id.xct5    // 小成图盘九宫中宫
+            else -> 0         // 页面 1 十二宫盘无独立中宫格，用盘面中心
         }
         val containerId = when (position) {
-            2 -> R.id.jiuyaoGrid
-            3 -> R.id.xctGrid
+            1 -> R.id.jiuyaoGrid
+            2 -> R.id.xctGrid
             else -> R.id.scrollView2
         }
         // 优先用独立中宫格；其尚未布局（宽高为 0）时回退到盘面容器中心 1/3 区域
@@ -379,7 +378,6 @@ class DivinationActivity : AppCompatActivity() {
 class ViewPagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activity) {
     private val fragments = listOf(
         Page1Fragment(),
-        Page2Fragment(),
         Page3Fragment(),
         Page4Fragment()
     )
