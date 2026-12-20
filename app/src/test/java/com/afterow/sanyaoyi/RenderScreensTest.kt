@@ -439,13 +439,15 @@ class RenderScreensTest {
 
         tabs.getTabAt(1)?.select()
         shadowOf(Looper.getMainLooper()).idle()
-        BaziActivity::class.java.getDeclaredMethod("shareChart")
-            .apply { isAccessible = true }
-            .invoke(activity)
+        // 分享长图已外提为 BaziShareRenderer，测试直接驱动控制器
+        activity.shareRenderer.share()
         shadowOf(Looper.getMainLooper()).idle()
-        val cache = java.io.File(activity.cacheDir, "bazi_chart.png")
+        // 分享图每次用带时间戳的新文件名，取缓存目录里最新的那张
+        val cache = activity.cacheDir.listFiles()
+            ?.filter { it.name.startsWith("bazi_chart_") && it.name.endsWith(".png") }
+            ?.maxByOrNull { it.lastModified() }
         val outDir = System.getProperty("screenshot.dir")?.let { java.io.File(it) }
-        if (cache.exists() && outDir != null) {
+        if (cache != null && outDir != null) {
             cache.copyTo(java.io.File(outDir, "13_bazi_share.png"), true)
         }
     }
