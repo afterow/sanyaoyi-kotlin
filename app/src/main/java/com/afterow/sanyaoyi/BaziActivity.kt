@@ -217,18 +217,8 @@ class BaziActivity : AppCompatActivity() {
     internal val baseStem: HeavenStem get() = vm.baseStem
     internal val isDayMaster: Boolean get() = vm.isDayMaster
 
-    /** 大运行：起运前小运合并为 1 格，接在大运前面，同一行同一列表，点击按下标分流 */
-    private val decadeAdapter = FortuneAdapter { position ->
-        if (position < minorCellCount) selectMinor(0)
-        else selectDecade(position - minorCellCount)
-    }
-    private val yearAdapter = FortuneAdapter { selectYear(it) }
-    private val monthAdapter = FortuneAdapter { selectMonth(it) }
-    private val dayAdapter = FortuneAdapter { selectDay(it) }
-    private val hourAdapter = FortuneAdapter { selectHour(it) }
-
-    /** 起运前小运合并后的格数：有小运则占 1 格，否则 0 */
-    private val minorCellCount: Int get() = if (vm.minors.isEmpty()) 0 else 1
+    /** 五排运程卡片（大运/流年/流月/流日/流时）的渲染与联动 */
+    internal lateinit var rows: BaziFortuneRows
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -244,6 +234,16 @@ class BaziActivity : AppCompatActivity() {
             colors = ui,
             leave = { finish() }
         )
+
+        rows = BaziFortuneRows(this, vm, binding).apply {
+            onTablesDirty = { if (tabIndex == 2) buildDetailTable() }
+            onFortuneChanged = {
+                if (taijiStem != null || taijiPicking) {
+                    updateTaijiBar()
+                    if (tabIndex == 1) buildBasicTable()
+                }
+            }
+        }
 
         // 顶栏避开状态栏
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -288,7 +288,7 @@ class BaziActivity : AppCompatActivity() {
         binding.noteAiButton.setOnClickListener { openAiBaziReading() }
         binding.noteAiSaveButton.setOnClickListener { saveAiReadingToNote() }
         binding.moreButton.setOnClickListener { showMoreMenu() }
-        binding.todayButton.setOnClickListener { jumpToToday() }
+        binding.todayButton.setOnClickListener { rows.jumpToToday() }
         binding.taijiState.setOnClickListener {
             if (!taijiPicking) {
                 taijiPicking = true
@@ -1201,285 +1201,10 @@ class BaziActivity : AppCompatActivity() {
             append(coloredSign(eightChar.bodySign))
         }
 
-        bindDecades()
+        rows.bindAll()
     }
 
     internal fun decadeIndexOfYear(year: Int): Int = vm.decadeIndexOfYear(year)
-
-    /** 今：把大运/流年/流月/流日全部定位到今天 */
-    private fun jumpToToday() {
-        val today = LocalDate.now()
-        val yearPos = years.indexOfFirst { it.year == today.year }
-        if (yearPos >= 0) {
-            if (yearPos != yearIndex) selectYear(yearPos)
-            binding.yearList.scrollToPosition(yearPos)
-        }
-        val year = years.getOrNull(yearIndex) ?: return
-        val monthPos = year.months.indexOfFirst { month ->
-            month.days.any {
-                it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
-            }
-        }
-        if (monthPos >= 0) selectMonth(monthPos) else bindMonths(resetSelection = true)
-        val dayPos = days.indexOfFirst {
-            it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
-        }
-        if (dayPos >= 0) selectDay(dayPos)
-        if (tabIndex == 2) buildDetailTable()
-    }
-
-    /** 大运行：小运（起运前逐年）接在大运前面，同一行同一列表 */
-    private fun bindDecades() {
-        submitDecades()
-        submitYears()
-        bindMonths(resetSelection = true)
-    }
-
-    /**
-     * 大运卡片列表 = 小运卡（起运前整体合成 1 格，样式同大运）+ 十步大运卡，共用一行，和问真一致。
-     * 小运卡顶部为起运前岁数范围，干支取起运前第一柱；选中位置用 [decadeListSelection] 统一映射。
-     */
-    private fun submitDecades() {
-        val stem = baseStem
-        val minorCards = if (minorCellCount == 0) emptyList() else {
-            val first = minors.first()
-            listOf(
-                FortuneCard(
-                    top = "小运\n1~${minors.size}岁",
-                    main = first.name,
-                    bottom = tenStarShort(stem.getTenStar(first.heavenStem).name),
-                    element = first.heavenStem.element.name,
-                    branchStar = branchStarShort(first.earthBranch, stem),
-                    stage = stem.getTerrain(first.earthBranch).name
-                )
-            )
-        }
-        val decadeCards = decades.map { decade ->
-            FortuneCard(
-                top = "${decade.startSixtyCycleYear.year}\n${decade.startAge}~${decade.startAge + 9}岁",
-                main = decade.sixtyCycle.name,
-                bottom = tenStarShort(stem.getTenStar(decade.sixtyCycle.heavenStem).name),
-                element = decade.sixtyCycle.heavenStem.element.name,
-                branchStar = branchStarShort(decade.sixtyCycle.earthBranch, stem),
-                stage = stem.getTerrain(decade.sixtyCycle.earthBranch).name
-            )
-        }
-        val cards = minorCards + decadeCards
-        val selected = when {
-            decadeListSelection in cards.indices -> decadeListSelection
-            minorCellCount > 0 && !vm.hasStartedFortune() -> 0
-            else -> (minorCellCount + decadeIndex).coerceIn(0, cards.lastIndex)
-        }
-        decadeListSelection = selected
-        binding.decadeList.adapter = decadeAdapter
-        decadeAdapter.submit(cards, selected)
-    }
-
-    /** 点击大运卡（已扣除小运偏移） */
-    private fun selectDecade(index: Int) {
-        decadeIndex = index
-        decadeListSelection = minorCellCount + index
-        submitDecades()
-        val decade = decades.getOrNull(index)
-        val today = LocalDate.now().year
-        yearIndex = when {
-            decade == null -> yearIndex
-            today in decade.startSixtyCycleYear.year..decade.endSixtyCycleYear.year ->
-                years.indexOfFirst { it.year == today }.coerceAtLeast(0)
-            else -> years.indexOfFirst { it.year == decade.startSixtyCycleYear.year }
-                .coerceAtLeast(0)
-        }
-        submitYears()
-        bindMonths(resetSelection = true)
-        binding.decadeList.scrollToPosition(decadeListSelection)
-        binding.yearList.scrollToPosition(yearIndex)
-        onFortuneChanged()
-    }
-
-    private fun submitYears() {
-        val stem = baseStem
-        val cards = years.map { year ->
-            FortuneCard(
-                top = if (year.year < birthTime.year) "${year.year}\n出生前"
-                else "${year.year}\n${year.year - birthTime.year + 1}岁",
-                main = year.sixtyCycle.name,
-                bottom = tenStarShort(stem.getTenStar(year.sixtyCycle.heavenStem).name),
-                element = year.sixtyCycle.heavenStem.element.name,
-                branchStar = branchStarShort(year.sixtyCycle.earthBranch, stem),
-                stage = stem.getTerrain(year.sixtyCycle.earthBranch).name
-            )
-        }
-        binding.yearList.adapter = yearAdapter
-        yearAdapter.submit(cards, yearIndex)
-        binding.yearList.scrollToPosition(yearIndex)
-    }
-
-    private fun selectYear(index: Int) {
-        yearIndex = index
-        val target = years.getOrNull(index)?.let { decadeIndexOfYear(it.year) } ?: -1
-        if (target >= 0 && target != decadeIndex) {
-            decadeIndex = target
-            decadeListSelection = minorCellCount + target
-            submitDecades()
-            binding.decadeList.scrollToPosition(decadeListSelection)
-        }
-        submitYears()
-        bindMonths(resetSelection = true)
-        binding.yearList.scrollToPosition(index)
-        onFortuneChanged()
-    }
-
-    /** 运程选中变化后，太极点提示与基本命盘需要跟着刷新 */
-    private fun onFortuneChanged() {
-        if (taijiStem != null || taijiPicking) {
-            updateTaijiBar()
-            if (tabIndex == 1) buildBasicTable()
-        }
-    }
-
-    /** 点击小运卡（大运行首格，起运前整体合成一格）：仅高亮，不联动流年 */
-    private fun selectMinor(index: Int) {
-        minorIndex = index
-        decadeListSelection = index
-        submitDecades()
-        binding.decadeList.scrollToPosition(index)
-    }
-
-    /** 流日：所选流月内的每一天 */
-    private fun bindDays() {
-        val year = years.getOrNull(yearIndex) ?: return
-        if (monthIndex < 0) {
-            days = emptyList()
-            hours = emptyList()
-            hourIndex = -1
-            binding.dayRow.visibility = View.GONE
-            binding.timeRow.visibility = View.GONE
-            return
-        }
-        if (!PaipanPrefs.major(this, "scroll_day")) {
-            binding.dayRow.visibility = View.GONE
-            hours = emptyList()
-            hourIndex = -1
-            binding.timeRow.visibility = View.GONE
-        }
-        val month = year.months.getOrNull(monthIndex) ?: return
-        days = month.days
-        val today = LocalDate.now()
-        dayIndex = days.indexOfFirst {
-            it.solarDay.month == today.monthValue && it.solarDay.day == today.dayOfMonth
-        }.coerceAtLeast(0)
-        submitDays()
-        // 流时：随所选流日联动，取该流日的 12 时辰
-        bindHours()
-    }
-
-    /** 流时：所选流日内的 12 时辰，跟随流日联动 */
-    private fun bindHours() {
-        val day = days.getOrNull(dayIndex)
-        if (day == null || !PaipanPrefs.major(this, "scroll_time")) {
-            hours = emptyList()
-            hourIndex = -1
-            binding.timeRow.visibility = View.GONE
-            return
-        }
-        hours = day.getHours()
-        // 默认定位到当前时辰（落在该流日时取 index，否则取 0）
-        val nowHour = LocalTime.now().hour
-        hourIndex = ((nowHour + 1) / 2) % 12
-        if (!hours.indices.contains(hourIndex)) hourIndex = 0
-        submitHours()
-        binding.timeRow.visibility = View.VISIBLE
-    }
-
-    private fun submitDays() {
-        val stem = baseStem
-        val cards = days.map { day ->
-            FortuneCard(
-                top = "${day.solarDay.month}/${day.solarDay.day}\n日",
-                main = day.sixtyCycle.name,
-                bottom = tenStarShort(stem.getTenStar(day.sixtyCycle.heavenStem).name),
-                element = day.sixtyCycle.heavenStem.element.name,
-                branchStar = branchStarShort(day.sixtyCycle.earthBranch, stem)
-            )
-        }
-        binding.dayList.adapter = dayAdapter
-        dayAdapter.submit(cards, dayIndex)
-    }
-
-    private fun selectDay(index: Int) {
-        dayIndex = index
-        submitDays()
-        bindHours()   // 流时随流日联动
-        if (tabIndex == 2) buildDetailTable()
-        binding.dayList.scrollToPosition(index)
-    }
-
-    private fun submitHours() {
-        val stem = baseStem
-        val cards = hours.map { hour ->
-            val cycle = hour.sixtyCycle
-            FortuneCard(
-                top = "${cycle.earthBranch.name}\n时",
-                main = cycle.name,
-                bottom = tenStarShort(stem.getTenStar(cycle.heavenStem).name),
-                element = cycle.heavenStem.element.name,
-                branchStar = branchStarShort(cycle.earthBranch, stem)
-            )
-        }
-        binding.timeList.adapter = hourAdapter
-        hourAdapter.submit(cards, hourIndex)
-    }
-
-    private fun selectHour(index: Int) {
-        hourIndex = index
-        submitHours()
-        if (tabIndex == 2) buildDetailTable()
-        binding.timeList.scrollToPosition(index)
-    }
-
-    private fun selectMonth(index: Int) {
-        monthIndex = index
-        binding.dayRow.visibility =
-            if (PaipanPrefs.major(this, "scroll_day")) View.VISIBLE else View.GONE
-        submitMonths()
-        bindDays()
-        if (tabIndex == 2) buildDetailTable()
-        binding.monthList.scrollToPosition(index)
-    }
-
-    private fun bindMonths(resetSelection: Boolean = false) {
-        if (years.getOrNull(yearIndex) == null) return
-        if (resetSelection) {
-            // 默认只选到流年，流月不选中，流日整排隐藏
-            monthIndex = -1
-            dayIndex = -1
-            days = emptyList()
-            hours = emptyList()
-            hourIndex = -1
-            binding.dayRow.visibility = View.GONE
-            binding.timeRow.visibility = View.GONE
-        }
-        submitMonths()
-        bindDays()
-    }
-
-    private fun submitMonths() {
-        val year = years.getOrNull(yearIndex) ?: return
-        val stem = baseStem
-        val cards = year.months.mapIndexed { index, month ->
-            FortuneCard(
-                top = TERMS.getOrElse(index) { "" } + "\n" +
-                    (month.days.firstOrNull()?.let { "${it.solarDay.month}/${it.solarDay.day}" } ?: ""),
-                main = month.sixtyCycle.name,
-                bottom = tenStarShort(stem.getTenStar(month.sixtyCycle.heavenStem).name),
-                element = month.sixtyCycle.heavenStem.element.name,
-                branchStar = branchStarShort(month.sixtyCycle.earthBranch, stem)
-            )
-        }
-        binding.monthList.adapter = monthAdapter
-        monthAdapter.submit(cards, monthIndex)
-        if (monthIndex >= 0) binding.monthList.scrollToPosition(monthIndex)
-    }
 
     // ---------------- 太极点（问真式：直接点命盘上的天干、藏干） ----------------
 
@@ -1516,10 +1241,7 @@ class BaziActivity : AppCompatActivity() {
     /** 换太极点后整盘重刷：表格、大运/小运/流年/流月/流日的十神都跟着换基准 */
     private fun refreshTables() {
         updateTaijiBar()
-        submitDecades()
-        submitYears()
-        submitMonths()
-        submitDays()
+        rows.refreshAll()
         when {
             tabIndex == 2 -> buildDetailTable()
             tabIndex == 1 -> buildBasicTable()
