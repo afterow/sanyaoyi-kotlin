@@ -38,7 +38,7 @@ class CountingActivityTest {
         assertEquals("1,1,4", started.getStringExtra(DivinationActivity.EXTRA_JIUYAO_CODES))
         // 三爻：对齐 Python 口径，binary(上→下)=[1,1,0] → 下→上 [0,1,1]
         assertEquals("0,1,1", started.getStringExtra(DivinationActivity.EXTRA_LIST_DATA))
-        // 动爻：阳数2%3=2（上→下 idx2）→ 下→上 idx0
+        // 动爻（三数之和口径）：sum=22 → (22-1)%3=0 → 下→上 idx0（初爻）
         assertEquals("0", started.getStringExtra(DivinationActivity.EXTRA_YAOBIAN_LIST))
     }
 }

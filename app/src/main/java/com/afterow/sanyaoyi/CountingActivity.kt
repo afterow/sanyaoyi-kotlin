@@ -45,7 +45,8 @@ class CountingActivity : AppCompatActivity() {
             val rawInputs = inputs.mapNotNull { it }
 
             if (rawInputs.size == 3) {  // 三个输入都必须有效
-                // 三爻排盘对齐 Python paipan.py：报数奇偶按「上→下」解释，动爻取阳数%3。
+                // 三爻排盘：报数奇偶按「上→下」解释成 lines（Python 口径），
+                // 动爻按用户确认的传统梅花口径取「三数之和%3，余0当3」。
                 // PythonSanyaoInput 负责把这套口径转成项目内部的「下→上」lines 与动爻索引。
                 val validInputs = PythonSanyaoInput.toKotlinLines(rawInputs)
                 val yaobianList = listOf(PythonSanyaoInput.toKotlinMoving(rawInputs))

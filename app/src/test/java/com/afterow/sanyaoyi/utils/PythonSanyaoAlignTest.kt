@@ -4,11 +4,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 三爻排盘对齐 Python paipan.py 的基准例子。
+ * 三爻排盘基准例子。
  *
- * 期望值来自 Python 真实输出（afterow/nonebot-plugin-sanyao 的
- * nonebot_plugin_sanyao/util/paipan.py::calculate_element_changes），
- * 断言 Kotlin 经 PythonSanyaoInput 转换后，本/变/互本/互变逐项一致。
+ * 2026-12-20 起动爻口径改为「三数之和 %3，余0当3」（传统梅花），
+ * 不再对齐 Python paipan.py 的「阳数个数 %3」。
+ * 本组 10 个基准 case 的报数多为 1/2（或 3/5/20 恰好同余），
+ * 两套口径在本组上结果相同，故期望值保持不变，仍作为回归基准。
+ *
+ * 区分两套口径的反例见 [三数和口径与Python阳数口径在报数147上分叉]：
+ * 报数 1,4,7 三数和→上爻(震)，Python 阳数→初爻(艮)。
+ *
+ * 期望值原始出处：afterow/nonebot-plugin-sanyao 的
+ * nonebot_plugin_sanyao/util/paipan.py::calculate_element_changes。
  */
 class PythonSanyaoAlignTest {
 
@@ -55,5 +62,21 @@ class PythonSanyaoAlignTest {
             listOf(PythonSanyaoInput.toKotlinMoving(listOf(1, 2, 2)))
         )
         assertEquals("艮", r[GuaCalculator.INDEX_MAN_GUA])
+    }
+
+    @Test
+    fun `三数和口径与Python阳数口径在报数147上分叉`() {
+        // 1,4,7：和=12 → (12-1)%3=2 → 上爻(idx2)动 → 本离变震、互坎/艮。
+        // 若退回 Python 阳数口径：偶偶奇 → 阳数1 → pythonIdx=1 → 下→上idx0 初爻动 → 艮。
+        // 此例专用于锁定「三数之和」口径，防止误改回阳数口径。
+        assertEquals(2, PythonSanyaoInput.toKotlinMoving(listOf(1, 4, 7)))
+        val r = GuaCalculator().toggleElement(
+            PythonSanyaoInput.toKotlinLines(listOf(1, 4, 7)),
+            listOf(PythonSanyaoInput.toKotlinMoving(listOf(1, 4, 7)))
+        )
+        assertEquals("离", r[GuaCalculator.INDEX_MAN_GUA])
+        assertEquals("震", r[GuaCalculator.INDEX_BIAN_GUA])
+        assertEquals("坎", r[GuaCalculator.INDEX_HU_BEN])
+        assertEquals("艮", r[GuaCalculator.INDEX_HU_BIAN])
     }
 }
