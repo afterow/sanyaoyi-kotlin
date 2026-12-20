@@ -11,98 +11,48 @@
     <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal">
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-        <!-- yao1 和动爻按钮1 -->
+        <!-- 统一可点击卦象控件：内部维护从下往上的 lines，点击某爻直接翻转并回调数据索引 -->
+        <com.afterow.sanyaoyi.widgets.HexagramGlyphView
+            android:id="@+id/yaoGlyph"
+            android:layout_width="200dp"
+            android:layout_height="300dp"
+            android:layout_marginLeft="28dp" />
+
+        <!-- 动爻按钮：从上到下对应上/中/初爻，映射交给 YaoOrder 边界函数 -->
         <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:layout_width="80dp"
+            android:layout_height="300dp"
+            android:orientation="vertical"
             android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/yao1"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="28dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="⚋"
-                android:textScaleX="3"
-                android:textSize="85sp"
-                tools:ignore="HardcodedText,TextSizeCheck,DuplicateSpeakableTextCheck" />
 
             <Button
                 android:id="@+id/dongyao1"
-                android:layout_width="80dp"
-                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:background="#00000000"
                 android:textColor="?attr/appText"
                 android:textSize="30dp"
                 android:text="◯" />
-
-        </LinearLayout>
-
-        <!-- yao2 和动爻按钮2 -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/yao2"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="28dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="⚋"
-                android:textScaleX="3"
-                android:textSize="85sp"
-                tools:ignore="HardcodedText,TextSizeCheck" />
 
             <Button
                 android:id="@+id/dongyao2"
-                android:layout_width="80dp"
-                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:background="#00000000"
                 android:textColor="?attr/appText"
                 android:textSize="30dp"
                 android:text="◯" />
 
-        </LinearLayout>
-
-        <!-- yao3 和动爻按钮3 -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
-
-            <TextView
-                android:id="@+id/yao3"
-                android:layout_width="200dp"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="28dp"
-                android:background="?android:attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:text="⚋"
-                android:textScaleX="3"
-                android:textSize="85sp"
-                tools:ignore="HardcodedText,TextSizeCheck" />
-
             <Button
                 android:id="@+id/dongyao3"
-                android:layout_width="80dp"
-                android:layout_height="match_parent"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
                 android:background="#00000000"
                 android:textColor="?attr/appText"
                 android:textSize="30dp"

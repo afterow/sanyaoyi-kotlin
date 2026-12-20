@@ -1,18 +1,17 @@
 package com.afterow.sanyaoyi
 
 import android.os.Bundle
-import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.utils.BAGUA_TABLE
+import com.afterow.sanyaoyi.utils.YaoOrder
+import com.afterow.sanyaoyi.widgets.HexagramGlyphView
 
 class SelectActivity : AppCompatActivity() {
 
-    private lateinit var yao1: TextView
-    private lateinit var yao2: TextView
-    private lateinit var yao3: TextView
+    private lateinit var yaoGlyph: HexagramGlyphView
     private lateinit var myButton: Button
     private lateinit var guaUpper: TextView
     private lateinit var guaMiddle: TextView
@@ -29,23 +28,11 @@ class SelectActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_select)
 
-        // 初始化爻的 TextView
-        yao1 = findViewById(R.id.yao1)
-        yao2 = findViewById(R.id.yao2)
-        yao3 = findViewById(R.id.yao3)
+        // 统一可点击卦象控件：初始三爻为阴（从下往上 [0,0,0]），内部负责翻转与方向转换
+        yaoGlyph = findViewById(R.id.yaoGlyph)
+        yaoGlyph.lines = listOf(0, 0, 0)
+        yaoGlyph.editable = true
         myButton = findViewById(R.id.anl1)
-
-        // 设置爻的点击事件监听器
-        val listener = View.OnClickListener { view ->
-            val yaoTextView = view as TextView
-            // 切换爻的显示
-            yaoTextView.text = if (yaoTextView.text == "⚋") "⚊" else "⚋"
-        }
-
-        // 为每个爻设置点击事件
-        yao1.setOnClickListener(listener)
-        yao2.setOnClickListener(listener)
-        yao3.setOnClickListener(listener)
 
         // 九爻三才卦选择器：点击循环切换先天序 1-8
         guaUpper = findViewById(R.id.guaUpper)
@@ -63,57 +50,31 @@ class SelectActivity : AppCompatActivity() {
             }
         }
 
-        // 初始化动爻按钮
-        val dongyao1: Button = findViewById(R.id.dongyao1)
-        val dongyao2: Button = findViewById(R.id.dongyao2)
-        val dongyao3: Button = findViewById(R.id.dongyao3)
-
-        // 设置动爻按钮的点击事件监听器
-        val dongyaoListener = View.OnClickListener { view ->
-            val button = view as Button
-            // 布局从上到下为 yao1(上爻)、yao2(中爻)、yao3(初爻)，
-            // 而 GuaCalculator / 存储约定动爻索引 0=初爻、2=上爻，故上下对调。
-            val index = when (button.id) {
-                R.id.dongyao1 -> 2
-                R.id.dongyao2 -> 1
-                R.id.dongyao3 -> 0
-                else -> -1
-            }
-            if (index != -1) {
-                if (yaobianList.contains(index)) {
-                    yaobianList.remove(index)
+        // 动爻按钮：从上到下对应上/中/初爻，用边界函数换成数据索引（不再硬编码 2/1/0）
+        val dongyaoButtons = listOf(
+            findViewById<Button>(R.id.dongyao1),
+            findViewById<Button>(R.id.dongyao2),
+            findViewById<Button>(R.id.dongyao3),
+        )
+        dongyaoButtons.forEachIndexed { screenRow, button ->
+            val dataIndex = YaoOrder.screenRowToDataIndex(screenRow, 3)
+            button.setOnClickListener {
+                if (yaobianList.contains(dataIndex)) {
+                    yaobianList.remove(dataIndex)
                     button.text = "◯"
                 } else {
-                    yaobianList.add(index)
+                    yaobianList.add(dataIndex)
                     button.text = "⊗"
                 }
             }
         }
 
-        // 为每个动爻按钮设置点击事件
-        dongyao1.setOnClickListener(dongyaoListener)
-        dongyao2.setOnClickListener(dongyaoListener)
-        dongyao3.setOnClickListener(dongyaoListener)
-
-        // 设置 myButton 的点击事件
+        // 排盘：控件的 lines 已是「从下往上」的数据方向，直接传给引擎，无需任何反转
         myButton.setOnClickListener {
-            val mutableList = mutableListOf<Int>()
-            // 布局从上到下为 yao1(上爻)、yao2(中爻)、yao3(初爻)，
-            // 而 createIntent/GuaCalculator 约定 lines 从下往上（索引 0=初爻），
-            // 故按 yao3→yao2→yao1 收集，避免本卦被上下颠倒（如艮被当成震）。
-            val views = listOf(yao3, yao2, yao1)
-            views.forEach {
-                if (it.text == "⚊") {
-                    mutableList.add(1)
-                } else {
-                    mutableList.add(0)
-                }
-            }
-
             startActivity(
                 DivinationActivity.createIntent(
                     this,
-                    mutableList,
+                    yaoGlyph.lines,
                     yaobianList,
                     source = RecordSource.MANUAL,
                     // 九爻三才卦序：由用户在界面指定的上/中/下三卦

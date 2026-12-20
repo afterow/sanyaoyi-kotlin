@@ -5,9 +5,11 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
+import com.afterow.sanyaoyi.utils.YaoOrder
 
 /**
  * 墨简风卦象小图：以横线绘制每一爻（阳爻整线、阴爻断线），动爻用朱砂色。
@@ -28,6 +30,26 @@ class HexagramGlyphView @JvmOverloads constructor(
     /** 动爻位置索引，从下往上（0 = 初爻）。命中的爻用朱砂色 */
     var changing: List<Int> = emptyList()
         set(value) { field = value; updateAccessibility(); invalidate() }
+
+    /**
+     * 是否可点击切换爻的阴阳（默认 false，不影响列表/详情等只读场景）。
+     * 开启后点击某一行会翻转该爻，并通过 [onLineToggled] 回调。
+     */
+    var editable: Boolean = false
+        set(value) {
+            field = value
+            isClickable = value
+            isFocusable = value
+        }
+
+    /**
+     * 点击某爻后的回调。
+     *
+     * 参数 [dataIndex] 是**数据索引**（从下往上，0 = 初爻），不是屏幕行号。
+     * 控件内部已用 [YaoOrder] 完成「屏幕从上往下 → 数据从下往上」的转换，
+     * 调用方拿到即可直接用于 lines 列表 / 传参，不必再反转。
+     */
+    var onLineToggled: ((dataIndex: Int) -> Unit)? = null
 
     init {
         // 卦象由 onDraw 绘制，TalkBack 默认读不到；声明为可访问并动态生成描述
@@ -96,5 +118,29 @@ class HexagramGlyphView @JvmOverloads constructor(
                 canvas.drawRect(RectF(w / 2f + gapHalf, top, w - padR, bottom), paint)
             }
         }
+    }
+
+    /**
+     * 切换指定**数据索引**的爻阴阳（点击与测试共用入口）。
+     * 翻转后 lines 即为最新状态，调用方直接读取即可，无需再处理方向。
+     */
+    fun toggleLine(dataIndex: Int) {
+        if (dataIndex !in lines.indices) return
+        lines = lines.toMutableList().also { it[dataIndex] = if (it[dataIndex] == 1) 0 else 1 }
+        onLineToggled?.invoke(dataIndex)
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!editable) return super.onTouchEvent(event)
+        if (event.action == MotionEvent.ACTION_UP && lines.isNotEmpty()) {
+            // 与 onDraw 同一套行高算法：屏幕第 0 行在最上，对应数据中最上那一爻
+            val rowH = height.toFloat() / lines.size
+            val screenRow = (event.y / rowH).toInt().coerceIn(0, lines.size - 1)
+            // 唯一的方向转换点：屏幕行号 → 数据索引
+            toggleLine(YaoOrder.screenRowToDataIndex(screenRow, lines.size))
+            performClick()
+            return true
+        }
+        return super.onTouchEvent(event)
     }
 }
