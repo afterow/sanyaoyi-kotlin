@@ -4,6 +4,7 @@ import com.afterow.sanyaoyi.R
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.databinding.ItemFortuneCardBinding
 import com.afterow.sanyaoyi.utils.ElementColors
@@ -33,11 +34,35 @@ class FortuneAdapter(
     private val items = mutableListOf<FortuneCard>()
     private var selectedIndex = -1
 
+    /**
+     * 增量提交：卡片只有「运程切换」和「选中高亮」两种变化。
+     * 数据本身不变时只重绘选中态的两格，不再整表重绑。
+     */
     fun submit(data: List<FortuneCard>, selected: Int) {
+        val sameData = items.size == data.size && items.indices.all { items[it] == data[it] }
+        if (sameData) {
+            val oldSelected = selectedIndex
+            selectedIndex = selected
+            if (oldSelected in items.indices) notifyItemChanged(oldSelected)
+            if (selected in items.indices && selected != oldSelected) notifyItemChanged(selected)
+            return
+        }
+        val old = items.toList()
+        val oldSelected = selectedIndex
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = data.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int) =
+                old[oldPos].main == data[newPos].main && old[oldPos].top == data[newPos].top
+            // 选中态不属于卡片数据，但要参与比较，否则选中挪到内容相同的另一格时不会重绘高亮
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) =
+                old[oldPos] == data[newPos] &&
+                    (oldPos == oldSelected) == (newPos == selected)
+        })
         items.clear()
         items.addAll(data)
         selectedIndex = selected
-        notifyDataSetChanged()
+        diff.dispatchUpdatesTo(this)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
