@@ -1,37 +1,17 @@
-// CI 环境直接走 Google/Maven 官方源：阿里云 gradle-plugin 镜像未同步 KSP 插件 marker，
-// 导致 CI 上 com.google.devtools.ksp 解析失败。本地仍用国内镜像加速。
+// 插件与依赖统一走 Google / Maven Central / Gradle 插件门户官方源。
+// 不再叠加阿里云镜像：镜像未同步 KSP 插件 marker，且与官方源混用时版本解析行为不一致。
 pluginManagement {
     repositories {
-        if (System.getenv("CI") == "true") {
-            google()
-            mavenCentral()
-            gradlePluginPortal()
-        } else {
-            maven { url = uri("https://maven.aliyun.com/repository/public") }
-            maven { url = uri("https://maven.aliyun.com/repository/gradle-plugin") }
-            google {
-                content {
-                    includeGroupByRegex("com\\.android.*")
-                    includeGroupByRegex("com\\.google.*")
-                    includeGroupByRegex("androidx.*")
-                }
-            }
-            mavenCentral()
-            gradlePluginPortal()
-        }
+        google()
+        mavenCentral()
+        gradlePluginPortal()
     }
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        if (System.getenv("CI") == "true") {
-            google()
-            mavenCentral()
-        } else {
-            maven { url = uri("https://maven.aliyun.com/repository/google") }
-            maven { url = uri("https://maven.aliyun.com/repository/public") }
-            mavenCentral()
-        }
+        google()
+        mavenCentral()
     }
 }
 

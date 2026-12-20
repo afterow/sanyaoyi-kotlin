@@ -81,13 +81,17 @@ dependencies {
 
 
     implementation(libs.androidx.activity)
-    // material 的布局依赖 constraintlayout：代码零引用，但组件主题需要它，
-    // 显式钉版本避免 material 声明的旧版被解析（离线环境尤其明显）
-    implementation(libs.androidx.constraintlayout)
-    // navigation 两件这套代码从未用过，但它是当前 fragment/savedstate 版本的来源，
-    // 直接删会把这些传递依赖降级到更旧的版本；等联网环境确认后再删
-    implementation(libs.androidx.navigation.fragment.ktx)
-    implementation(libs.androidx.navigation.ui.ktx)
+
+    // 只对齐「传递依赖被解析成哪个版本」，不新增任何代码可用的库：
+    //  - material 的主题/布局需要 constraintlayout，但它声明的是 2.2.1
+    //  - appcompat 声明 fragment 1.5.4 / savedstate 1.4.0，比本项目其余依赖要求的更旧
+    // 钉成实际使用且经过回归的版本，避免依赖图随上游 pom 漂移
+    constraints {
+        implementation(libs.androidx.constraintlayout)
+        implementation(libs.androidx.fragment)
+        implementation(libs.androidx.savedstate)
+        implementation(libs.androidx.savedstate.android)
+    }
     testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
@@ -96,15 +100,10 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    // CI 用 Maven 官方源下载 android-all：阿里云镜像的 jar 带损坏的 INDEX.LIST，
-    // 在 Gradle 9 的 classloader 下会触发 InvalidJarIndexError。本地仍走阿里云加速。
-    if (System.getenv("CI") == "true") {
-        systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
-        systemProperty("robolectric.dependency.repo.id", "mavenCentral")
-    } else {
-        systemProperty("robolectric.dependency.repo.url", "https://maven.aliyun.com/repository/public")
-        systemProperty("robolectric.dependency.repo.id", "aliyun")
-    }
+    // android-all 统一从 Maven 官方源下载：镜像上的 jar 带损坏的 INDEX.LIST，
+    // 在 Gradle 9 的 classloader 下会触发 InvalidJarIndexError。
+    systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+    systemProperty("robolectric.dependency.repo.id", "mavenCentral")
     systemProperty(
         "screenshot.dir",
         (project.findProperty("screenshotDir") ?: "${layout.buildDirectory.get()}/screenshots").toString()
