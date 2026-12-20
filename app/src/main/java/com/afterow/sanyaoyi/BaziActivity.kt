@@ -112,6 +112,12 @@ class BaziActivity : AppCompatActivity() {
     /** 是否已经完成首次渲染；用于 onResume 时判断是否需要按最新排盘配置重绘表格 */
     private var hasRendered = false
 
+    /** 上次渲染时的排盘配置签名，与 [PaipanPrefs.signature] 比对决定要不要重绘 */
+    private var prefsSignature = 0
+
+    /** 基本信息面板是否已构建（含 330dp 天体图，重建代价最大），构建过就复用 */
+    private var infoPanelBuilt = false
+
     // View 引用与适配器属于 UI 层，仍由 Activity 持有
     internal var detailShenShaLabel: TextView? = null
     internal val detailShenShaCells = mutableListOf<TextView>()
@@ -326,6 +332,8 @@ class BaziActivity : AppCompatActivity() {
         setupRecycler(binding.yearList)
         setupRecycler(binding.monthList)
         setupRecycler(binding.dayList)
+        // 适配器随 Activity 只绑定一次：之后每次刷新只 submit 数据，
+        // 不再重复 `list.adapter = adapter`（那会丢掉旧 adapter 上的滚动/动画状态，也白跑一次重绑）
 
         listOf("基本信息", "基本命盘", "专业细盘", "断事笔记").forEach {
             binding.tabs.addTab(binding.tabs.newTab().setText(it))
@@ -355,6 +363,8 @@ class BaziActivity : AppCompatActivity() {
         // 排盘与大运生成是纯数据计算，放到后台线程；结果写回 vm 后回主线程渲染 UI
         lifecycleScope.launch {
             vm.computeAll()
+            infoPanelBuilt = false
+            binding.basicInfoPanel.removeAllViews()
             renderUi()
             hasRendered = true
         }
@@ -362,11 +372,16 @@ class BaziActivity : AppCompatActivity() {
 
     /**
      * 从「我的 → 排盘配置」返回时，字段显示开关可能已变化。
-     * 仅重绘当前表格（读最新 PaipanPrefs），不重算排盘数据，避免首次进入时重复渲染。
+     * 用配置签名判断「到底动没动过」：签名一致直接跳过，避免每次回前台都整页重建；
+     * 真变了才清掉缓存的基本信息面板并重绘当前页签。
      */
     override fun onResume() {
         super.onResume()
-        if (hasRendered) applyTab()
+        if (!hasRendered) return
+        if (PaipanPrefs.signature(this) == prefsSignature) return
+        infoPanelBuilt = false
+        binding.basicInfoPanel.removeAllViews()
+        applyTab()
     }
 
     /** 主线程渲染：vm 数据已由 computeAll 就绪 */
@@ -422,11 +437,14 @@ class BaziActivity : AppCompatActivity() {
             updateTaijiBar()
         }
         when {
-            isInfo -> buildBasicInfo()
+            // 基本信息面板内容只依赖排盘数据与配置，构建一次后复用；数据或配置变了才由外部置位重建
+            isInfo -> if (!infoPanelBuilt) buildBasicInfo()
             isNote -> bindNote()
             tabIndex == 2 -> buildDetailTable()
             else -> buildBasicTable()
         }
+        // 记下本次渲染用的配置快照，供 onResume 比对
+        prefsSignature = PaipanPrefs.signature(this)
     }
 
     /**
@@ -756,6 +774,7 @@ class BaziActivity : AppCompatActivity() {
                 setOnClickListener { showShenShaListDialog(allShenSha) }
             })
         }
+        infoPanelBuilt = true
     }
 
     private fun chooseCity() {

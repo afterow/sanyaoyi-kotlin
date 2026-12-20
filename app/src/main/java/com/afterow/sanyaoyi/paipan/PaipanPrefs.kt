@@ -122,6 +122,15 @@ object PaipanPrefs {
 
     fun saveChart(context: Context): Boolean = prefs(context).getBoolean(K_SAVE_CHART, true)
 
+    /**
+     * 配置快照签名：把当前所有偏好拼成一个整数，用于判断「设置动过没有」。
+     * 只做内存内比较，不落盘、不进备份；键值任何一项变化都会得到不同签名。
+     */
+    fun signature(context: Context): Int = prefs(context).all.entries
+        .sortedBy { it.key }
+        .joinToString("|") { "${it.key}=${it.value}" }
+        .hashCode()
+
     /** 水墨分享印章文字（去掉首尾空白，空串回退默认值） */
     fun seal1(context: Context): String =
         prefs(context).getString(K_SEAL_1, DEFAULT_SEAL_1)?.trim()?.ifBlank { DEFAULT_SEAL_1 } ?: DEFAULT_SEAL_1
