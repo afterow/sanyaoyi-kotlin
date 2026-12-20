@@ -55,12 +55,17 @@ class NineYaoWheelView @JvmOverloads constructor(
     var cells: List<Cell> = emptyList()
         set(value) {
             field = value
+            // 绘制顺序（天九到地一）在赋值时排一次，onDraw 直接复用，避免每帧新建列表
+            ordered = value.sortedByDescending { it.number }
             contentDescription = value.sortedByDescending { it.number }.joinToString("；") {
                 "${it.head}${if (it.yang) "阳爻" else "阴爻"}${it.verdict}"
             }
             requestLayout()
             invalidate()
         }
+
+    /** 九爻列自上而下的绘制顺序（天九→地一），随 [cells] 更新 */
+    private var ordered: List<Cell> = emptyList()
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float): Float = v * density
@@ -226,7 +231,7 @@ class NineYaoWheelView @JvmOverloads constructor(
         val verdictLeft = w * 0.68f
         val barHalfHeight = dp(1.4f)
 
-        cells.sortedByDescending { it.number }.forEachIndexed { index, cell ->
+        ordered.forEachIndexed { index, cell ->
             val rowTop = top + dp(14f) + rowH * index
             val baseline = rowTop + rowH * 0.66f
             val centerY = rowTop + rowH * 0.50f
