@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-   Sample backup rules file; uncomment and customize as necessary.
-   See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
+  备份规则（API 30 及以下走 fullBackupContent）。
+  只排除凭据类文件，其余用户数据（卦例库、笔记、阅读进度）照常备份迁移。
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- AI 端点配置含用户自带 API Key，不进云备份、不随换机迁移 -->
+    <exclude domain="sharedpref" path="ai.xml" />
+    <!-- WebDAV 备份凭据（地址/账号/密码）同理 -->
+    <exclude domain="sharedpref" path="webdav.xml" />
 </full-backup-content>

@@ -185,8 +185,16 @@ class AiSettingsActivity : AppCompatActivity() {
             return
         }
         AiConfig.save(this, cfg.apiKey, cfg.baseUrl, cfg.model)
-        binding.aiStatus.text = "已保存。密钥：${AiConfig.get(this).maskedKey}\n端点：${AiConfig.get(this).normalizedBaseUrl}/v1/chat/completions"
-        Toast.makeText(this, "配置已保存", Toast.LENGTH_SHORT).show()
+        val saved = AiConfig.get(this)
+        val plain = saved.normalizedBaseUrl.startsWith("http://", ignoreCase = true)
+        val hint = if (plain) {
+            "\n⚠ 该端点走 http 明文：API Key 与提问内容会以明文经过网络，除本机/可信内网外建议改用 https。"
+        } else {
+            ""
+        }
+        binding.aiStatus.text =
+            "已保存。密钥：${saved.maskedKey}\n端点：${saved.normalizedBaseUrl}/v1/chat/completions$hint"
+        Toast.makeText(this, if (plain) "已保存（明文端点，注意密钥泄露风险）" else "配置已保存", Toast.LENGTH_SHORT).show()
     }
 
     private fun test() {

@@ -67,13 +67,9 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    implementation(libs.androidx.constraintlayout)
-    implementation(libs.androidx.lifecycle.livedata.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.androidx.navigation.fragment.ktx)
-    implementation(libs.androidx.navigation.ui.ktx)
 
     implementation(libs.tyme4j)
     implementation(libs.brotli.dec) // 学堂正文 Brotli 解压
@@ -85,6 +81,13 @@ dependencies {
 
 
     implementation(libs.androidx.activity)
+    // material 的布局依赖 constraintlayout：代码零引用，但组件主题需要它，
+    // 显式钉版本避免 material 声明的旧版被解析（离线环境尤其明显）
+    implementation(libs.androidx.constraintlayout)
+    // navigation 两件这套代码从未用过，但它是当前 fragment/savedstate 版本的来源，
+    // 直接删会把这些传递依赖降级到更旧的版本；等联网环境确认后再删
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
     testImplementation(libs.junit)
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.test:core:1.7.0")
