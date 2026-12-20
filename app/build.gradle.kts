@@ -62,6 +62,19 @@ android {
     }
 }
 
+// 截图类用例（Robolectric 整页渲染）单跑很吃内存，可按需单独筛：
+//   默认全跑；-PskipScreenshots 只跑逻辑；-PonlyScreenshots 只跑截图
+tasks.withType<Test>().configureEach {
+    useJUnit {
+        if (providers.gradleProperty("onlyScreenshots").isPresent) {
+            includeCategories("com.afterow.sanyaoyi.testing.ScreenshotTest")
+        }
+        if (providers.gradleProperty("skipScreenshots").isPresent) {
+            excludeCategories("com.afterow.sanyaoyi.testing.ScreenshotTest")
+        }
+    }
+}
+
 dependencies {
 
     implementation(libs.androidx.core.ktx)

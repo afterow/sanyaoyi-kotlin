@@ -5,6 +5,8 @@ import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import org.junit.Test
+import org.junit.experimental.categories.Category
+import com.afterow.sanyaoyi.testing.ScreenshotTest
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -16,6 +18,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
+@Category(ScreenshotTest::class)
 class RenderSchoolTest {
 
     private val widthPx = 1233

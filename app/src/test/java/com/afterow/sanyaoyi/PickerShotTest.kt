@@ -7,6 +7,8 @@ import android.os.Looper
 import android.view.View
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Test
+import org.junit.experimental.categories.Category
+import com.afterow.sanyaoyi.testing.ScreenshotTest
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -27,6 +29,7 @@ import java.time.LocalDateTime
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
+@Category(ScreenshotTest::class)
 class PickerShotTest {
 
     private val widthPx = 1233

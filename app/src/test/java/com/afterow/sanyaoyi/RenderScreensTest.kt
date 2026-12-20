@@ -12,6 +12,8 @@ import java.util.concurrent.Executors
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import org.junit.experimental.categories.Category
+import com.afterow.sanyaoyi.testing.ScreenshotTest
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -24,6 +26,7 @@ import java.time.LocalDateTime
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
+@Category(ScreenshotTest::class)
 class RenderScreensTest {
 
     private val widthPx = 1233
