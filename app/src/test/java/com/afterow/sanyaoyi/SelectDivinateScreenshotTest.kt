@@ -32,7 +32,9 @@ class SelectDivinateScreenshotTest {
 
     private val widthPx = 1233
     private val heightPx = 2742
-    private val outDir = File("/workspace/select-divinate-shots")
+    // 输出目录必须相对项目根且可写：CI runner 上没有 /workspace，写死绝对路径会 FileNotFoundException。
+    // 用 build/ 下的目录，本地与 CI 均可写，且被 gitignore，不污染版本库。
+    private val outDir = File(System.getProperty("user.dir"), "build/screenshots/select-divinate")
 
     private fun shot(view: View, name: String) {
         shadowOf(Looper.getMainLooper()).idle()
