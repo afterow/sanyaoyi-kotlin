@@ -35,6 +35,7 @@ object PaipanPrefs {
     private const val K_XCT_WHEEL = "xiaocheng_wheel" // 小成图盘面：true=圆形洛书盘，false=方框九宫
     private const val K_SEAL_1 = "seal_1"       // 水墨分享印章一
     private const val K_SEAL_2 = "seal_2"       // 水墨分享印章二
+    private const val K_SIG = "sig_version"     // 配置变更版本号（每次写入自增）
 
     const val DEFAULT_SEAL_1 = "清和子"
     const val DEFAULT_SEAL_2 = "观命"
@@ -128,26 +129,20 @@ object PaipanPrefs {
     fun jiuyaoWheel(context: Context): Boolean =
         prefs(context).getBoolean(K_JIUYAO_WHEEL, false)
 
-    fun setJiuyaoWheel(context: Context, wheel: Boolean) {
-        prefs(context).edit().putBoolean(K_JIUYAO_WHEEL, wheel).apply()
-    }
+    fun setJiuyaoWheel(context: Context, wheel: Boolean) = edit(context) { putBoolean(K_JIUYAO_WHEEL, wheel) }
 
     /** 小成图盘面形态：true 圆形洛书盘，false 方框九宫（默认） */
     fun xiaochengWheel(context: Context): Boolean =
         prefs(context).getBoolean(K_XCT_WHEEL, false)
 
-    fun setXiaochengWheel(context: Context, wheel: Boolean) {
-        prefs(context).edit().putBoolean(K_XCT_WHEEL, wheel).apply()
-    }
+    fun setXiaochengWheel(context: Context, wheel: Boolean) = edit(context) { putBoolean(K_XCT_WHEEL, wheel) }
 
     /**
-     * 配置快照签名：把当前所有偏好拼成一个整数，用于判断「设置动过没有」。
-     * 只做内存内比较，不落盘、不进备份；键值任何一项变化都会得到不同签名。
+     * 配置签名：每次写入偏好时自增的版本号，用于判断「设置动过没有」。
+     * 只做内存内比较，不落盘、不进备份；任何一次 [edit] 都会得到新值，
+     * 不必再全量扫描偏好做字符串拼接。
      */
-    fun signature(context: Context): Int = prefs(context).all.entries
-        .sortedBy { it.key }
-        .joinToString("|") { "${it.key}=${it.value}" }
-        .hashCode()
+    fun signature(context: Context): Int = prefs(context).getInt(K_SIG, 0)
 
     /** 水墨分享印章文字（去掉首尾空白，空串回退默认值） */
     fun seal1(context: Context): String =
@@ -208,7 +203,11 @@ object PaipanPrefs {
         for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, k != "scroll_time")
     }
 
+    /** 统一写入入口：写完顺带把配置签名版本号加一 */
     private inline fun edit(context: Context, block: SharedPreferences.Editor.() -> Unit) {
-        prefs(context).edit().apply(block).apply()
+        val p = prefs(context)
+        val next = p.getInt(K_SIG, 0) + 1
+        // putInt 放在 block 之后：reset() 里的 clear() 不会把签名一起抹掉
+        p.edit().apply(block).putInt(K_SIG, next).apply()
     }
 }
