@@ -6,18 +6,22 @@ import android.os.Bundle
 import com.afterow.sanyaoyi.utils.ShenSha
 import com.afterow.sanyaoyi.utils.ShiShen
 import com.afterow.sanyaoyi.utils.NineYaoPoems
+import com.afterow.sanyaoyi.utils.StartupTrace
 import java.util.WeakHashMap
 
 class SanyaoApp : Application() {
     /** 每个 Activity 实例创建时所处的主题版本；resume 时比对，变化则重建应用新主题 */
     private val activityRevisions = WeakHashMap<Activity, Int>()
 
+    /** 冷启动首帧是否已上报，避免每次回到前台都重复 reportFullyDrawn */
+    private var fullyDrawn = false
+
     override fun onCreate() {
         super.onCreate()
         // 先恢复深浅模式，再初始化带主题的颜色缓存
-        Appearance.applySaved(this)
-        AppColors.init(this)
-        ThemeManager.applySaved(this)
+        StartupTrace.section("appearance") { Appearance.applySaved(this) }
+        StartupTrace.section("colors") { AppColors.init(this) }
+        StartupTrace.section("theme") { ThemeManager.applySaved(this) }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) {
                 applyTheme(activity)
@@ -31,6 +35,12 @@ class SanyaoApp : Application() {
             override fun onActivityResumed(activity: Activity) {
                 // 主题切换后返回已有页面：版本不一致则重建，确保整页（含 Fragment）换肤
                 if (activity.isFinishing || activity.isDestroyed) return
+                // 冷启动首个非闪屏页面画出第一帧后上报「完全可交互」，
+                // adb logcat 里 AM_FullyDrawn 就是可比的启动耗时口径
+                if (!fullyDrawn && activity !is SplashActivity) {
+                    fullyDrawn = true
+                    activity.window?.decorView?.post { activity.reportFullyDrawn() }
+                }
                 val created = activityRevisions[activity]
                 val now = ThemeManager.revision(activity)
                 if (created != null && created != now) {
@@ -54,8 +64,10 @@ class SanyaoApp : Application() {
             }
         })
         // 释义 JSON 改为首次访问时懒加载，避免冷启动时同步解析 assets 拖慢启动
-        ShenSha.init(this)
-        ShiShen.init(this)
-        NineYaoPoems.init(this)
+        StartupTrace.section("desc-init") {
+            ShenSha.init(this)
+            ShiShen.init(this)
+            NineYaoPoems.init(this)
+        }
     }
 }
