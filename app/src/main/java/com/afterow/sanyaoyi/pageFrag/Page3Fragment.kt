@@ -104,12 +104,30 @@ class Page3Fragment : Fragment() {
         // 解卦诗（诗文本身无算法，仍从原书数据读取）
         val poem = NineYaoPoems.poem(chart.code)
         if (poem != null && poem.lines.isNotEmpty()) {
-            binding.poemTitle.text = "解卦诗 · ${chart.code} ${chart.upper.name}${chart.middle.name}${chart.lower.name}"
-            binding.poemText.text = poem.poemText()
+            showPoem(chart, poem)
         } else {
             binding.poemTitle.text = "解卦诗"
             binding.poemText.text = "（该卦解卦诗暂缺）"
+            // 诗句数据 185K，主线程不解析：这里先占位，后台解析完成后补全文案
+            if (!NineYaoPoems.isLoaded()) {
+                NineYaoPoems.onLoadedOnce { fillPoemLater(chart) }
+            }
         }
+    }
+
+    /** 诗句在后台解析完成后回调：只补解卦诗那一段，不重排整页 */
+    private fun fillPoemLater(chart: NineYaoCalculator.Chart) {
+        if (!isAdded || view == null) return
+        val poem = NineYaoPoems.poem(chart.code) ?: return
+        if (poem.lines.isEmpty()) return
+        showPoem(chart, poem)
+    }
+
+    /** 解卦诗标题与正文的唯一渲染入口，首帧与异步补全共用 */
+    private fun showPoem(chart: NineYaoCalculator.Chart, poem: NineYaoPoems.Poem) {
+        binding.poemTitle.text =
+            "解卦诗 · ${chart.code} ${chart.upper.name}${chart.middle.name}${chart.lower.name}"
+        binding.poemText.text = poem.poemText()
     }
 
     /** 方框盘用文字符号，圆盘用几何图形，两边取同一套语义 */

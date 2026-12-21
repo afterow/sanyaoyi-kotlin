@@ -25,11 +25,25 @@ class HexagramGlyphView @JvmOverloads constructor(
 
     /** 阴阳：1 为阳爻（整线），0 为阴爻（断线），从下往上 */
     var lines: List<Int> = emptyList()
-        set(value) { field = value; updateAccessibility(); invalidate() }
+        set(value) {
+            field = value
+            changingFlags = BooleanArray(value.size) { it in changing }
+            updateAccessibility()
+            invalidate()
+        }
 
     /** 动爻位置索引，从下往上（0 = 初爻）。命中的爻用朱砂色 */
     var changing: List<Int> = emptyList()
-        set(value) { field = value; updateAccessibility(); invalidate() }
+        set(value) {
+            field = value
+            // 判词绘制每帧都要问「这一爻是不是动爻」，先摊平成布尔数组，省掉每帧的 contains 扫描
+            changingFlags = BooleanArray(lines.size.coerceAtLeast(value.maxOrNull()?.plus(1) ?: 0)) { it in value }
+            updateAccessibility()
+            invalidate()
+        }
+
+    /** [changing] 的摊平结果，下标即爻位，onDraw 直接查 */
+    private var changingFlags = BooleanArray(0)
 
     /**
      * 是否可点击切换爻的阴阳（默认 false，不影响列表/详情等只读场景）。
@@ -84,6 +98,9 @@ class HexagramGlyphView @JvmOverloads constructor(
         style = Paint.Style.FILL
     }
 
+    /** onDraw 复用的矩形，避免列表滚动时每帧 new RectF */
+    private val barRect = RectF()
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         // 主题切换后 Activity 重建会重新构造本 View；此处再取一次确保颜色与当前主题一致
@@ -108,14 +125,17 @@ class HexagramGlyphView @JvmOverloads constructor(
         for (i in n - 1 downTo 0) {
             val visualRow = n - 1 - i
             val cy = rowH * visualRow + rowH / 2f
-            val paint = if (changing.contains(i)) zhuPaint else inkPaint
+            val paint = if (i < changingFlags.size && changingFlags[i]) zhuPaint else inkPaint
             val top = cy - barH / 2f
             val bottom = cy + barH / 2f
             if (lines[i] == 1) {
-                canvas.drawRect(RectF(padL, top, w - padR, bottom), paint)
+                barRect.set(padL, top, w - padR, bottom)
+                canvas.drawRect(barRect, paint)
             } else {
-                canvas.drawRect(RectF(padL, top, w / 2f - gapHalf, bottom), paint)
-                canvas.drawRect(RectF(w / 2f + gapHalf, top, w - padR, bottom), paint)
+                barRect.set(padL, top, w / 2f - gapHalf, bottom)
+                canvas.drawRect(barRect, paint)
+                barRect.set(w / 2f + gapHalf, top, w - padR, bottom)
+                canvas.drawRect(barRect, paint)
             }
         }
     }

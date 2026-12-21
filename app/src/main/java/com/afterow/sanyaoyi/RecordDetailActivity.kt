@@ -62,18 +62,18 @@ class RecordDetailActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var binding: ActivityRecordDetailBinding
+    internal lateinit var binding: ActivityRecordDetailBinding
 
     private var recordId: Long = 0
     private var lines: List<Int> = emptyList()
-    private var changing: List<Int> = emptyList()
-    private var chartTime: LocalDateTime = LocalDateTime.now()
-    private var source: String = RecordSource.MANUAL
+    internal var changing: List<Int> = emptyList()
+    internal var chartTime: LocalDateTime = LocalDateTime.now()
+    internal var source: String = RecordSource.MANUAL
     private var existing: DivinationRecord? = null
     private var verification: String = Verification.PENDING
     private var verifyDate: String = ""
 
-    private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    internal val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -157,156 +157,6 @@ class RecordDetailActivity : AppCompatActivity() {
     private fun computeChart(): List<String> =
         GuaCalculator().toggleElement(lines, changing)
 
-    private fun renderHeader() {
-        binding.recordDate.text = chartTime.format(formatter)
-
-        val solarTime = SolarTime.fromYmdHms(
-            chartTime.year, chartTime.monthValue, chartTime.dayOfMonth,
-            chartTime.hour, chartTime.minute, chartTime.second
-        )
-        binding.metaText.text = "${RecordSource.label(source)} · ${solarTime.lunarHour}"
-
-        val baziRow = binding.baziRow
-        baziRow.removeAllViews()
-        val eightChar = solarTime.lunarHour.eightChar
-        val pillars = listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour)
-        val labels = listOf("年柱", "月柱", "日柱", "时柱")
-        pillars.forEachIndexed { index, pillar ->
-            val column = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            column.addView(TextView(this).apply {
-                text = labels[index]
-                textSize = 10f
-                setTextColor(AppColors.c(R.color.c_aaaaaa))
-                gravity = Gravity.CENTER
-            })
-            column.addView(TextView(this).apply {
-                text = pillar.heavenStem.name
-                textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ElementColors.of(pillar.heavenStem.element.name))
-                gravity = Gravity.CENTER
-            })
-            column.addView(TextView(this).apply {
-                text = pillar.earthBranch.name
-                textSize = 16f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ElementColors.of(pillar.earthBranch.element.name))
-                gravity = Gravity.CENTER
-            })
-            baziRow.addView(column)
-        }
-    }
-
-    private data class GuaColumn(
-        val label: String,
-        val name: String,
-        val nature: String,
-        val bits: List<Int>,
-        val color: Int
-    )
-
-    /** 三爻卦：主、互、变、错、综五列 */
-    private fun renderGua(chart: List<String>) {
-        if (chart.size < GuaCalculator.RESULT_SIZE) return
-        val manName = chart[GuaCalculator.INDEX_MAN_GUA]
-        val bianName = chart[GuaCalculator.INDEX_BIAN_GUA]
-        val huName = chart[GuaCalculator.INDEX_HU_BEN]
-        val man = HexagramCatalog.trigramByName(manName) ?: return
-        val manBits = man.bits
-
-        val hu = HexagramCatalog.trigramByName(huName)
-        val bian = HexagramCatalog.trigramByName(bianName)
-        val cuo = HexagramCatalog.trigramOf(YaoFlip.cuo(manBits))
-        val zong = HexagramCatalog.trigramOf(manBits.reversed())
-
-        val columns = listOf(
-            GuaColumn("[主]", man.name, man.nature, manBits, AppColors.c(R.color.c_8d6e2f)),
-            GuaColumn("[互]", hu?.name ?: "", hu?.nature ?: "", hu?.bits ?: emptyList(), AppColors.c(R.color.c_c62828)),
-            GuaColumn("[变]", bian?.name ?: "", bian?.nature ?: "", bian?.bits ?: emptyList(), AppColors.c(R.color.c_c08a00)),
-            GuaColumn("[错]", cuo?.name ?: "", cuo?.nature ?: "", cuo?.bits ?: emptyList(), AppColors.c(R.color.c_2e7d32)),
-            GuaColumn("[综]", zong?.name ?: "", zong?.nature ?: "", zong?.bits ?: emptyList(), AppColors.c(R.color.c_d4b106))
-        )
-
-        val row = binding.guaRow
-        row.removeAllViews()
-        columns.forEachIndexed { index, columnData ->
-            val column = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            column.addView(TextView(this).apply {
-                text = columnData.label
-                textSize = 12f
-                setTextColor(AppColors.c(R.color.c_8a8a8a))
-                gravity = Gravity.CENTER
-            })
-
-            val linesBox = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(46.dp(), LinearLayout.LayoutParams.WRAP_CONTENT)
-                    .apply { topMargin = 14.dp() }
-            }
-            for (lineIndex in 2 downTo 0) {
-                val isYang = columnData.bits.getOrNull(lineIndex) == 1
-                val lineRow = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT, 9.dp()
-                    ).apply { bottomMargin = 9.dp() }
-                }
-                if (isYang) {
-                    lineRow.addView(bar(columnData.color))
-                } else {
-                    lineRow.addView(bar(columnData.color))
-                    lineRow.addView(View(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(9.dp(), 1.dp())
-                    })
-                    lineRow.addView(bar(columnData.color))
-                }
-                if (index == 0 && lineIndex in changing) {
-                    lineRow.addView(TextView(this).apply {
-                        text = "○"
-                        textSize = 9f
-                        setTextColor(columnData.color)
-                        gravity = Gravity.CENTER
-                        layoutParams = LinearLayout.LayoutParams(11.dp(), 11.dp())
-                    })
-                }
-                linesBox.addView(lineRow)
-            }
-            column.addView(linesBox)
-            column.addView(TextView(this).apply {
-                text = columnData.name
-                textSize = 16f
-                setTextColor(AppColors.c(R.color.c_1a1a1a))
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = 8.dp() }
-            })
-            column.addView(TextView(this).apply {
-                text = columnData.nature
-                textSize = 11f
-                setTextColor(AppColors.c(R.color.c_9a9a9a))
-                gravity = Gravity.CENTER
-            })
-            row.addView(column)
-        }
-    }
-
-    private fun bar(color: Int): View = View(this).apply {
-        setBackgroundColor(color)
-        layoutParams = LinearLayout.LayoutParams(0, 7.dp(), 1f)
-    }
-
-    private fun Int.dp(): Int = (this * resources.displayMetrics.density).toInt()
 
     /** 点击状态胶囊：选中该项，再点一次取消为待验证 */
     private fun toggleVerification(value: String) {

@@ -22,6 +22,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 命盘分享预览页。
@@ -193,13 +197,18 @@ class BaziSharePreviewActivity : AppCompatActivity() {
             scaleType = ImageView.ScaleType.FIT_XY
             contentDescription = "${titleText}长图"
         }
-        // 先解码原图作为默认展示
+        // 长图有一两千像素高，解码放到 IO 线程，避免首帧被 8~20MB 的位图拖住
         val path = imagePath
         if (path.isNotEmpty()) {
-            runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.let {
-                originBitmap = it
-                currentBitmap = it
-                imageView.setImageBitmap(it)
+            lifecycleScope.launch {
+                val decoded = withContext(Dispatchers.IO) {
+                    runCatching { BitmapFactory.decodeFile(path) }.getOrNull()
+                }
+                if (decoded != null && !isFinishing && !isDestroyed) {
+                    originBitmap = decoded
+                    currentBitmap = decoded
+                    imageView.setImageBitmap(decoded)
+                }
             }
         }
         val scroll = ScrollView(this).apply {

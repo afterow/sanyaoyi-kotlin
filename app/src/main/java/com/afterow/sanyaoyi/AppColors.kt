@@ -21,8 +21,8 @@ object AppColors {
     @Volatile
     private var themedContext: Context? = null
 
-    /** 当前缓存对应的主题+uiMode，变化时整体失效 */
-    private var cachedKey = ""
+    /** 当前缓存对应的「主题 id 哈希 + uiMode」整数键，变化时整体失效（避免每次拼字符串） */
+    private var cachedKey = Int.MIN_VALUE
 
     /** resId -> 已解析的 ARGB 值 */
     private val colorCache = SparseIntArray()
@@ -42,7 +42,7 @@ object AppColors {
         }
         synchronized(this) {
             colorCache.clear()
-            cachedKey = ""
+            cachedKey = Int.MIN_VALUE
         }
     }
 
@@ -50,8 +50,10 @@ object AppColors {
     fun c(@ColorRes resId: Int): Int {
         val ctx = themedContext ?: appContext
             ?: error("AppColors 未初始化：请在 Application.onCreate 调用 AppColors.init(this)")
-        val uiMode = ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        val key = "${ThemeManager.current(ctx).id}|$uiMode"
+        val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        // 整数键：主题 id 哈希 + 夜间位，避免每次取色都拼一个字符串
+        val key = (ThemeManager.current(ctx).id.hashCode() shl 1) or (if (night) 1 else 0)
         return synchronized(this) {
             if (cachedKey != key) {
                 colorCache.clear()

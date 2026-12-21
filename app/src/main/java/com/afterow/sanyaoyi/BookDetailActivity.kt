@@ -8,8 +8,12 @@ import android.view.View
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
 import com.afterow.sanyaoyi.data.BookCatalog
 import com.afterow.sanyaoyi.widgets.RoundedImageView
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** 学堂 · 书籍详情 */
@@ -32,11 +36,16 @@ class BookDetailActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.detailChapters).text = book.chapters
         findViewById<TextView>(R.id.detailIntro).text = book.intro.ifEmpty { "暂无叙录。" }
 
-        try {
-            assets.open(book.coverPath).use { input ->
-                findViewById<RoundedImageView>(R.id.detailCover).setImageBitmap(BitmapFactory.decodeStream(input))
+        // 封面是 assets 里的 webp；解码放后台，避免首帧主线程读文件
+        val coverView = findViewById<RoundedImageView>(R.id.detailCover)
+        lifecycleScope.launch {
+            val bmp = withContext(Dispatchers.IO) {
+                runCatching {
+                    assets.open(book.coverPath).use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
             }
-        } catch (e: Exception) {}
+            if (bmp != null && !isFinishing) coverView.setImageBitmap(bmp)
+        }
 
         val readAction = View.OnClickListener {
             startActivity(BookReaderActivity.createIntent(this, bookName))

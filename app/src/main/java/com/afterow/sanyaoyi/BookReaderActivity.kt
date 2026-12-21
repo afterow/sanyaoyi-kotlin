@@ -40,28 +40,28 @@ private const val NOT_COLLECTED_TEXT =
 
 class BookReaderActivity : AppCompatActivity() {
 
-    private lateinit var root: View
-    private lateinit var topBar: View
-    private lateinit var bottomBar: View
-    private lateinit var scroll: ScrollView
-    private lateinit var textLabel: TextView
-    private lateinit var titleView: TextView
-    private lateinit var progressView: TextView
-    private lateinit var seekBar: SeekBar
+    internal lateinit var root: View
+    internal lateinit var topBar: View
+    internal lateinit var bottomBar: View
+    internal lateinit var scroll: ScrollView
+    internal lateinit var textLabel: TextView
+    internal lateinit var titleView: TextView
+    internal lateinit var progressView: TextView
+    internal lateinit var seekBar: SeekBar
 
-    private var bookName: String = ""
+    internal var bookName: String = ""
     /** 章节表在后台解析完成后才可用，之前一律按「无目录」处理 */
-    private var chapters: List<BookToc.Item> = emptyList()
-    private var currentChapter = 0
-    private var restoringProgress = false
-    private var seeking = false
+    internal var chapters: List<BookToc.Item> = emptyList()
+    internal var currentChapter = 0
+    internal var restoringProgress = false
+    internal var seeking = false
 
-    private val prefs by lazy { getSharedPreferences("book_reader", Context.MODE_PRIVATE) }
+    internal val prefs by lazy { getSharedPreferences("book_reader", Context.MODE_PRIVATE) }
 
     // 排版状态
-    private var textSizeSp = 18f
-    private var lineSpacingDp = 8f
-    private var themeIndex = 0 // 0 纸白 1 护眼 2 夜读
+    internal var textSizeSp = 18f
+    internal var lineSpacingDp = 8f
+    internal var themeIndex = 0 // 0 纸白 1 护眼 2 夜读
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -204,7 +204,7 @@ class BookReaderActivity : AppCompatActivity() {
     }
 
     /** 按一屏翻页（legado 上下点击区）；有目录时仍可用底栏「上一节/下一节」跳章节 */
-    private fun stepPage(delta: Int) {
+    internal fun stepPage(delta: Int) {
         val amount = (scroll.height - dp(24f)).coerceAtLeast(dp(120f))
         scroll.smoothScrollBy(0, delta * amount)
     }
@@ -243,7 +243,7 @@ class BookReaderActivity : AppCompatActivity() {
 
     // ---------- 排版与主题 ----------
 
-    private fun applyTypeface() {
+    internal fun applyTypeface() {
         textLabel.textSize = textSizeSp
         textLabel.setLineSpacing(dp(lineSpacingDp).toFloat(), 1f)
         try {
@@ -258,7 +258,7 @@ class BookReaderActivity : AppCompatActivity() {
         Triple("#1E1E1E", "#D8D8D8", "#9A9A9A")  // 夜读
     )
 
-    private fun applyTheme() {
+    internal fun applyTheme() {
         val (bg, ink, ink2) = themes[themeIndex.coerceIn(0, themes.lastIndex)]
         val bgColor = Color.parseColor(bg)
         root.setBackgroundColor(bgColor)
@@ -276,79 +276,11 @@ class BookReaderActivity : AppCompatActivity() {
         progressView.setTextColor(Color.parseColor(ink2))
     }
 
-    private fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
+    internal fun dp(v: Float): Int = (v * resources.displayMetrics.density).toInt()
 
     // ---------- 目录 ----------
 
-    private fun showCatalog() {
-        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(18f), dp(20f), dp(28f))
-        }
-        val head = TextView(this).apply {
-            text = "目录 · ${chapters.size} 节"
-            textSize = 18f
-            setTextColor(AppColors.c(R.color.bazi_ink))
-            typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, dp(12f))
-        }
-        wrap.addView(head)
-
-        if (chapters.isEmpty()) {
-            wrap.addView(TextView(this).apply {
-                text = "本书正文无明确章节标题，可用「上一节 / 下一节」或点击屏幕上下区域按页阅读。"
-                textSize = 14f
-                setTextColor(AppColors.c(R.color.bazi_ink2))
-                setPadding(0, dp(20f), 0, dp(20f))
-            })
-        }
-
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        chapters.forEachIndexed { idx, ch ->
-            val tv = TextView(this).apply {
-                text = ch.title
-                textSize = 15f
-                setPadding(dp(10f), dp(11f), dp(10f), dp(11f))
-                if (idx == currentChapter) {
-                    setTextColor(AppColors.c(R.color.school_accent))
-                    typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
-                    setBackgroundColor(AppColors.c(R.color.school_accent_soft))
-                } else {
-                    setTextColor(AppColors.c(R.color.bazi_ink2))
-                }
-                setOnClickListener {
-                    currentChapter = idx
-                    scrollToOffset(ch.offset)
-                    sheet.dismiss()
-                }
-            }
-            list.addView(tv, LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        val scrollSheet = ScrollView(this).apply { addView(list) }
-        wrap.addView(scrollSheet, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-        sheet.setContentView(wrap)
-        sheet.show()
-    }
-
-    /** 上一节 / 下一节；无目录时按一屏翻页 */
-    private fun stepChapter(delta: Int) {
-        if (chapters.isNotEmpty()) {
-            val next = (currentChapter + delta).coerceIn(0, chapters.lastIndex)
-            if (next == currentChapter) {
-                Toast.makeText(this, if (delta > 0) "已是最后一节" else "已是第一节", Toast.LENGTH_SHORT).show()
-                return
-            }
-            currentChapter = next
-            scrollToOffset(chapters[next].offset)
-        } else {
-            stepPage(delta)
-        }
-    }
-
-    private fun scrollToOffset(offset: Int) {
+    internal fun scrollToOffset(offset: Int) {
         textLabel.post {
             val layout = textLabel.layout ?: return@post
             val off = offset.coerceIn(0, textLabel.text.length)
@@ -360,7 +292,7 @@ class BookReaderActivity : AppCompatActivity() {
 
     // ---------- 进度 ----------
 
-    private fun updateProgress() {
+    internal fun updateProgress() {
         val range = (scroll.getChildAt(0)?.height ?: 0) - scroll.height
         val pct = if (range <= 0) 100 else ((scroll.scrollY.toFloat() / range) * 100).toInt().coerceIn(0, 100)
         progressView.text = "$pct%"
@@ -406,91 +338,6 @@ class BookReaderActivity : AppCompatActivity() {
     }
 
     // ---------- 设置 ----------
-
-    private fun showSettings() {
-        val sheet = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val wrap = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20f), dp(18f), dp(20f), dp(28f))
-        }
-        wrap.addView(TextView(this).apply {
-            text = "阅读设置"
-            textSize = 18f
-            setTextColor(AppColors.c(R.color.bazi_ink))
-            typeface = android.graphics.Typeface.defaultFromStyle(android.graphics.Typeface.BOLD)
-            setPadding(0, 0, 0, dp(14f))
-        })
-
-        wrap.addView(row("字号", arrayOf("A-", "A+"), arrayOf(
-            { adjustSize(-1f) }, { adjustSize(1f) }
-        )))
-        wrap.addView(row("行距", arrayOf("紧凑", "标准", "宽松"), arrayOf(
-            { setSpacing(4f) }, { setSpacing(8f) }, { setSpacing(14f) }
-        )))
-        wrap.addView(row("主题", arrayOf("纸白", "护眼", "夜读"), arrayOf(
-            { pickTheme(0) }, { pickTheme(1) }, { pickTheme(2) }
-        )))
-        sheet.setContentView(wrap)
-        sheet.show()
-    }
-
-    private fun row(label: String, btnTexts: Array<String>, actions: Array<() -> Unit>): View {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(8f), 0, dp(8f))
-        }
-        row.addView(TextView(this).apply {
-            text = label
-            textSize = 15f
-            setTextColor(AppColors.c(R.color.bazi_ink2))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.8f)
-        })
-        val box = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnTexts.forEachIndexed { i, t ->
-            box.addView(TextView(this).apply {
-                text = t
-                textSize = 14f
-                gravity = Gravity.CENTER
-                setPadding(dp(14f), dp(9f), dp(14f), dp(9f))
-                setTextColor(AppColors.c(R.color.bazi_ink))
-                background = resources.getDrawable(R.drawable.bg_book_btn_ghost, null)
-                setOnClickListener { actions.getOrNull(i)?.invoke() }
-            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6f) })
-        }
-        row.addView(box, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 2.2f))
-        return row
-    }
-
-    private fun adjustSize(delta: Float) {
-        val next = (textSizeSp + delta).coerceIn(13f, 32f)
-        if (next == textSizeSp) {
-            Toast.makeText(this, if (delta > 0) "已是最大字号" else "已是最小字号", Toast.LENGTH_SHORT).show()
-            return
-        }
-        textSizeSp = next
-        prefs.edit {
-            putFloat("size", textSizeSp)
-        }
-        applyTypeface()
-    }
-
-    private fun setSpacing(v: Float) {
-        lineSpacingDp = v
-        prefs.edit {
-            putFloat("spacing", v)
-        }
-        applyTypeface()
-    }
-
-    private fun pickTheme(index: Int) {
-        themeIndex = index
-        prefs.edit {
-            putInt("theme", index)
-        }
-        applyTheme()
-    }
 
     companion object {
         private const val EXTRA_BOOK = "bookName"

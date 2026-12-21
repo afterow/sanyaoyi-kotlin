@@ -24,9 +24,7 @@ class BaziEditBirthTest {
         )
         val activity = Robolectric.buildActivity(BaziActivity::class.java, intent).setup().get()
         // 「⋯」菜单里的「编辑出生时间」入口（Robolectric 下直接调入口方法，避免点弹窗列表）
-        BaziActivity::class.java.getDeclaredMethod("editBirthTime")
-            .apply { isAccessible = true }
-            .invoke(activity)
+        activity.editBirthTime()
         val dialog = ShadowDialog.getLatestDialog()
         assertTrue(dialog is com.afterow.sanyaoyi.widgets.DateTimePickerDialog)
         assertTrue(dialog.isShowing)

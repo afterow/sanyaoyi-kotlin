@@ -29,48 +29,48 @@ import kotlin.math.abs
  */
 class DateTimePickerDialog(
     context: Context,
-    private val initial: LocalDateTime,
-    private val onConfirm: (LocalDateTime) -> Unit
+    internal val initial: LocalDateTime,
+    internal val onConfirm: (LocalDateTime) -> Unit
 ) : Dialog(context) {
 
-    private enum class Mode { SOLAR, LUNAR, PILLAR }
+    internal enum class Mode { SOLAR, LUNAR, PILLAR }
 
-    private var mode = Mode.SOLAR
-    private var current = initial
+    internal var mode = Mode.SOLAR
+    internal var current = initial
 
-    private lateinit var pillSolar: TextView
-    private lateinit var pillLunar: TextView
-    private lateinit var pillPillar: TextView
-    private val pillarCapViews = arrayOfNulls<TextView>(4)   // 年/月/日/时四列的干支标题，随滚轮动态更新
-    private lateinit var input: EditText
-    private lateinit var wheelsContainer: LinearLayout
-    private lateinit var dstSwitch: TextView
-    private var dstOn = false
+    internal lateinit var pillSolar: TextView
+    internal lateinit var pillLunar: TextView
+    internal lateinit var pillPillar: TextView
+    internal val pillarCapViews = arrayOfNulls<TextView>(4)   // 年/月/日/时四列的干支标题，随滚轮动态更新
+    internal lateinit var input: EditText
+    internal lateinit var wheelsContainer: LinearLayout
+    internal lateinit var dstSwitch: TextView
+    internal var dstOn = false
 
-    private val dp = context.resources.displayMetrics.density
-    private fun dp(v: Float) = (v * dp).toInt()
-    private fun fmt2(v: Int) = "%02d".format(v)
+    internal val dp = context.resources.displayMetrics.density
+    internal fun dp(v: Float) = (v * dp).toInt()
+    internal fun fmt2(v: Int) = "%02d".format(v)
 
     // 年份范围取 tyme4j 历法库的能力边界：1..9998。
     // 9999 及以上算八字会内部溢出，故上限收到 9998；下限 1（无公元 0 年）。
-    private val yearMin = 1
-    private val yearMax = 9998
-    private fun safeEcYear(y: Int) = y.coerceIn(yearMin, yearMax)
+    internal val yearMin = 1
+    internal val yearMax = 9998
+    internal fun safeEcYear(y: Int) = y.coerceIn(yearMin, yearMax)
 
     // 一地一墨一强调：全部走主题属性解析，随六套主题（含深浅）整体换肤
-    private val ink = AppColors.c(R.color.app_text)          // 主文字 / 选中字
-    private val ink2 = AppColors.c(R.color.app_text_2)       // 常规次级字
-    private val ink3 = AppColors.c(R.color.app_text_3)       // 注脚字
-    private val step1 = AppColors.c(R.color.app_surface_2)   // 台阶一：分段容器 / 输入框
-    private val step2 = AppColors.c(R.color.app_surface)     // 台阶二：滚轮选中行
-    private val surface = AppColors.c(R.color.app_surface)   // 面板底色
-    private val accent = AppColors.c(R.color.app_accent)     // 确定按钮底（配白字）
-    private val onStep = AppColors.c(R.color.app_surface)    // 选中 pill 底（配 ink 字）
+    internal val ink = AppColors.c(R.color.app_text)          // 主文字 / 选中字
+    internal val ink2 = AppColors.c(R.color.app_text_2)       // 常规次级字
+    internal val ink3 = AppColors.c(R.color.app_text_3)       // 注脚字
+    internal val step1 = AppColors.c(R.color.app_surface_2)   // 台阶一：分段容器 / 输入框
+    internal val step2 = AppColors.c(R.color.app_surface)     // 台阶二：滚轮选中行
+    internal val surface = AppColors.c(R.color.app_surface)   // 面板底色
+    internal val accent = AppColors.c(R.color.app_accent)     // 确定按钮底（配白字）
+    internal val onStep = AppColors.c(R.color.app_surface)    // 选中 pill 底（配 ink 字）
 
     // 字号三档
-    private val sizeHero = 28f      // 特大：滚轮选中（在 WheelView）
-    private val sizeBody = 15f      // 常规
-    private val sizeNote = 12f      // 注脚
+    internal val sizeHero = 28f      // 特大：滚轮选中（在 WheelView）
+    internal val sizeBody = 15f      // 常规
+    internal val sizeNote = 12f      // 注脚
 
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -83,7 +83,7 @@ class DateTimePickerDialog(
         renderWheels()
     }
 
-    private fun buildView(): View {
+    internal fun buildView(): View {
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             background = GradientDrawable().apply {
@@ -189,7 +189,7 @@ class DateTimePickerDialog(
         return root
     }
 
-    private fun tab(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
+    internal fun tab(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
         text = label; textSize = sizeBody; gravity = Gravity.CENTER
         setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
         setOnClickListener { onClick() }
@@ -197,7 +197,7 @@ class DateTimePickerDialog(
 
     /** 列标题：干支大字 + 列名注脚，一一对应；slot 为四柱下标(0年1月2日3时)，-1 表示无
      *  placeholder=true 时渲染等高透明占位行，让无干支的列（分）与其他列标题等高，横线齐平 */
-    private fun columnCap(label: String, slot: Int, first: Boolean, placeholder: Boolean = false): LinearLayout {
+    internal fun columnCap(label: String, slot: Int, first: Boolean, placeholder: Boolean = false): LinearLayout {
         val col = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -230,7 +230,7 @@ class DateTimePickerDialog(
     }
 
     /** 输入查询：yyyyMMddHHmm，如 199303270255 */
-    private fun doQuery() {
+    internal fun doQuery() {
         val s = input.text?.toString()?.trim().orEmpty()
         if (s.length == 12 && s.all { it.isDigit() }) {
             try {
@@ -250,12 +250,12 @@ class DateTimePickerDialog(
         Toast.makeText(context, "格式：如 199303270255", Toast.LENGTH_SHORT).show()
     }
 
-    private fun switchMode(newMode: Mode) {
+    internal fun switchMode(newMode: Mode) {
         mode = newMode
         renderWheels()
     }
 
-    private fun updateTabStyle() {
+    internal fun updateTabStyle() {
         fun style(t: TextView, active: Boolean) {
             t.background = if (active) GradientDrawable().apply {
                 setColor(onStep); cornerRadius = dp(19f).toFloat()
@@ -268,7 +268,7 @@ class DateTimePickerDialog(
         style(pillPillar, mode == Mode.PILLAR)
     }
 
-    private fun refreshPreview() {
+    internal fun refreshPreview() {
         // 年份已在 1..9998 内；此处仍做钳制与兜底，防止异常数据导致历法库抛错
         val names = try {
             val ec = SolarTime.fromYmdHms(
@@ -283,161 +283,4 @@ class DateTimePickerDialog(
         names.forEachIndexed { i, n -> pillarCapViews.getOrNull(i)?.text = n }
     }
 
-    private fun renderWheels() {
-        updateTabStyle()
-        wheelsContainer.removeAllViews()
-        pillarCapViews.fill(null)
-        when (mode) {
-            Mode.SOLAR -> renderSolarWheels()
-            Mode.LUNAR -> renderLunarWheels()
-            Mode.PILLAR -> renderPillarWheels()
-        }
-        refreshPreview()
-    }
-
-    private fun addWheel(
-        label: String, weight: Float, items: List<String>, selected: Int,
-        slot: Int = -1, first: Boolean = false, loop: Boolean = false, onPick: (Int) -> Unit
-    ): WheelView {
-        val wrapper = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, weight)
-        }
-        wrapper.addView(columnCap(label, slot, first, placeholder = slot == -1))
-        // 标题下方横线贯通全部五列（分列用等高占位行保证齐平）
-        wrapper.addView(View(context).apply {
-            setBackgroundColor(AppColors.c(R.color.app_sep))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, maxOf(dp(1f), 1)
-            ).apply { topMargin = dp(2f); bottomMargin = dp(6f) }
-        })
-        val w = WheelView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            this.loop = loop
-            setItems(items, selected)
-            onSelectedListener = { index, _ -> onPick(index) }
-        }
-        wrapper.addView(w)
-        wheelsContainer.addView(wrapper)
-        return w
-    }
-
-    private fun renderSolarWheels() {
-        val years = (yearMin..yearMax).map { "$it" }
-        val months = (1..12).map { fmt2(it) }
-        addWheel("年", 1.2f, years, current.year - yearMin, slot = 0) { idx ->
-            val y = yearMin + idx
-            val d = minOf(current.dayOfMonth, YearMonth.of(y, current.monthValue).lengthOfMonth())
-            current = current.withYear(y).withDayOfMonth(d)
-            onDateChanged()
-        }
-        addWheel("月", 0.85f, months, current.monthValue - 1, slot = 1, loop = true) { idx ->
-            val m = idx + 1
-            val d = minOf(current.dayOfMonth, YearMonth.of(current.year, m).lengthOfMonth())
-            current = current.withMonth(m).withDayOfMonth(d)
-            onDateChanged()
-        }
-        addWheel("日", 0.85f, (1..31).map { fmt2(it) }, current.dayOfMonth - 1, slot = 2, loop = true) { idx ->
-            val dim = YearMonth.of(current.year, current.monthValue).lengthOfMonth()
-            current = current.withDayOfMonth(minOf(idx + 1, dim))
-            onDateChanged()
-        }
-        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3, loop = true) { idx ->
-            current = current.withHour(idx); onDateChanged()
-        }
-        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute, first = false, loop = true) { idx ->
-            current = current.withMinute(idx); onDateChanged()
-        }
-    }
-
-    private fun onDateChanged() = refreshPreview()
-
-    private fun renderLunarWheels() {
-        // 农历推算仅 1..9998 可靠；钳制年份后推算农历月/日
-        val lh = SolarTime.fromYmdHms(
-            safeEcYear(current.year), current.monthValue, current.dayOfMonth,
-            current.hour, current.minute, 0
-        ).lunarHour
-        val lunarYear = lh.lunarDay.lunarMonth.lunarYear.year
-        val lunarMonthObj = lh.lunarDay.lunarMonth
-        val years = (yearMin..yearMax).map { "$it" }
-        addWheel("年", 1.1f, years, lunarYear - yearMin, slot = 0) { idx ->
-            applyLunar(safeEcYear(yearMin + idx), lunarMonthObj.monthWithLeap, lh.lunarDay.day)
-        }
-        val monthObjs = com.tyme.lunar.LunarYear.fromYear(lunarYear).months
-        val monthLabels = monthObjs.map { m ->
-            (if (m.month < 0) "闰" else "") + com.tyme.lunar.LunarMonth.NAMES[abs(m.month) - 1]
-        }
-        val curMonthIdx = monthObjs.indexOfFirst {
-            it.monthWithLeap == lunarMonthObj.monthWithLeap
-        }.coerceAtLeast(0)
-        addWheel("月", 1f, monthLabels, curMonthIdx, slot = 1, loop = true) { idx ->
-            val m = monthObjs[wrapIdx(idx, monthObjs.size)]
-            applyLunar(lunarYear, m.monthWithLeap, minOf(lh.lunarDay.day, m.dayCount))
-        }
-        val dayLabels = (1..monthObjs[curMonthIdx].dayCount).map { com.tyme.lunar.LunarDay.NAMES[it - 1] }
-        addWheel("日", 0.95f, dayLabels, (lh.lunarDay.day - 1).coerceIn(0, dayLabels.size - 1),
-            slot = 2, loop = true) { idx ->
-            applyLunar(lunarYear, lunarMonthObj.monthWithLeap, wrapIdx(idx, dayLabels.size) + 1)
-        }
-        addWheel("时", 0.85f, (0..23).map { fmt2(it) }, current.hour, slot = 3, loop = true) { idx ->
-            current = current.withHour(idx); onDateChanged()
-        }
-        addWheel("分", 0.85f, (0..59).map { fmt2(it) }, current.minute, loop = true) { idx ->
-            current = current.withMinute(idx); onDateChanged()
-        }
-    }
-
-    /** 循环列回调下标可能来自负虚拟坐标，取模到合法范围 */
-    private fun wrapIdx(idx: Int, size: Int): Int = ((idx % size) + size) % size
-
-    private fun applyLunar(lunarYear: Int, monthWithLeap: Int, day: Int) {
-        try {
-            val ld = com.tyme.lunar.LunarDay.fromYmd(lunarYear, monthWithLeap, day)
-            val sd = ld.solarDay
-            current = LocalDateTime.of(sd.year, sd.month, sd.day, current.hour, current.minute)
-        } catch (_: Exception) { /* 边界年份不合法组合：保留当前值 */ }
-        refreshPreview()
-    }
-
-    private fun renderPillarWheels() {
-        val ec = SolarTime.fromYmdHms(
-            safeEcYear(current.year), current.monthValue, current.dayOfMonth,
-            current.hour, current.minute, 0
-        ).lunarHour.eightChar
-        val cycles = com.tyme.sixtycycle.SixtyCycle.NAMES.toList()
-        fun addPillar(label: String, selectedName: String, first: Boolean = false, onPick: (String) -> Unit) {
-            val wrapper = LinearLayout(context).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            wrapper.addView(columnCap(label, -1, first))
-            val w = WheelView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                loop = true   // 六十甲子首尾相接，无限循环
-                setItems(cycles, cycles.indexOf(selectedName).coerceAtLeast(0))
-                onSelectedListener = { _, value -> onPick(value) }
-            }
-            wrapper.addView(w)
-            wheelsContainer.addView(wrapper)
-        }
-        var yP = ec.year.name
-        var mP = ec.month.name
-        var dP = ec.day.name
-        var hP = ec.hour.name
-        fun resolve() {
-            PillarTimeResolver.resolve(yP, mP, dP, hP, current.year)?.let { current = it }
-            refreshPreview()
-        }
-        addPillar("年柱", yP, true) { yP = it; resolve() }
-        addPillar("月柱", mP) { mP = it; resolve() }
-        addPillar("日柱", dP) { dP = it; resolve() }
-        addPillar("时柱", hP) { hP = it; resolve() }
-    }
 }

@@ -139,7 +139,10 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         viewLifecycleOwner.lifecycleScope.launch {
             val verified = withContext(Dispatchers.IO) {
                 runCatching {
-                    Verification.stats(AppDatabase.get(context).recordDao().getAll().map { it.verification }).yes
+                    Verification.statsOf(
+                        AppDatabase.get(context).recordDao().verificationCounts()
+                            .associate { it.verification to it.count }
+                    ).yes
                 }.getOrDefault(0)
             }
             calendarSummary.text = if (verified == 0) "按月回顾卦例的应验情况"
@@ -169,7 +172,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         viewLifecycleOwner.lifecycleScope.launch {
             // 在 IO 线程查询，结果回到主线程更新；viewLifecycleOwner 在视图销毁时自动取消协程
             val records = withContext(Dispatchers.IO) {
-                runCatching { AppDatabase.get(context).recordDao().getAll().size }
+                runCatching { AppDatabase.get(context).recordDao().count() }
                     .getOrDefault(0)
             }
             summary.text = if (charts == 0 && records == 0) {

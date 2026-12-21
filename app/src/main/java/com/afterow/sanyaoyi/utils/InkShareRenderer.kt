@@ -146,10 +146,13 @@ object InkShareRenderer {
         return bmp
     }
 
+    /** 复用的字高度量对象 */
+    private val metrics = android.graphics.Paint.FontMetrics()
+
     /** 在给定「视觉中心 y」绘制字符（把 baseline 换算到字体包围盒中心） */
     private fun drawTextCenterY(canvas: Canvas, text: String, cx: Float, centerY: Float, paint: Paint) {
-        val fm = paint.fontMetrics
-        val baseline = centerY - (fm.ascent + fm.descent) / 2f
+        paint.getFontMetrics(metrics)
+        val baseline = centerY - (metrics.ascent + metrics.descent) / 2f
         canvas.drawText(text, cx, baseline, paint)
     }
 
@@ -201,10 +204,14 @@ object InkShareRenderer {
         }
     }
 
-    private fun brushFont(context: Context): Typeface =
+    /** 字体只在首次渲染时解析，之后复用；资源字体解析一次约几十毫秒 */
+    private var cachedBrush: Typeface? = null
+
+    private fun brushFont(context: Context): Typeface = cachedBrush ?: (
         runCatching { ResourcesCompat.getFont(context, R.font.mashan_zheng) }.getOrNull()
             ?: runCatching { ResourcesCompat.getFont(context, R.font.song_myung) }.getOrNull()
             ?: Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+        ).also { cachedBrush = it }
 
     /** 背景图解码封装（便于测试替换） */
     internal object BitmapFactoryDecode {

@@ -5,6 +5,9 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
 
+/** [DivinationRecordDao.verificationCounts] 的聚合结果行 */
+data class VerificationCount(val verification: String, val count: Int)
+
 @Dao
 interface DivinationRecordDao {
 
@@ -23,6 +26,15 @@ interface DivinationRecordDao {
 
     @Query("SELECT COUNT(*) FROM divination_record")
     fun count(): Int
+
+    /**
+     * 按应验状态分组计数。
+     *
+     * 统计页只需要「每类各多少条」，此前用 getAll() 全表取再在内存里数，
+     * 记录上百条时每次都要构造上百个实体；这里让 SQLite 直接聚合。
+     */
+    @Query("SELECT verification, COUNT(*) AS count FROM divination_record GROUP BY verification")
+    fun verificationCounts(): List<VerificationCount>
 
     /**
      * 搜索卦例：关键词模糊匹配占问之事、断语、后续、本卦/之卦名、起卦时间；

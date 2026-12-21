@@ -96,8 +96,9 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
             rizhi.text = chars[5].toString()
             shizhi.text = chars[7].toString()
 
-            dateTextView.text = SimpleDateFormat("yyyy-MM-dd  EEEE", Locale.CHINA).format(Date())
-            timeTextView.text = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
+            val nowDate = Date()
+            dateTextView.text = DATE_FORMAT.format(nowDate)
+            timeTextView.text = TIME_FORMAT.format(nowDate)
             clockView.setTime(now.hour, now.minute)
 
             // 四柱被拆成八个单字格，读屏会把「丙午庚申…」念成一串单字，补一条整句描述
@@ -134,4 +135,11 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
         super.onDestroyView()
         _binding = null
     }
+
+    private companion object {
+        /** 每分钟刷新一次，格式化器复用，避免每分钟 new 两个 SimpleDateFormat */
+        val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd  EEEE", Locale.CHINA)
+        val TIME_FORMAT = SimpleDateFormat("HH:mm", Locale.CHINA)
+    }
+
 }

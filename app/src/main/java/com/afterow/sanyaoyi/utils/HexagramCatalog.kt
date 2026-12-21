@@ -61,12 +61,21 @@ object HexagramCatalog {
 
     /** 按卦名查找 */
     /** 按三爻阴阳（从下往上）查找八卦 */
-    fun trigramOf(bits: List<Int>): Trigram? = trigrams.firstOrNull { it.bits == bits }
+    /** 八卦的按爻位查表索引：列表滚动与表格刷新时每次都是 O(1) */
+    private val trigramByBits: Map<List<Int>, Trigram> by lazy { trigrams.associateBy { it.bits } }
+
+    /** 八卦的按名查表索引 */
+    private val trigramByNameMap: Map<String, Trigram> by lazy { trigrams.associateBy { it.name } }
+
+    /** 六十四卦的按名查表索引 */
+    private val hexagramByNameMap: Map<String, Hexagram> by lazy { all.associateBy { it.name } }
+
+    fun trigramOf(bits: List<Int>): Trigram? = trigramByBits[bits]
 
     /** 按卦名查找八卦 */
-    fun trigramByName(name: String): Trigram? = trigrams.firstOrNull { it.name == name }
+    fun trigramByName(name: String): Trigram? = trigramByNameMap[name]
 
-    fun findByName(name: String): Hexagram? = all.firstOrNull { it.name == name }
+    fun findByName(name: String): Hexagram? = hexagramByNameMap[name]
 
     /**
      * 按八卦序号（1-8，乾兑离震巽坎艮坤）取重卦名，供三爻排盘直接查表。
@@ -82,8 +91,8 @@ object HexagramCatalog {
         if (lines.size != 6) return null
         val lowerBits = lines.take(3)
         val upperBits = lines.drop(3)
-        val upper = trigrams.firstOrNull { it.bits == upperBits } ?: return null
-        val lower = trigrams.firstOrNull { it.bits == lowerBits } ?: return null
+        val upper = trigramByBits[upperBits] ?: return null
+        val lower = trigramByBits[lowerBits] ?: return null
         val index = trigrams.indexOf(upper) to trigrams.indexOf(lower)
         return Hexagram(names[index.first][index.second], upper, lower)
     }

@@ -43,7 +43,10 @@ enum class AppTheme(
     );
 
     companion object {
-        fun fromId(id: String?): AppTheme = values().firstOrNull { it.id == id } ?: CLASSIC
+        /** id -> 枚举，避免每次从字符串反查时遍历整张表 */
+        private val byId: Map<String, AppTheme> = values().associateBy { it.id }
+
+        fun fromId(id: String?): AppTheme = byId[id] ?: CLASSIC
     }
 }
 
@@ -58,22 +61,25 @@ object ThemeManager {
      */
     private const val KEY_REVISION = "theme_revision"
 
+    /** 复用同一个 SharedPreferences 实例：AppColors.c 会高频读取主题，减少重复查找 */
+    @Volatile
+    private var cachedPrefs: android.content.SharedPreferences? = null
+
+    private fun prefs(context: Context): android.content.SharedPreferences =
+        cachedPrefs ?: context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .also { cachedPrefs = it }
+
     fun current(context: Context): AppTheme =
-        AppTheme.fromId(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getString(KEY_THEME, AppTheme.CLASSIC.id)
-        )
+        AppTheme.fromId(prefs(context).getString(KEY_THEME, AppTheme.CLASSIC.id))
 
     /** 当前主题版本，供 Activity 检测是否需要重建 */
-    fun revision(context: Context): Int =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getInt(KEY_REVISION, 0)
+    fun revision(context: Context): Int = prefs(context).getInt(KEY_REVISION, 0)
 
     fun set(context: Context, theme: AppTheme) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit {
+        prefs(context).edit {
             putString(KEY_THEME, theme.id)
-            putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1)
+            putInt(KEY_REVISION, prefs(context).getInt(KEY_REVISION, 0) + 1)
         }
         // 全局 night mode 与新主题明暗对齐，避免 values-night 资源/直接读 uiMode 的绘制与主题配色混搭
         Appearance.applySaved(context)
@@ -81,9 +87,8 @@ object ThemeManager {
 
     /** 深浅色切换也递增版本，触发页面重建 */
     fun bumpRevision(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit {
-            putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1)
+        prefs(context).edit {
+            putInt(KEY_REVISION, prefs(context).getInt(KEY_REVISION, 0) + 1)
         }
     }
 

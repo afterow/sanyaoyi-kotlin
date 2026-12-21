@@ -339,9 +339,7 @@ class RenderScreensTest {
         activity.findViewById<android.view.View>(R.id.fetalToggle).performClick()
         shadowOf(Looper.getMainLooper()).idle()
         // 顶栏「⋯」更多菜单：换太极点 / 编辑出生时间 / 分享
-        BaziActivity::class.java.getDeclaredMethod("showMoreMenu")
-            .apply { isAccessible = true }
-            .invoke(activity)
+        activity.showMoreMenu()
         shadowOf(Looper.getMainLooper()).idle()
         org.robolectric.shadows.ShadowDialog.getLatestDialog()?.window?.decorView?.let {
             shot(it, "30_bazi_more")

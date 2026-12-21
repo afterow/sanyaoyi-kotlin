@@ -33,6 +33,12 @@ object NineYaoPoems {
     @Volatile
     private var appContext: Context? = null
 
+    /** 已加载后需要补一次 UI 的回调（主线程执行），只用于「主线程来不及解析」的兜底 */
+    private val pendingCallbacks = java.util.concurrent.CopyOnWriteArrayList<() -> Unit>()
+
+    /** 后台解析是否已启动，避免重复起线程 */
+    private val loading = java.util.concurrent.atomic.AtomicBoolean(false)
+
     fun init(context: Context) {
         appContext = context.applicationContext
     }
@@ -71,11 +77,52 @@ object NineYaoPoems {
         }
     }
 
+    /**
+     * 主线程不解析这份 185K 的 JSON：预热线程还没跑完时，先返回空让页面显示「暂缺」，
+     * 解析完成后回调 [onLoadedOnce] 注册的闭包来补全文案。
+     */
     private fun ensureLoaded() {
         if (map != null) return
         val ctx = appContext ?: return
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            startBackgroundLoad(ctx)
+            return
+        }
         synchronized(this) {
             if (map == null) load(ctx)
+        }
+    }
+
+    /** 是否已解析完成；false 表示页面可能拿到空的诗句，需要等回调 */
+    fun isLoaded(): Boolean = map != null
+
+    /** 解析完成后在主线程回调一次；已加载则立即回调 */
+    fun onLoadedOnce(callback: () -> Unit) {
+        if (map != null) {
+            callback()
+            return
+        }
+        pendingCallbacks += callback
+        appContext?.let { startBackgroundLoad(it) }
+    }
+
+    private fun startBackgroundLoad(ctx: Context) {
+        if (!loading.compareAndSet(false, true)) return
+        Thread({
+            try {
+                load(ctx)
+            } finally {
+                loading.set(false)
+            }
+            val callbacks = pendingCallbacks.toList()
+            pendingCallbacks.clear()
+            if (callbacks.isNotEmpty()) {
+                android.os.Handler(android.os.Looper.getMainLooper()).post { callbacks.forEach { it() } }
+            }
+        }, "jiuyao-poem").apply {
+            isDaemon = true
+            priority = Thread.NORM_PRIORITY
+            start()
         }
     }
 

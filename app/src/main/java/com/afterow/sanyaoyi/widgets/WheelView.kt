@@ -306,6 +306,12 @@ class WheelView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** onDraw 复用的中心高亮矩形 */
+    private val centerBarRect = RectF()
+
+    /** 复用同一个字高度量对象：paint.fontMetrics 每次调用都会新建 */
+    private val rowMetrics = android.graphics.Paint.FontMetrics()
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val centerY = height / 2f
@@ -313,9 +319,10 @@ class WheelView @JvmOverloads constructor(
 
         // 中心高亮胶囊：整行淡冷灰台阶，柔和圆角
         val barTop = centerY - itemHeight / 2f
-        val rect = RectF(4f * density, barTop, width - 4f * density, barTop + itemHeight)
+        // 复用矩形：滚轮滚动时每帧都会走到这里，避免持续产生垃圾对象
+        centerBarRect.set(4f * density, barTop, width - 4f * density, barTop + itemHeight)
         val r = 12f * density
-        canvas.drawRoundRect(rect, r, r, centerBarPaint)
+        canvas.drawRoundRect(centerBarRect, r, r, centerBarPaint)
 
         if (items.isEmpty()) return
         val base = scrollY
@@ -345,11 +352,12 @@ class WheelView @JvmOverloads constructor(
                 else -> (255 * (1f - (dist - 0.5f) / (half + 0.5f))).toInt().coerceIn(0, 255)
             }
             val paint = if (dist < 0.5f) selectedPaint else textPaint
-            paint.alpha = alpha
+            // 颜色里已含 alpha，不再单独设 paint.alpha（省一次状态切换）
             paint.color = if (dist < 0.5f) selectedColor
                 else (normalColor and 0x00FFFFFF) or (alpha shl 24)
-            val fm = paint.fontMetrics
-            val baseline = y - (fm.ascent + fm.descent) / 2f
+            // 复用同一个 FontMetrics：paint.fontMetrics 每次都会新建对象
+            paint.getFontMetrics(rowMetrics)
+            val baseline = y - (rowMetrics.ascent + rowMetrics.descent) / 2f
             canvas.drawText(items[idx], width / 2f, baseline, paint)
         }
     }

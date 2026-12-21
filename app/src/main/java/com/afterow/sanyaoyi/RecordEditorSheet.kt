@@ -53,26 +53,26 @@ import com.afterow.sanyaoyi.data.RecordDraftStore
  * 关闭浮窗不清草稿、再次打开自动回填；仅保存成功或删除成功后清除。
  */
 class RecordEditorSheet private constructor(
-    private val context: Context,
-    private val onChanged: ((Long) -> Unit)? = null
+    internal val context: Context,
+    internal val onChanged: ((Long) -> Unit)? = null
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
-    private var dialog: Dialog? = null
-    private lateinit var binding: ActivityRecordDetailBinding
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    internal var dialog: Dialog? = null
+    internal lateinit var binding: ActivityRecordDetailBinding
 
-    private var recordId: Long = 0L
-    private var lines: List<Int> = emptyList()
-    private var changing: List<Int> = emptyList()
-    private var chartTime: LocalDateTime = LocalDateTime.now()
-    private var source: String = RecordSource.MANUAL
-    private var existing: DivinationRecord? = null
-    private var verification: String = Verification.PENDING
-    private var verifyDate: String = ""
+    internal var recordId: Long = 0L
+    internal var lines: List<Int> = emptyList()
+    internal var changing: List<Int> = emptyList()
+    internal var chartTime: LocalDateTime = LocalDateTime.now()
+    internal var source: String = RecordSource.MANUAL
+    internal var existing: DivinationRecord? = null
+    internal var verification: String = Verification.PENDING
+    internal var verifyDate: String = ""
 
     /** load/render/apply 阶段抑制 TextWatcher 写草稿，避免把初始值当成用户输入 */
-    private var suppressDraft = false
+    internal var suppressDraft = false
 
-    private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+    internal val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
     companion object {
         /** 测试注入：让入库 IO 切到指定 dispatcher，便于断言；生产为 null 走 IO 线程池 */
@@ -107,11 +107,11 @@ class RecordEditorSheet private constructor(
     }
 
     /** 草稿 key：编辑按 recordId 隔离；新建按卦盘参数隔离（未入库前无 id） */
-    private fun draftKey(): String =
+    internal fun draftKey(): String =
         if (recordId > 0) "e_$recordId"
         else "n_${lines.joinToString(",")}_${changing.joinToString(",")}_${chartTime}_$source"
 
-    private fun saveDraft() {
+    internal fun saveDraft() {
         if (suppressDraft || !::binding.isInitialized) return
         RecordDraftStore.save(
             context,
@@ -126,9 +126,9 @@ class RecordEditorSheet private constructor(
         )
     }
 
-    private fun loadDraft(): RecordDraftStore.Draft? = RecordDraftStore.load(context, draftKey())
+    internal fun loadDraft(): RecordDraftStore.Draft? = RecordDraftStore.load(context, draftKey())
 
-    private fun applyDraftIfAny() {
+    internal fun applyDraftIfAny() {
         val draft = loadDraft() ?: return
         binding.questionInput.setText(draft.question)
         binding.judgmentInput.setText(draft.judgment)
@@ -137,7 +137,7 @@ class RecordEditorSheet private constructor(
         verifyDate = draft.verifyDate
     }
 
-    private fun clearDraft(key: String = draftKey()) = RecordDraftStore.clear(context, key)
+    internal fun clearDraft(key: String = draftKey()) = RecordDraftStore.clear(context, key)
 
     @Suppress("DEPRECATION")
     fun show() {
@@ -190,7 +190,7 @@ class RecordEditorSheet private constructor(
 
     fun dismiss() { dialog?.dismiss() }
 
-    private fun load(id: Long) {
+    internal fun load(id: Long) {
         scope.launch {
             val data = withContext(Dispatchers.IO) {
                 AppDatabase.get(context.applicationContext).recordDao().getById(id)
@@ -223,7 +223,7 @@ class RecordEditorSheet private constructor(
         }
     }
 
-    private fun renderNew() {
+    internal fun renderNew() {
         suppressDraft = true
         applyDraftIfAny()
         suppressDraft = false
@@ -232,9 +232,9 @@ class RecordEditorSheet private constructor(
         renderGua(computeChart())
     }
 
-    private fun computeChart(): List<String> = GuaCalculator().toggleElement(lines, changing)
+    internal fun computeChart(): List<String> = GuaCalculator().toggleElement(lines, changing)
 
-    private fun renderHeader() {
+    internal fun renderHeader() {
         binding.recordDate.text = chartTime.format(formatter)
         val solarTime = SolarTime.fromYmdHms(
             chartTime.year, chartTime.monthValue, chartTime.dayOfMonth,
@@ -276,7 +276,7 @@ class RecordEditorSheet private constructor(
         val bits: List<Int>, val color: Int
     )
 
-    private fun renderGua(chart: List<String>) {
+    internal fun renderGua(chart: List<String>) {
         if (chart.size < GuaCalculator.RESULT_SIZE) return
         val manName = chart[GuaCalculator.INDEX_MAN_GUA]
         val bianName = chart[GuaCalculator.INDEX_BIAN_GUA]
@@ -351,18 +351,18 @@ class RecordEditorSheet private constructor(
         }
     }
 
-    private fun bar(color: Int): View = View(context).apply {
+    internal fun bar(color: Int): View = View(context).apply {
         setBackgroundColor(color)
         layoutParams = LinearLayout.LayoutParams(0, 7.dp(), 1f)
     }
 
-    private fun toggleVerification(value: String) {
+    internal fun toggleVerification(value: String) {
         verification = if (verification == value) Verification.PENDING else value
         renderVerification()
         saveDraft()
     }
 
-    private fun renderVerification() {
+    internal fun renderVerification() {
         // 与应期日历一致：三个按钮平时即显示绿/橙/红三色文字，选中时叠加浅色底
         fun style(view: TextView, active: Boolean, onBg: Int, color: Int) {
             view.setBackgroundResource(if (active) onBg else R.drawable.bg_verify_off)
@@ -381,7 +381,7 @@ class RecordEditorSheet private constructor(
         )
     }
 
-    private fun pickVerifyDate() {
+    internal fun pickVerifyDate() {
         val today = runCatching { LocalDate.parse(verifyDate) }.getOrDefault(LocalDate.now())
         android.app.DatePickerDialog(
             context,
@@ -395,140 +395,5 @@ class RecordEditorSheet private constructor(
     }
 
     /** AI 解卦：用当前卦象 + 所问之事组装 prompt，结果填入可编辑的「断语、分析」框 */
-    private fun aiSolve() {
-        val cfg = com.afterow.sanyaoyi.data.AiConfig.get(context.applicationContext)
-        if (!cfg.isValid) {
-            binding.aiSolveStatus.text = "未配置 Key"
-            Toast.makeText(context, "请到「我的 → AI 解读设置」填写 API Key", Toast.LENGTH_SHORT).show()
-            return
-        }
-        if (lines.size < 3) {
-            binding.aiSolveStatus.text = "卦象异常"
-            return
-        }
-        val result = com.afterow.sanyaoyi.utils.GuaCalculator().toggleElement(lines, changing)
-        val gc = com.afterow.sanyaoyi.utils.GuaCalculator.Companion
-        if (result.size < gc.RESULT_SIZE) {
-            binding.aiSolveStatus.text = "卦象异常"
-            return
-        }
-        val question = binding.questionInput.text?.toString()?.trim().orEmpty()
-        val prompt = com.afterow.sanyaoyi.data.AiPrompts.buildGuaPrompt(
-            question = question,
-            benGua = result[gc.INDEX_MAN_GUA],
-            bianGua = result[gc.INDEX_BIAN_GUA],
-            huBen = result[gc.INDEX_HU_BEN],
-            huBian = result[gc.INDEX_HU_BIAN],
-            lines = lines.map { if (it % 2 == 0) 0 else 1 },
-            changingLines = changing,
-            pillars = "" // 记录浮窗不含起卦四柱，交给模型按卦象解读
-        )
-        // 选择本次使用的提示词版本（默认高亮设置页指定的版本）
-        com.afterow.sanyaoyi.AiVersionPicker.show(context, com.afterow.sanyaoyi.data.AiPrompts.KIND_GUA, prompt) { versionId, versionName ->
-            val resolved = com.afterow.sanyaoyi.data.AiPrompts.resolve(
-                context.applicationContext, com.afterow.sanyaoyi.data.AiPrompts.KIND_GUA, versionId
-            )
-            binding.aiSolveButton.isEnabled = false
-            binding.aiSolveStatus.text = "解读中…（$versionName）"
-            binding.judgmentInput.setText("")
-            val throttle = StreamThrottle { full ->
-                binding.judgmentInput.setText(
-                    com.afterow.sanyaoyi.data.AiPrompts.formatAnswer(full)
-                )
-            }
-            scope.launch {
-                val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        com.afterow.sanyaoyi.data.AiClient.chatStream(
-                            cfg, resolved.system, prompt
-                        ) { chunk -> throttle.append(chunk) }
-                    }
-                }
-                throttle.finish()
-                binding.aiSolveButton.isEnabled = true
-                r.fold(
-                    onSuccess = {
-                        binding.aiSolveStatus.text = "已填入 · $versionName，可修改"
-                        Toast.makeText(context, "解读已填入断语分析", Toast.LENGTH_SHORT).show()
-                    },
-                    onFailure = { e ->
-                        binding.aiSolveStatus.text = "失败：${e.message?.take(12) ?: "重试"}"
-                    }
-                )
-            }
-        }
-    }
-
-    private fun save() {
-        val question = binding.questionInput.text.toString().trim()
-        val judgment = binding.judgmentInput.text.toString().trim()
-        val feedback = binding.feedbackInput.text.toString().trim()
-        val appContext = context.applicationContext
-        // 保存后 recordId 会变为新插入 id，草稿 key 也会随之改变，先记下当前 key 用于清理
-        val keyToClear = draftKey()
-
-        scope.launch {
-            val result = withContext(testSaveDispatcher ?: Dispatchers.IO) {
-                runCatching {
-                    val dao = AppDatabase.get(appContext).recordDao()
-                    val current = existing
-                    if (current != null || recordId > 0) {
-                        val base = current ?: dao.getById(recordId)
-                        if (base != null) {
-                            dao.update(base.copy(
-                                question = question, judgment = judgment, feedback = feedback,
-                                verification = verification, verifyDate = verifyDate
-                            ))
-                        }
-                    } else {
-                        val chart = computeChart()
-                        if (chart.size < GuaCalculator.RESULT_SIZE) error("排盘结果异常，无法保存")
-                        recordId = dao.insert(DivinationRecord(
-                            createdAt = System.currentTimeMillis(),
-                            source = source,
-                            dateTime = chartTime.toString(),
-                            lines = RecordCodec.encodeInts(lines),
-                            changingLines = RecordCodec.encodeInts(changing),
-                            chart = RecordCodec.encodeStrings(chart),
-                            manGua = chart[GuaCalculator.INDEX_MAN_GUA],
-                            bianGua = chart[GuaCalculator.INDEX_BIAN_GUA],
-                            question = question, judgment = judgment, feedback = feedback,
-                            verification = verification, verifyDate = verifyDate
-                        ))
-                    }
-                }
-            }
-            result.onSuccess {
-                clearDraft(keyToClear)
-                Toast.makeText(context, "已保存", Toast.LENGTH_SHORT).show()
-                onChanged?.invoke(recordId)
-                dismiss()
-            }.onFailure {
-                Toast.makeText(context, "保存失败：${it.message}", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun confirmDelete() {
-        val id = recordId
-        if (id <= 0) return
-        AlertDialog.Builder(context)
-            .setTitle("删除卦例")
-            .setMessage("确定删除这条卦例吗？")
-            .setNegativeButton("取消", null)
-            .setPositiveButton("删除") { _, _ ->
-                scope.launch {
-                    withContext(Dispatchers.IO) {
-                        AppDatabase.get(context.applicationContext).recordDao().deleteById(id)
-                    }
-                    clearDraft("e_$id")
-                    Toast.makeText(context, "已删除", Toast.LENGTH_SHORT).show()
-                    onChanged?.invoke(0L)
-                    dismiss()
-                }
-            }
-            .show()
-    }
-
-    private fun Int.dp(): Int = (this * context.resources.displayMetrics.density).toInt()
+    internal fun Int.dp(): Int = (this * context.resources.displayMetrics.density).toInt()
 }

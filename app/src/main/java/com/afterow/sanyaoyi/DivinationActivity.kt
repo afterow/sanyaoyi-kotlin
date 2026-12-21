@@ -46,6 +46,12 @@ class DivinationActivity : AppCompatActivity() {
         /** 排盘结果长度：十二宫 + 本卦、变卦、互本、互变 */
         const val RESULT_SIZE = GuaCalculator.RESULT_SIZE
 
+        /** 每次排盘都会刷新，格式化器提到伴生对象复用，避免重复构造 */
+        val TIME_FMT: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        val DATE_FMT: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日  EEEE", java.util.Locale.CHINA)
+
         const val EXTRA_LIST_DATA = "listData"
         const val EXTRA_YAOBIAN_LIST = "yaobianList"
 
@@ -109,7 +115,7 @@ class DivinationActivity : AppCompatActivity() {
         var testSaveDispatcher: kotlinx.coroutines.CoroutineDispatcher? = null
     }
 
-    private var previousPosition = -1
+    internal var previousPosition = -1
 
     private lateinit var binding: ActivityDivinationBinding
 
@@ -117,7 +123,7 @@ class DivinationActivity : AppCompatActivity() {
     private lateinit var chartTime: LocalDateTime
 
     /** 本页已保存的卦例 id：>0 表示再次保存走更新，避免重复插入 */
-    private var savedRecordId: Long = 0L
+    internal var savedRecordId: Long = 0L
 
     /**
      * 记录手势状态：四个卦页面均可在「中宫」区域上下滑动唤出卦例记录。
@@ -125,10 +131,10 @@ class DivinationActivity : AppCompatActivity() {
      * - 页面 1/2 十二宫盘：取盘面容器中心 1/3 区域作为中宫。
      * 放在 Activity 顶层「观察」触摸，避开 ViewPager2 内部对事件的消费；不消费事件。
      */
-    private var gestureDownX = 0f
-    private var gestureDownY = 0f
-    private var gestureTracking = false   // 本次按下是否落在当前页的中宫区域内
-    private var gestureFired = false
+    internal var gestureDownX = 0f
+    internal var gestureDownY = 0f
+    internal var gestureTracking = false   // 本次按下是否落在当前页的中宫区域内
+    internal var gestureFired = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState);
@@ -167,10 +173,8 @@ class DivinationActivity : AppCompatActivity() {
             .ifBlank { lunarRaw }
         binding.lunarDateTextView.text = "农历$lunarDayPart"
 
-        binding.timeText.text = now.format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
-        binding.gregorianDateTextView.text = now.format(
-            java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日  EEEE", java.util.Locale.CHINA)
-        )
+        binding.timeText.text = now.format(TIME_FMT)
+        binding.gregorianDateTextView.text = now.format(DATE_FMT)
 
         // 显示系统状态栏/导航栏（不再隐藏；配合布局 fitsSystemWindows 让内容避开状态栏）
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -240,7 +244,7 @@ class DivinationActivity : AppCompatActivity() {
             2 -> R.id.xctGrid
             else -> R.id.scrollView2
         }
-        val chartView: View = fragment.requireView().findViewById(chartViewId)
+        val chartView: View = (fragment as Fragment).requireView().findViewById(chartViewId)
         val scrollView1: View = findViewById(R.id.scrollView1)
         ScreenshotUtils.captureAndPreview(
             this, scrollView1, chartView,
@@ -264,96 +268,15 @@ class DivinationActivity : AppCompatActivity() {
     }
 
     /** 记录手势的纵向触发阈值（dp），真机按密度换算 */
-    private val swipeThresholdPx: Float
+    internal val swipeThresholdPx: Float
         get() = 48f * (resources?.displayMetrics?.density ?: 1f)
 
     /**
      * 当前页「中宫」的屏幕矩形，用屏幕绝对坐标（rawX/rawY + getLocationOnScreen 同系），避免 insets 偏差。
      * 返回 [left, top, right, bottom]；当前页中宫 view 尚未布局时返回 null。
      */
-    private fun centerRect(position: Int): FloatArray? {
-        val centerId = when (position) {
-            1 -> R.id.cell5   // 九爻盘九宫中宫
-            2 -> R.id.xct5    // 小成图盘九宫中宫
-            else -> 0         // 页面 1 十二宫盘无独立中宫格，用盘面中心
-        }
-        val containerId = when (position) {
-            1 -> R.id.jiuyaoGrid
-            2 -> R.id.xctGrid
-            else -> R.id.scrollView2
-        }
-        // 优先用独立中宫格；其尚未布局（宽高为 0）时回退到盘面容器中心 1/3 区域
-        val cell = if (centerId != 0) findViewById<View>(centerId) else null
-        val useCell = cell != null && cell.width > 0 && cell.height > 0
-        val anchor: View = if (useCell) cell ?: return null else findViewById(containerId) ?: return null
-        if (anchor.width == 0 || anchor.height == 0) return null
-
-        val loc = IntArray(2)
-        anchor.getLocationOnScreen(loc)
-        return if (useCell) {
-            // 九宫中宫格：按下点须落在该格内
-            floatArrayOf(
-                loc[0].toFloat(), loc[1].toFloat(),
-                (loc[0] + anchor.width).toFloat(), (loc[1] + anchor.height).toFloat()
-            )
-        } else {
-            // 十二宫盘 / 中宫格未布局：取盘面中心 1/3 宽高作为中宫
-            val midX = loc[0] + anchor.width / 2f
-            val midY = loc[1] + anchor.height / 2f
-            val halfW = anchor.width / 6f
-            val halfH = anchor.height / 6f
-            floatArrayOf(midX - halfW, midY - halfH, midX + halfW, midY + halfH)
-        }
-    }
-
-    private fun observeRecordGesture(event: android.view.MotionEvent) {
-        val vp: ViewPager2 = findViewById(R.id.viewPager) ?: return
-        when (event.actionMasked) {
-            android.view.MotionEvent.ACTION_DOWN -> {
-                gestureFired = false
-                gestureTracking = false
-                val rect = centerRect(vp.currentItem) ?: return
-                // 按下点必须落在当前页中宫区域内
-                gestureTracking = event.rawX in rect[0]..rect[2] && event.rawY in rect[1]..rect[3]
-                if (gestureTracking) {
-                    gestureDownX = event.rawX
-                    gestureDownY = event.rawY
-                }
-            }
-            android.view.MotionEvent.ACTION_MOVE -> {
-                if (gestureTracking && !gestureFired) {
-                    val dx = event.rawX - gestureDownX
-                    val dy = event.rawY - gestureDownY
-                    // 上滑或下滑超过阈值、且纵向位移为主 → 弹出记录
-                    if (kotlin.math.abs(dy) >= swipeThresholdPx && kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
-                        gestureFired = true
-                        openRecordSheet()
-                    }
-                }
-            }
-            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                gestureTracking = false
-            }
-        }
-    }
-
-    /** 手势触发时的短震动反馈，便于确认已命中 */
-    private fun gestureFeedback() {
-        try {
-            val vib = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                getSystemService(android.os.VibratorManager::class.java)?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-            }
-            if (vib?.hasVibrator() == true) {
-                vib.vibrate(VibrationEffect.createOneShot(35, 120))
-            }
-        } catch (_: Exception) { }
-    }
-
     /** 弹出记录编辑浮窗：不再内嵌面板、不压缩节气卡，从根源避免输入法挤压卦盘 */
-    private fun openRecordSheet() {
+    internal fun openRecordSheet() {
         gestureFeedback()
         val lines = intent.getStringExtra(EXTRA_LIST_DATA)
             ?.split(",")?.mapNotNull { it.trim().toIntOrNull() } ?: emptyList()
@@ -371,56 +294,6 @@ class DivinationActivity : AppCompatActivity() {
             // 浮窗保存/删除后回传 id：保存记住以便再次编辑同一条，删除则清零
             savedRecordId = saved
         }.show()
-    }
-
-}
-
-class ViewPagerAdapter(activity: FragmentActivity) : FragmentStateAdapter(activity) {
-    private val fragments = listOf(
-        Page1Fragment(),
-        Page3Fragment(),
-        Page4Fragment()
-    )
-
-    override fun getItemCount(): Int = fragments.size
-
-    override fun createFragment(position: Int): Fragment = fragments[position]
-}
-
-// 添加ZoomOutPageTransformer类
-class ZoomOutPageTransformer : ViewPager2.PageTransformer {
-    private val minScale = 0.85f
-    private val minAlpha = 0.5f
-
-    override fun transformPage(view: View, position: Float) {
-        view.apply {
-            val pageWidth = width
-            val pageHeight = height
-            when {
-                position < -1 -> {
-                    alpha = 0f
-                }
-                position <= 1 -> {
-                    val scaleFactor = minScale.coerceAtLeast(1 - position.absoluteValue)
-                    val vertMargin = pageHeight * (1 - scaleFactor) / 2
-                    val horzMargin = pageWidth * (1 - scaleFactor) / 2
-                    translationX = if (position < 0) {
-                        horzMargin - vertMargin / 2
-                    } else {
-                        horzMargin + vertMargin / 2
-                    }
-
-                    scaleX = scaleFactor
-                    scaleY = scaleFactor
-
-                    alpha = (minAlpha +
-                            (((scaleFactor - minScale) / (1 - minScale)) * (1 - minAlpha)))
-                }
-                else -> {
-                    alpha = 0f
-                }
-            }
-        }
     }
 
 }

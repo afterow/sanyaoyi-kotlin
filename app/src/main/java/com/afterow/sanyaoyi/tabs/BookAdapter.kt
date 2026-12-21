@@ -22,12 +22,37 @@ import com.afterow.sanyaoyi.widgets.RoundedImageView
  * 裁剪坐标与原实现一致（58,30,230,339），显示效果不变。
  */
 private object CoverCache {
+    /** 预热是否在跑，避免重复起线程 */
+    private val warming = java.util.concurrent.atomic.AtomicBoolean(false)
+
     // 裁剪后 230x339 ARGB_8888 约 312KB/张，8MB 约可缓存 26 张
     private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
     fun get(path: String): Bitmap? = synchronized(this) { cache.get(path) }
+
+    /**
+     * 后台预热一批封面：真机上滚动时 onBind 直接命中缓存，不必在主线程解码。
+     * 只跑一次单线程、低优先级，失败静默（onBind 仍有同步兜底）。
+     */
+    fun prewarm(context: Context, books: List<BookInfo>) {
+        if (books.isEmpty()) return
+        if (!warming.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        Thread({
+            try {
+                // LruCache 只有 8MB（约 26 张），预热前 24 张即可覆盖首屏与一屏滚动
+                books.take(24).forEach { book -> if (get(book.coverPath) == null) getOrDecode(app, book) }
+            } finally {
+                warming.set(false)
+            }
+        }, "book-cover-prewarm").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+            start()
+        }
+    }
 
     fun getOrDecode(context: Context, book: BookInfo): Bitmap? {
         val cached = get(book.coverPath)
@@ -58,7 +83,14 @@ class BookAdapter(
     private val onClick: (BookInfo) -> Unit
 ) : RecyclerView.Adapter<BookAdapter.VH>() {
 
+    private var prewarmed = false
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
+        // 第一次建行时把封面塞到后台预解码，之后的绑定基本都命中缓存
+        if (!prewarmed) {
+            prewarmed = true
+            CoverCache.prewarm(parent.context, books)
+        }
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_book, parent, false)
         return VH(v)
     }

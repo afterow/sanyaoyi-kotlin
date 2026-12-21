@@ -54,7 +54,7 @@ internal class BaziAiReading(private val host: BaziActivity) {
             "${BaziActivity.TERMS.getOrElse(host.monthIndex) { "" }} ${m.sixtyCycle.name}（$stemStar${if (branchStar.isNotBlank()) "/$branchStar" else ""}）"
         } ?: ""
         val genderText = if (host.gender == com.tyme.enums.Gender.MAN) "男" else "女"
-        val birthText = host.birthTime.format(java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm"))
+        val birthText = host.birthTime.format(BIRTH_FMT)
         val noteText = host.binding.noteInput.text?.toString()?.trim().orEmpty()
 
         val prompt = com.afterow.sanyaoyi.data.AiPrompts.buildBaziPrompt(
@@ -120,4 +120,7 @@ internal class BaziAiReading(private val host: BaziActivity) {
         host.binding.noteAiStatus.text = "已存入笔记"
         Toast.makeText(host, "已存入断事笔记", Toast.LENGTH_SHORT).show()
     }
+
+    private val BIRTH_FMT = java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日 HH:mm")
+
 }

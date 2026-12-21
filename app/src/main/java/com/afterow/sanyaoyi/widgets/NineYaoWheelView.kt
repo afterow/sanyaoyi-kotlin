@@ -58,8 +58,13 @@ class NineYaoWheelView @JvmOverloads constructor(
         set(value) {
             field = value
             // 绘制顺序（天九到地一）在赋值时排一次，onDraw 直接复用，避免每帧新建列表
-            ordered = value.sortedByDescending { it.number }
-            contentDescription = value.sortedByDescending { it.number }.joinToString("；") {
+            val sorted = value.sortedByDescending { it.number }
+            ordered = sorted
+            // 「运克」这类后缀每帧都要画，预先拼好，onDraw 只做 drawText
+            orderedKeText = sorted.map { if (it.keBy.isEmpty()) "" else it.keBy + "克" }
+            // 位名要转成「天九」这种汉字写法，转换也提前做，onDraw 不再拼字符串
+            orderedHead = sorted.map { classicNumeral(it.head) }
+            contentDescription = sorted.joinToString("；") {
                 "${it.head}${if (it.yang) "阳爻" else "阴爻"}${it.verdict}"
             }
             requestLayout()
@@ -68,6 +73,12 @@ class NineYaoWheelView @JvmOverloads constructor(
 
     /** 九爻列自上而下的绘制顺序（天九→地一），随 [cells] 更新 */
     private var ordered: List<Cell> = emptyList()
+
+    /** 与 [ordered] 同序的克制后缀文案，空串表示该爻无克制关系 */
+    private var orderedKeText: List<String> = emptyList()
+
+    /** 与 [ordered] 同序的位名汉字写法（天九、雷八…） */
+    private var orderedHead: List<String> = emptyList()
 
     private val density = resources.displayMetrics.density
     private fun dp(v: Float): Float = v * density
@@ -232,22 +243,33 @@ class NineYaoWheelView @JvmOverloads constructor(
         val markCenter = w * 0.615f
         val verdictLeft = w * 0.68f
         val barHalfHeight = dp(1.4f)
+        val headSize = dp(13f)
+        val verdictSize = dp(13f)
+        val keSize = dp(10.5f)
+        val keGap = dp(5f)
+        val notch = barHalf * 0.25f
 
-        ordered.forEachIndexed { index, cell ->
+        // 判词宽度只在换行高/字号时才变，先在循环外量好，循环内不再 measureText
+        text.typeface = Typeface.DEFAULT
+        text.textSize = verdictSize
+        text.textAlign = Paint.Align.LEFT
+        val verdictWidths = FloatArray(ordered.size)
+        for (i in ordered.indices) verdictWidths[i] = text.measureText(ordered[i].verdict)
+
+        for (index in ordered.indices) {
+            val cell = ordered[index]
             val rowTop = top + dp(14f) + rowH * index
             val baseline = rowTop + rowH * 0.66f
             val centerY = rowTop + rowH * 0.50f
 
             text.color = cell.color
             text.alpha = 200
-            text.typeface = Typeface.DEFAULT
-            text.textSize = dp(13f)
+            text.textSize = headSize
             text.textAlign = Paint.Align.RIGHT
-            canvas.drawText(classicNumeral(cell.head), nameRight, baseline, text)
+            canvas.drawText(orderedHead.getOrElse(index) { cell.head }, nameRight, baseline, text)
 
             // 爻线：阳爻整条；阴爻中分两段
             fill.color = cell.color
-            val notch = barHalf * 0.25f
             if (cell.yang) {
                 canvas.drawRect(barCenter - barHalf, centerY - barHalfHeight, barCenter + barHalf, centerY + barHalfHeight, fill)
             } else {
@@ -257,23 +279,22 @@ class NineYaoWheelView @JvmOverloads constructor(
 
             drawMark(canvas, cell, markCenter, centerY, dp(4.4f), dp(11f))
 
-            text.color = cell.color
+            text.alpha = 255
             text.textAlign = Paint.Align.LEFT
-            text.textSize = dp(13f)
+            text.textSize = verdictSize
             canvas.drawText(cell.verdict, verdictLeft, baseline, text)
 
             // 顺爻若被邻位所克，判词后补一条淡色批注，如「得权　运、利克」（书中原样）
-            if (cell.keBy.isNotEmpty()) {
-                val verdictEnd = verdictLeft + text.measureText(cell.verdict)
-                text.textSize = dp(10.5f)
+            val keText = orderedKeText.getOrElse(index) { "" }
+            if (keText.isNotEmpty()) {
+                text.textSize = keSize
                 text.alpha = 150
-                canvas.drawText("${cell.keBy}克", verdictEnd + dp(5f), baseline, text)
-                text.textSize = dp(13f)
+                canvas.drawText(keText, verdictLeft + verdictWidths[index] + keGap, baseline, text)
             }
-
-            text.alpha = 255
-            text.textAlign = Paint.Align.CENTER
         }
+
+        text.alpha = 255
+        text.textAlign = Paint.Align.CENTER
     }
 
     /** 位名里的阿拉伯数字换成汉字：书页写「天九」而非「天9」 */

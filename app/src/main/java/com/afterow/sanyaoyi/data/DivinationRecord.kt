@@ -53,10 +53,19 @@ object Verification {
      * - 分子 = 应验(YES)；部分应验(PART)单独计数，不折半计入分子，避免人为抬高准确率；
      * - 返回 [VerifiedStats]：应验数 / 部分应验数 / 未应验数 / 已结论总数 / 应验率(0..1，无结论时为 0)。
      */
-    fun stats(values: List<String>): VerifiedStats {
-        val yes = values.count { it == YES }
-        val part = values.count { it == PART }
-        val no = values.count { it == NO }
+    fun stats(values: List<String>): VerifiedStats = statsOf(
+        mapOf(
+            YES to values.count { it == YES },
+            PART to values.count { it == PART },
+            NO to values.count { it == NO }
+        )
+    )
+
+    /** 同上口径，但入参是「状态 → 条数」的聚合结果，供数据库 GROUP BY 直接喂入 */
+    fun statsOf(counts: Map<String, Int>): VerifiedStats {
+        val yes = counts[YES] ?: 0
+        val part = counts[PART] ?: 0
+        val no = counts[NO] ?: 0
         val concluded = yes + part + no
         val rate = if (concluded == 0) 0f else yes.toFloat() / concluded
         return VerifiedStats(yes, part, no, concluded, rate)
