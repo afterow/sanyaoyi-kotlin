@@ -36,6 +36,7 @@ object PaipanPrefs {
     private const val K_SEAL_1 = "seal_1"       // 水墨分享印章一
     private const val K_SEAL_2 = "seal_2"       // 水墨分享印章二
     private const val K_SIG = "sig_version"     // 配置变更版本号（每次写入自增）
+    private const val K_SWITCH_VIBRATE = "switch_vibrate" // 滑动切换排盘页时的震动反馈
 
     const val DEFAULT_SEAL_1 = "清和子"
     const val DEFAULT_SEAL_2 = "观命"
@@ -137,6 +138,13 @@ object PaipanPrefs {
 
     fun setXiaochengWheel(context: Context, wheel: Boolean) = edit(context) { putBoolean(K_XCT_WHEEL, wheel) }
 
+    /** 滑动切换排盘页（卦 / 九爻 / 小成图…）时是否震动，默认开 */
+    fun switchVibrate(context: Context): Boolean =
+        prefs(context).getBoolean(K_SWITCH_VIBRATE, true)
+
+    fun setSwitchVibrate(context: Context, on: Boolean) =
+        edit(context) { putBoolean(K_SWITCH_VIBRATE, on) }
+
     /**
      * 配置签名：每次写入偏好时自增的版本号，用于判断「设置动过没有」。
      * 只做内存内比较，不落盘、不进备份；任何一次 [edit] 都会得到新值，
@@ -197,6 +205,7 @@ object PaipanPrefs {
         putString(K_TEND_ORDER, TEND_FORWARD)
         putBoolean(K_FULL_YEAR_VIEW, false)
         putBoolean(K_SAVE_CHART, true)
+        putBoolean(K_SWITCH_VIBRATE, true)
         putString(K_SEAL_1, DEFAULT_SEAL_1)
         putString(K_SEAL_2, DEFAULT_SEAL_2)
         for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)

@@ -63,6 +63,20 @@ class BackupManagerTest {
     }
 
     @Test
+    fun `切页震动开关随备份还原`() {
+        val context = ctx()
+        // 关掉切页震动后导出：paipan 偏好整表进备份，新键应自动带上
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setSwitchVibrate(context, false)
+        val json = runBlocking(Dispatchers.IO) { BackupManager.export(context, "1.21.0") }
+        assertTrue("备份里应含切页震动的键", json.contains("switch_vibrate"))
+
+        // 本机重新打开，导入旧备份后应回到备份里的「关」
+        com.afterow.sanyaoyi.paipan.PaipanPrefs.setSwitchVibrate(context, true)
+        runBlocking(Dispatchers.IO) { BackupManager.import(context, json) }
+        assertEquals("导入后应为关", false, com.afterow.sanyaoyi.paipan.PaipanPrefs.switchVibrate(context))
+    }
+
+    @Test
     fun `阅读进度随备份导出并恢复`() {
         val context = ctx()
         val reader = context.getSharedPreferences("book_reader", Context.MODE_PRIVATE)

@@ -287,6 +287,7 @@ internal fun PaipanSheetController.isToggleOn(key: String): Boolean = when (acti
         else -> when (key) {
             "full_year_view" -> PaipanPrefs.fullYearView(context)
             "save_chart" -> PaipanPrefs.saveChart(context)
+            "switch_vibrate" -> PaipanPrefs.switchVibrate(context)
             else -> true
         }
     }
@@ -298,6 +299,7 @@ internal fun PaipanSheetController.setToggle(key: String, value: Boolean) {
             else -> when (key) {
                 "full_year_view" -> PaipanPrefs.setFullYearView(context, value)
                 "save_chart" -> PaipanPrefs.setSaveChart(context, value)
+                "switch_vibrate" -> PaipanPrefs.setSwitchVibrate(context, value)
             }
         }
         onSaved(key)

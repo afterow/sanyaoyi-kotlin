@@ -204,8 +204,10 @@ class DivinationActivity : AppCompatActivity() {
                 }
                 previousPosition = position
 
-                // 根据方向调整震动强度
-                if (vibrator?.hasVibrator() == true) {
+                // 根据方向调整震动强度；排盘配置里关掉「切页震动」后不再触发
+                if (com.afterow.sanyaoyi.paipan.PaipanPrefs.switchVibrate(this@DivinationActivity) &&
+                    vibrator?.hasVibrator() == true
+                ) {
                     val amplitudes = when (direction) {
                         2 -> intArrayOf(0, LEFT_VIBRATION_AMPLITUDE, 0, LEFT_VIBRATION_AMPLITUDE/2)
                         else -> intArrayOf(0, RIGHT_VIBRATION_AMPLITUDE, 0, RIGHT_VIBRATION_AMPLITUDE/2)

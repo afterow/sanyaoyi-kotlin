@@ -63,6 +63,8 @@ object SettingsSpec {
             Option("box", "方框", "洛书九宫格"),
             Option("wheel", "圆形", "洛书圆图"),
         )),
+        Group("交互反馈", "关掉后左右切页不再震动；中宫下滑唤出记录的手势反馈不受影响", null, Kind.TOGGLE,
+            toggles = listOf("switch_vibrate" to "切页震动")),
     )
 
     // ================= 页签 2 · 显示 =================
