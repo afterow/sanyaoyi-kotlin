@@ -219,6 +219,7 @@
             android:textStyle="bold" />
 
         <EditText
+            android:importantForAutofill="no"
             android:id="@+id/questionInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -233,6 +234,7 @@
             android:textSize="14sp" />
 
         <EditText
+            android:importantForAutofill="no"
             android:id="@+id/judgmentInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -247,6 +249,7 @@
             android:textSize="14sp" />
 
         <EditText
+            android:importantForAutofill="no"
             android:id="@+id/feedbackInput"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -37,6 +37,8 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import androidx.core.content.edit
+import com.afterow.sanyaoyi.data.RecordDraftStore
 
 /**
  * 记录编辑浮窗：占卜记录 / 应期日历 / 占卜页共用的卦例编辑入口。
@@ -72,17 +74,12 @@ class RecordEditorSheet private constructor(
 
     private val formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
-    private data class Draft(
-        val question: String, val judgment: String, val feedback: String,
-        val verification: String, val verifyDate: String
-    )
-
     companion object {
         /** 测试注入：让入库 IO 切到指定 dispatcher，便于断言；生产为 null 走 IO 线程池 */
         var testSaveDispatcher: kotlinx.coroutines.CoroutineDispatcher? = null
 
         /** 草稿持久化文件（测试可直接读取以断言草稿是否被清理） */
-        const val DRAFT_PREFS = "record_drafts"
+        const val DRAFT_PREFS = RecordDraftStore.DRAFT_PREFS
 
         /** 编辑已有卦例 */
         fun edit(context: Context, recordId: Long, onChanged: ((Long) -> Unit)? = null): RecordEditorSheet =
@@ -106,11 +103,7 @@ class RecordEditorSheet private constructor(
         }
 
         /** 测试用：清空全部草稿，保证用例隔离 */
-        fun clearAllDrafts(context: Context) {
-            context.applicationContext
-                .getSharedPreferences(DRAFT_PREFS, Context.MODE_PRIVATE)
-                .edit().clear().apply()
-        }
+        fun clearAllDrafts(context: Context) = RecordDraftStore.clearAll(context)
     }
 
     /** 草稿 key：编辑按 recordId 隔离；新建按卦盘参数隔离（未入库前无 id） */
@@ -118,33 +111,22 @@ class RecordEditorSheet private constructor(
         if (recordId > 0) "e_$recordId"
         else "n_${lines.joinToString(",")}_${changing.joinToString(",")}_${chartTime}_$source"
 
-    private fun draftPrefs() =
-        context.applicationContext.getSharedPreferences(DRAFT_PREFS, Context.MODE_PRIVATE)
-
     private fun saveDraft() {
         if (suppressDraft || !::binding.isInitialized) return
-        val key = draftKey()
-        draftPrefs().edit()
-            .putString("${key}_q", binding.questionInput.text.toString())
-            .putString("${key}_j", binding.judgmentInput.text.toString())
-            .putString("${key}_f", binding.feedbackInput.text.toString())
-            .putString("${key}_v", verification)
-            .putString("${key}_d", verifyDate)
-            .apply()
-    }
-
-    private fun loadDraft(): Draft? {
-        val key = draftKey()
-        val sp = draftPrefs()
-        val question = sp.getString("${key}_q", null) ?: return null
-        return Draft(
-            question,
-            sp.getString("${key}_j", "") ?: "",
-            sp.getString("${key}_f", "") ?: "",
-            sp.getString("${key}_v", Verification.PENDING) ?: Verification.PENDING,
-            sp.getString("${key}_d", "") ?: ""
+        RecordDraftStore.save(
+            context,
+            draftKey(),
+            RecordDraftStore.Draft(
+                question = binding.questionInput.text.toString(),
+                judgment = binding.judgmentInput.text.toString(),
+                feedback = binding.feedbackInput.text.toString(),
+                verification = verification,
+                verifyDate = verifyDate
+            )
         )
     }
+
+    private fun loadDraft(): RecordDraftStore.Draft? = RecordDraftStore.load(context, draftKey())
 
     private fun applyDraftIfAny() {
         val draft = loadDraft() ?: return
@@ -155,12 +137,7 @@ class RecordEditorSheet private constructor(
         verifyDate = draft.verifyDate
     }
 
-    private fun clearDraft(key: String = draftKey()) {
-        draftPrefs().edit()
-            .remove("${key}_q").remove("${key}_j").remove("${key}_f")
-            .remove("${key}_v").remove("${key}_d")
-            .apply()
-    }
+    private fun clearDraft(key: String = draftKey()) = RecordDraftStore.clear(context, key)
 
     @Suppress("DEPRECATION")
     fun show() {

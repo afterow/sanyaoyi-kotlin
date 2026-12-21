@@ -27,6 +27,7 @@
         android:textSize="14sp" />
 
     <EditText
+        android:importantForAutofill="no"
         android:id="@+id/editText1"
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -42,6 +43,7 @@
         tools:ignore="RtlSymmetry" />
 
     <EditText
+        android:importantForAutofill="no"
         android:id="@+id/editText2"
         android:layout_width="match_parent"
         android:layout_height="56dp"
@@ -57,6 +59,7 @@
         tools:ignore="RtlSymmetry" />
 
     <EditText
+        android:importantForAutofill="no"
         android:id="@+id/editText3"
         android:layout_width="match_parent"
         android:layout_height="56dp"

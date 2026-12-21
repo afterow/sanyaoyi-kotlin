@@ -254,7 +254,8 @@ object XiaoChengTuCalculator {
     ): List<Int> {
         val lunar = LunarUtils.getLunarData(year, month, day, hour, minute, second, gender)
         val jiuyaoCodes = lunar.numbers.map(NineYaoCalculator::fromThreeTalent)
-        return fromXianTian3(jiuyaoCodes)!! // 三才数必为 3 个，归一后均在 1..8，不会为 null
+        // 三才数必为 3 个，归一后均在 1..8，不会为 null
+        return requireNotNull(fromXianTian3(jiuyaoCodes)) { "三才数非法：$jiuyaoCodes" }
     }
 
     /** 随机起卦：四个 1-10 天地数 */
@@ -294,8 +295,8 @@ object XiaoChengTuCalculator {
         val benLines = benLower.lines + benUpper.lines
         // 之卦：动爻位取反
         val zhiLines = YaoFlip.bianAtMovingLine(benLines, moving)
-        val zhiLower = findGua(zhiLines.take(3))!!
-        val zhiUpper = findGua(zhiLines.drop(3))!!
+        val zhiLower = guaOfLines(zhiLines.take(3))
+        val zhiUpper = guaOfLines(zhiLines.drop(3))
 
         // 卦 → 天地数：用先天序号反查映射表（卦的 index 即先天序 1-8）
         fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]
@@ -332,8 +333,8 @@ object XiaoChengTuCalculator {
 
         val benLines = benLower.lines + benUpper.lines
         val zhiLines = YaoFlip.bianAtMovingLine(benLines, moving)
-        val zhiLower = findGua(zhiLines.take(3))!!
-        val zhiUpper = findGua(zhiLines.drop(3))!!
+        val zhiLower = guaOfLines(zhiLines.take(3))
+        val zhiUpper = guaOfLines(zhiLines.drop(3))
         fun toTianDi(g: GuaInfo) = XIAN_TIAN_TO_TIAN_DI[g.index - 1]
         return listOf(toTianDi(benUpper), toTianDi(benLower), toTianDi(zhiUpper), toTianDi(zhiLower))
     }

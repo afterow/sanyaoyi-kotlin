@@ -2,6 +2,7 @@ package com.afterow.sanyaoyi
 
 import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.edit
 
 /**
  * 外观偏好：原版主题遵循系统/手动深浅色；其余五套为固定明暗风格。
@@ -42,7 +43,9 @@ object Appearance {
      */
     fun setMode(context: Context, mode: Int) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putInt(KEY_MODE, mode).apply()
+            .edit {
+                putInt(KEY_MODE, mode)
+            }
         if (!ThemeManager.current(context).followsNightMode) {
             // 固定主题 -> 回原版；ThemeManager.set 内部会 applySaved 对齐 mode 并重建页面
             ThemeManager.set(context, AppTheme.CLASSIC)

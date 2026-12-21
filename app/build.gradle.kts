@@ -177,4 +177,3 @@ fun applyShardFilter(task: Test) {
         println("测试分片 $index/$total：${picked.size}/${classes.size} 个测试类")
     }
 }
-

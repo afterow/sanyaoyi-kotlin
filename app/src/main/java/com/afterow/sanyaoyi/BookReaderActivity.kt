@@ -22,6 +22,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
+import android.annotation.SuppressLint
+import androidx.core.content.edit
 
 /**
  * 学堂 · 典籍阅读器。阅读手感参考 legado：
@@ -163,6 +165,7 @@ class BookReaderActivity : AppCompatActivity() {
      * 点击分区：记录按下坐标与位移，抬起时若近似「点击」（位移小于阈值）则按 y 落点处理：
      * 上部上一页 / 中部弹菜单 / 下部下一页。菜单可见时，点正文任意处先收起菜单。
      */
+    @SuppressLint("ClickableViewAccessibility")
     private fun installTapZones() {
         var downX = 0f
         var downY = 0f
@@ -178,6 +181,8 @@ class BookReaderActivity : AppCompatActivity() {
                     val moved = abs(event.x - downX) > touchSlop || abs(event.y - downY) > touchSlop
                     val quick = System.currentTimeMillis() - downTime < 600
                     if (!moved && quick) {
+                        // 翻页区本质是点击：先上报 performClick，无障碍服务才能识别
+                        v.performClick()
                         if (menusVisible()) {
                             hideMenus()
                         } else {
@@ -360,7 +365,9 @@ class BookReaderActivity : AppCompatActivity() {
         val pct = if (range <= 0) 100 else ((scroll.scrollY.toFloat() / range) * 100).toInt().coerceIn(0, 100)
         progressView.text = "$pct%"
         if (!seeking) seekBar.progress = (pct / 100f * seekBar.max).toInt()
-        prefs.edit().putFloat("prog_$bookName", pct / 100f).apply()
+        prefs.edit {
+            putFloat("prog_$bookName", pct / 100f)
+        }
     }
 
     private fun updateProgressAfterLayout() {
@@ -463,19 +470,25 @@ class BookReaderActivity : AppCompatActivity() {
             return
         }
         textSizeSp = next
-        prefs.edit().putFloat("size", textSizeSp).apply()
+        prefs.edit {
+            putFloat("size", textSizeSp)
+        }
         applyTypeface()
     }
 
     private fun setSpacing(v: Float) {
         lineSpacingDp = v
-        prefs.edit().putFloat("spacing", v).apply()
+        prefs.edit {
+            putFloat("spacing", v)
+        }
         applyTypeface()
     }
 
     private fun pickTheme(index: Int) {
         themeIndex = index
-        prefs.edit().putInt("theme", index).apply()
+        prefs.edit {
+            putInt("theme", index)
+        }
         applyTheme()
     }
 

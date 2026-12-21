@@ -12,6 +12,7 @@ import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import androidx.core.content.edit
 
 /**
  * WebDAV 配置持久化。
@@ -54,13 +55,13 @@ object WebDavConfig {
     }
 
     fun save(context: Context, url: String, user: String, password: String, folder: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_URL, url.trim().trimEnd('/'))
-            .putString(KEY_USER, user.trim())
-            .putString(KEY_PASSWORD, password)
-            .putString(KEY_FOLDER, folder.trim().trim('/').ifBlank { DEFAULT_FOLDER })
-            .remove(KEY_OLD_FILENAME)
-            .apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString(KEY_URL, url.trim().trimEnd('/'))
+            putString(KEY_USER, user.trim())
+            putString(KEY_PASSWORD, password)
+            putString(KEY_FOLDER, folder.trim().trim('/').ifBlank { DEFAULT_FOLDER })
+            remove(KEY_OLD_FILENAME)
+        }
     }
 }
 

@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">三爻易</string>
+    <string name="ai_disclaimer">AI 生成内容仅供传统文化学习与娱乐参考，不构成任何现实决策建议。</string>
 </resources>

@@ -24,6 +24,10 @@ internal val BAGUA_TABLE: List<GuaInfo> = HexagramCatalog.trigrams.mapIndexed { 
 /** 按三爻阴阳查找卦；找不到返回 null */
 internal fun findGua(lines: List<Int>): GuaInfo? = BAGUA_TABLE.firstOrNull { it.lines == lines }
 
+/** 三爻必对应八卦之一（2^3=8）；传入非三爻时给出可读错误，而不是 NPE */
+internal fun guaOfLines(lines: List<Int>): GuaInfo =
+    findGua(lines) ?: error("三爻组合无法对应八卦：$lines")
+
 /**
  * 六爻互卦（页面一、页面二共用统一口径）。
  *
@@ -36,7 +40,7 @@ internal fun findGua(lines: List<Int>): GuaInfo? = BAGUA_TABLE.firstOrNull { it.
  */
 internal fun huGua(benLines: List<Int>, bianLines: List<Int>): Pair<GuaInfo, GuaInfo> {
     val six = bianLines + benLines
-    val huBen = findGua(listOf(six[2], six[3], six[4]))!!
-    val huBian = findGua(listOf(six[1], six[2], six[3]))!!
+    val huBen = guaOfLines(listOf(six[2], six[3], six[4]))
+    val huBian = guaOfLines(listOf(six[1], six[2], six[3]))
     return huBen to huBian
 }

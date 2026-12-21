@@ -14,6 +14,8 @@ import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.ShenSha
 import com.afterow.sanyaoyi.utils.SolarCorrection
 import com.tyme.enums.Gender
+import java.util.Locale
+import androidx.core.content.edit
 
 /**
  * 基本信息面板：天体图与图例、对照表（含出生地切换）、五行个数与旺衰、命中神煞总览。
@@ -48,6 +50,7 @@ internal class BaziBasicInfo(private val host: BaziActivity) {
         // 文字锚点：公历 · 农历 · 年柱 · 日支，固定不随环旋转
         panel.addView(TextView(host).apply {
             text = String.format(
+                Locale.CHINA,
                 "%d.%02d.%02d · %s%s · %s年 · 日支%s",
                 host.chartTime.year, host.chartTime.monthValue, host.chartTime.dayOfMonth,
                 lunarMonthObj.name, lunarDayObj.name,
@@ -110,6 +113,7 @@ internal class BaziBasicInfo(private val host: BaziActivity) {
         val rows: List<Pair<String, CharSequence>> = listOf(
             "性别" to (if (isMale) "男（乾造）" else "女（坤造）"),
             "公历" to String.format(
+                Locale.CHINA,
                 "%d年%d月%d日 %02d:%02d",
                 host.birthTime.year, host.birthTime.monthValue, host.birthTime.dayOfMonth,
                 host.birthTime.hour, host.birthTime.minute
@@ -118,6 +122,7 @@ internal class BaziBasicInfo(private val host: BaziActivity) {
             "出生地" to host.locationName,
             "真太阳时" to (host.longitude?.let { lon ->
                 String.format(
+                    Locale.CHINA,
                     "%02d:%02d:%02d（%+.0f 分钟）",
                     host.chartTime.hour, host.chartTime.minute, host.chartTime.second,
                     SolarCorrection.offsetMinutes(host.birthTime, lon)
@@ -341,10 +346,10 @@ internal class BaziBasicInfo(private val host: BaziActivity) {
                     host.locationName = city.first
                     host.longitude = city.second
                 }
-                host.getSharedPreferences(PREF_NAME, android.content.Context.MODE_PRIVATE).edit()
-                    .putString(KEY_CITY, host.locationName)
-                    .putString(KEY_LONGITUDE, host.longitude?.toString())
-                    .apply()
+                host.getSharedPreferences(PREF_NAME, android.content.Context.MODE_PRIVATE).edit {
+                    putString(KEY_CITY, host.locationName)
+                    putString(KEY_LONGITUDE, host.longitude?.toString())
+                }
                 dialog.dismiss()
                 host.render()
             }

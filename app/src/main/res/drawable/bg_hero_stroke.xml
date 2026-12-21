@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 首页主图描边：画在图片之上，保证浅色画面上圆角边界依然可辨 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <corners android:radius="24dp" />
+    <stroke
+        android:width="1dp"
+        android:color="?attr/appSep" />
+</shape>

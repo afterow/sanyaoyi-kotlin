@@ -27,7 +27,6 @@
     <color name="bazi_focus_stroke">#FFC9A227</color>
     <color name="bazi_green">#FF74C78A</color>
     <color name="bazi_card_alt">#FF232428</color>
-    <color name="bazi_selector">#FF3A321D</color>
     <color name="bazi_red">#FFD98A7C</color>
 
     <!-- 夜间纸面：中性深灰，比卡片略暖一点点 -->

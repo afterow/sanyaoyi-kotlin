@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.util.Base64
 import org.json.JSONArray
 import java.time.LocalDateTime
+import androidx.core.content.edit
 
 /**
  * 断事笔记存储：每条笔记挂在一次排盘（出生时间）下面，
@@ -71,7 +72,9 @@ object NoteStore {
             ?.toMutableList() ?: mutableListOf()
         list.removeAll { it.substringBefore(SEP) == stamp }
         if (hasNote) list.add(0, "$stamp${SEP}${stamp}")
-        prefs.edit().putString(INDEX, list.joinToString("\n")).apply()
+        prefs.edit {
+            putString(INDEX, list.joinToString("\n"))
+        }
     }
 
     /** 笔记内容是否有变化：编辑出生时间时用来判断要不要跟着搬家 */

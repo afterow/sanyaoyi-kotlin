@@ -130,6 +130,9 @@ class HexagramGlyphView @JvmOverloads constructor(
         onLineToggled?.invoke(dataIndex)
     }
 
+    /** 自定义视图需显式覆盖 performClick，才能让无障碍服务把它当可点击控件 */
+    override fun performClick(): Boolean = super.performClick()
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (!editable) return super.onTouchEvent(event)
         if (event.action == MotionEvent.ACTION_UP && lines.isNotEmpty()) {

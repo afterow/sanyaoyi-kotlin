@@ -130,7 +130,7 @@
                             android:contentDescription="点击切换乾造坤造"
                             android:text="乾造"
                             android:textColor="?attr/baziGold"
-                            android:textSize="10.5sp" />
+                            android:textSize="11sp" />
 
                         <TextView
                             android:id="@+id/ageText"
@@ -138,7 +138,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:textColor="?attr/baziInk3"
-                            android:textSize="10.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
 
                     <!-- 第二行：阳历整行完整显示日期+时刻，不再省略、不再被右侧元素挤占 -->
@@ -149,7 +149,7 @@
                         android:layout_marginTop="4dp"
                         android:singleLine="true"
                         android:textColor="?attr/baziInk3"
-                        android:textSize="10.5sp" />
+                        android:textSize="11sp" />
 
                     <!-- 时刻已并入阳历行，保留占位以兼容代码引用 -->
                     <TextView
@@ -182,7 +182,7 @@
                             android:letterSpacing="0.02"
                             android:text="胎命身"
                             android:textColor="?attr/baziInk2"
-                            android:textSize="10sp" />
+                            android:textSize="11sp" />
 
                         <FrameLayout
                             android:id="@+id/fetalSwitch"
@@ -215,7 +215,7 @@
                         android:paddingEnd="9dp"
                         android:text="即时局"
                         android:textColor="?attr/baziGold"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -279,6 +279,7 @@
                     android:visibility="gone">
 
                     <EditText
+                        android:importantForAutofill="no"
                         android:id="@+id/noteAiInput"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -324,6 +325,7 @@
                 </LinearLayout>
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/noteInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -418,7 +420,7 @@
                         android:focusable="true"
                         android:text="日主立极"
                         android:textColor="?attr/appText3"
-                        android:textSize="10.5sp" />
+                        android:textSize="11sp" />
 
                     <TextView
                         android:id="@+id/taijiAction"
@@ -433,7 +435,7 @@
                         android:paddingEnd="10dp"
                         android:text="换太极点"
                         android:textColor="#FFF2F2F2"
-                        android:textSize="10.5sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <LinearLayout

@@ -355,9 +355,8 @@ class RenderScreensTest {
             .apply { isAccessible = true }.get(activity)
         vmForTest.javaClass.getDeclaredField("taijiPicking").apply { isAccessible = true }
             .set(vmForTest, true)
-        BaziActivity::class.java.getDeclaredMethod("refreshTables")
-            .apply { isAccessible = true }
-            .invoke(activity)
+        // refreshTables 已外提到 BaziChrome.kt 的扩展函数，内部可见性对测试模块开放，直接调用
+        activity.refreshTables()
         shadowOf(Looper.getMainLooper()).idle()
         scrollTop(activity)
         shot(activity.window.decorView, "27_bazi_pick")

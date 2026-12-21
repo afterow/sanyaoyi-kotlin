@@ -151,7 +151,7 @@ class Page4Fragment : Fragment() {
             XiaoChengWheelView.Cell(
                 number = palace.number,
                 head = if (isCenter) "中宫" else "${palace.position}${palace.number}",
-                name = if (isCenter) palace.hexName!! else palace.tianPan.name,
+                name = palace.hexName ?: palace.tianPan.name,
                 lines = palace.linesTopFirst().map { it == 1 },
                 foot = if (isCenter) {
                     "归藏"

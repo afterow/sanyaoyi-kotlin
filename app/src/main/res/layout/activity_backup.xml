@@ -126,6 +126,7 @@
                 android:padding="16dp">
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/webdavUrl"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -137,6 +138,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/webdavUser"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -149,6 +151,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/webdavPassword"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -161,6 +164,7 @@
                     android:textSize="14sp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/webdavFolder"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

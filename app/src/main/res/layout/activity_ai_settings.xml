@@ -73,6 +73,7 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:importantForAutofill="no"
                 android:id="@+id/aiBaseUrl"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -97,6 +98,7 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:importantForAutofill="no"
                 android:id="@+id/aiModel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -143,6 +145,7 @@
                 android:textStyle="bold" />
 
             <EditText
+                android:importantForAutofill="no"
                 android:id="@+id/aiApiKey"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -234,6 +237,7 @@
                     android:minHeight="44dp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/guaPromptEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -316,6 +320,7 @@
                     android:minHeight="44dp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/baziPromptEdit"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

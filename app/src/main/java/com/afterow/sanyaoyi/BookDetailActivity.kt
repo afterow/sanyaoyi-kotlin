@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.afterow.sanyaoyi.data.BookCatalog
 import com.afterow.sanyaoyi.widgets.RoundedImageView
+import java.util.Locale
 
 /** 学堂 · 书籍详情 */
 class BookDetailActivity : AppCompatActivity() {
@@ -48,7 +49,7 @@ class BookDetailActivity : AppCompatActivity() {
 
     private fun formatNum(s: String): String = try {
         val n = s.toInt()
-        if (n >= 10000) String.format("%.1f万", n / 10000f) else s
+        if (n >= 10000) String.format(Locale.CHINA, "%.1f万", n / 10000f) else s
     } catch (e: Exception) { s }
 
     companion object {

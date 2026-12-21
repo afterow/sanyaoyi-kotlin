@@ -63,11 +63,31 @@ class SanyaoApp : Application() {
                 AppColors.onThemeChanged(activity)
             }
         })
-        // 释义 JSON 改为首次访问时懒加载，避免冷启动时同步解析 assets 拖慢启动
+        // 释义 JSON 首次访问时才解析；这里只登记上下文，
+        // 真正的解析放到后台线程预热，避免九爻页/八字详情首帧同步解析 assets 造成掉帧
         StartupTrace.section("desc-init") {
             ShenSha.init(this)
             ShiShen.init(this)
             NineYaoPoems.init(this)
+        }
+        preloadDescriptions()
+    }
+
+    /**
+     * 后台预热三份释义 JSON（九爻诗句 185K、神煞 28K、十神 11K）。
+     * 三者内部都是「已加载即返回」，预热与页面按需加载并发也只是重复解析一次，不会错乱。
+     */
+    private fun preloadDescriptions() {
+        Thread({
+            runCatching {
+                ShiShen.load(this)
+                ShenSha.loadDescriptions(this)
+                NineYaoPoems.load(this)
+            }
+        }, "desc-preload").apply {
+            isDaemon = true
+            priority = Thread.MIN_PRIORITY
+            start()
         }
     }
 }

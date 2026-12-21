@@ -129,7 +129,17 @@ class Page3Fragment : Fragment() {
         }
         cell.text = text
         cell.setTextColor(AppColors.c(colorResFor(pos.master, pos.resolved)))
+        // 格子里的爻线、○╳⊕ 对读屏念不出意义，补一条完整描述
+        cell.contentDescription = buildString {
+            append("${pos.image}${classicNumeral(pos.number)}")
+            append(if (pos.line == 1) "阳爻" else "阴爻")
+            append(pos.resultText())
+            if (pos.favorable && pos.keBy.isNotEmpty()) append("，${pos.keText()}克")
+        }
     }
+
+    /** 洛书数写成汉字，与位名一致（天九而非天9） */
+    private fun classicNumeral(n: Int): String = "一二三四五六七八九".getOrNull(n - 1)?.toString() ?: "$n"
 
     /**
      * 缺少九爻卦序时的兜底：三爻阴阳只能定出一个经卦，无法唯一确定上/中/下三才卦。

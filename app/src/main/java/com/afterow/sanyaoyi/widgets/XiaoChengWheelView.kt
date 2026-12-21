@@ -196,7 +196,7 @@ class XiaoChengWheelView @JvmOverloads constructor(
             text.alpha = 170
             text.typeface = Typeface.DEFAULT
             text.textSize = footSize
-            canvas.drawText(cell.foot!!, x, cursor + footSize * 0.92f, text)
+            cell.foot?.let { canvas.drawText(it, x, cursor + footSize * 0.92f, text) }
             text.alpha = 255
         }
     }

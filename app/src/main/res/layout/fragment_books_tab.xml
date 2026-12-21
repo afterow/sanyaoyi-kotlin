@@ -56,6 +56,7 @@
 
     <!-- 搜索：下划线式，高度 38→34dp，去掉冗余副标题以省垂直空间 -->
     <EditText
+        android:importantForAutofill="no"
         android:id="@+id/bookSearch"
         android:layout_width="match_parent"
         android:layout_height="34dp"

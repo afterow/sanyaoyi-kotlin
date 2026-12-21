@@ -7,6 +7,7 @@ import java.io.InputStreamReader
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.charset.StandardCharsets
+import androidx.core.content.edit
 
 /**
  * AI 解读配置持久化。
@@ -48,16 +49,17 @@ object AiConfig {
     }
 
     fun save(context: Context, apiKey: String, baseUrl: String, model: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_API_KEY, apiKey.trim())
-            .putString(KEY_BASE_URL, baseUrl.trim().trimEnd('/').ifBlank { DEFAULT_BASE_URL })
-            .putString(KEY_MODEL, model.trim().ifBlank { DEFAULT_MODEL })
-            .apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString(KEY_API_KEY, apiKey.trim())
+            putString(KEY_BASE_URL, baseUrl.trim().trimEnd('/').ifBlank { DEFAULT_BASE_URL })
+            putString(KEY_MODEL, model.trim().ifBlank { DEFAULT_MODEL })
+        }
     }
 
     fun clear(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .remove(KEY_API_KEY).apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            remove(KEY_API_KEY)
+        }
     }
 
     // ---- 提示词版本管理 ----
@@ -73,8 +75,9 @@ object AiConfig {
             .getString(versionKey(kind), null)
 
     fun saveVersionId(context: Context, kind: String, versionId: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(versionKey(kind), versionId).apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString(versionKey(kind), versionId)
+        }
     }
 
     /** 用户对某版本 system 的自定义内容；null/空表示未覆盖，用内置 */
@@ -83,13 +86,15 @@ object AiConfig {
             .getString(promptKey(kind, versionId), null)
 
     fun saveCustomPrompt(context: Context, kind: String, versionId: String, text: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(promptKey(kind, versionId), text).apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString(promptKey(kind, versionId), text)
+        }
     }
 
     fun clearCustomPrompt(context: Context, kind: String, versionId: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .remove(promptKey(kind, versionId)).apply()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            remove(promptKey(kind, versionId))
+        }
     }
 }
 

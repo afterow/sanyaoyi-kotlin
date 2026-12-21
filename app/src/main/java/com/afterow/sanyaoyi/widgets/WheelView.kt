@@ -108,12 +108,7 @@ class WheelView @JvmOverloads constructor(
         if (!hapticEnabled) return
         val v = vibrator ?: return
         if (v.hasVibrator()) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                v.vibrate(VibrationEffect.createWaveform(tickPattern, tickAmplitudes, -1))
-            } else {
-                @Suppress("DEPRECATION")
-                v.vibrate(tickPattern, -1)
-            }
+            v.vibrate(VibrationEffect.createWaveform(tickPattern, tickAmplitudes, -1))
         }
     }
 
@@ -234,6 +229,9 @@ class WheelView @JvmOverloads constructor(
 
     /** 手指连续位移累积（行），再经 detent 映射得到带卡位的显示位置 */
     private var dragRaw = 0f
+
+    /** 滚轮本身不响应点击，但覆盖后无障碍服务才会把它当作可交互控件 */
+    override fun performClick(): Boolean = super.performClick()
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {

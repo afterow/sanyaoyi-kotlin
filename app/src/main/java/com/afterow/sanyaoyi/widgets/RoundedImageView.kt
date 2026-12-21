@@ -30,8 +30,13 @@ class RoundedImageView @JvmOverloads constructor(
         }
 
     init {
-        context.obtainStyledAttributes(attrs, R.styleable.RoundedImageView).use { ta ->
+        // TypedArray 要到 API 31 才实现 AutoCloseable，minSdk 30 上用 use{} 会在真机上崩，
+        // 因此显式 try/finally 回收
+        val ta = context.obtainStyledAttributes(attrs, R.styleable.RoundedImageView)
+        try {
             cornerRadius = ta.getDimension(R.styleable.RoundedImageView_rivCornerRadius, cornerRadius)
+        } finally {
+            ta.recycle()
         }
     }
 

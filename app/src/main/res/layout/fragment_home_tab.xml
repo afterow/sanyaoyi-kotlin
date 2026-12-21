@@ -49,7 +49,8 @@
             android:layout_height="224dp"
             android:layout_marginTop="20dp"
             android:background="@drawable/bg_hero"
-            android:clipToOutline="true">
+            android:clipToOutline="true"
+            android:foreground="@drawable/bg_hero_stroke">
 
             <FrameLayout
                 android:id="@+id/baziHeader"
@@ -63,7 +64,15 @@
                     android:layout_height="match_parent"
                     android:contentDescription="@null"
                     android:scaleType="centerCrop"
-                    android:src="@drawable/home_hero" />
+                    android:src="@drawable/home_hero"
+                    app:rivCornerRadius="24dp" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="124dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_hero_scrim"
+                    android:contentDescription="@null" />
 
                 <LinearLayout
                     android:layout_width="match_parent"

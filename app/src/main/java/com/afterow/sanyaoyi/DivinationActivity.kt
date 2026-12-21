@@ -285,7 +285,7 @@ class DivinationActivity : AppCompatActivity() {
         // 优先用独立中宫格；其尚未布局（宽高为 0）时回退到盘面容器中心 1/3 区域
         val cell = if (centerId != 0) findViewById<View>(centerId) else null
         val useCell = cell != null && cell.width > 0 && cell.height > 0
-        val anchor: View = if (useCell) cell!! else findViewById(containerId) ?: return null
+        val anchor: View = if (useCell) cell ?: return null else findViewById(containerId) ?: return null
         if (anchor.width == 0 || anchor.height == 0) return null
 
         val loc = IntArray(2)
@@ -346,7 +346,7 @@ class DivinationActivity : AppCompatActivity() {
                 @Suppress("DEPRECATION")
                 getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
             }
-            if (vib?.hasVibrator() == true && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            if (vib?.hasVibrator() == true) {
                 vib.vibrate(VibrationEffect.createOneShot(35, 120))
             }
         } catch (_: Exception) { }

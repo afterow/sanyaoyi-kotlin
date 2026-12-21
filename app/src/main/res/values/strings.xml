@@ -1,8 +1,4 @@
 <resources>
     <string name="app_name">sanyaoyi</string>
-    <string name="nav_header_title">Android Studio</string>
-    <string name="nav_header_subtitle">android.studio@android.com</string>
-    <string name="nav_header_desc">Navigation header</string>
-    <string name="action_settings">Settings</string>
     <string name="ai_disclaimer">AI 生成内容仅供传统文化学习与娱乐参考，不构成任何现实决策建议。</string>
 </resources>

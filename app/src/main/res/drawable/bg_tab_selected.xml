@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 选中页签：白底卡片（下划线由代码单独绘制，对齐 TabLayout） -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="?attr/baziCard" />
-    <corners android:radius="8dp" />
-</shape>

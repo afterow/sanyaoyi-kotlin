@@ -3,6 +3,7 @@ package com.afterow.sanyaoyi
 import android.content.Context
 import android.view.ContextThemeWrapper
 import androidx.annotation.StyleRes
+import androidx.core.content.edit
 
 /**
  * 六套主题：原版清和 + 五套基于 taste-skill 设计引擎推导的风格主题。
@@ -70,10 +71,10 @@ object ThemeManager {
 
     fun set(context: Context, theme: AppTheme) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit()
-            .putString(KEY_THEME, theme.id)
-            .putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1)
-            .apply()
+        prefs.edit {
+            putString(KEY_THEME, theme.id)
+            putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1)
+        }
         // 全局 night mode 与新主题明暗对齐，避免 values-night 资源/直接读 uiMode 的绘制与主题配色混搭
         Appearance.applySaved(context)
     }
@@ -81,7 +82,9 @@ object ThemeManager {
     /** 深浅色切换也递增版本，触发页面重建 */
     fun bumpRevision(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1).apply()
+        prefs.edit {
+            putInt(KEY_REVISION, prefs.getInt(KEY_REVISION, 0) + 1)
+        }
     }
 
     /** 原版主题走 DayNight 资源限定，其余主题使用固定浅色/深色样式 */

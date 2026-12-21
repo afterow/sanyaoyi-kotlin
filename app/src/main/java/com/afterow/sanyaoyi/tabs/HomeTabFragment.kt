@@ -99,6 +99,10 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
             dateTextView.text = SimpleDateFormat("yyyy-MM-dd  EEEE", Locale.CHINA).format(Date())
             timeTextView.text = SimpleDateFormat("HH:mm", Locale.CHINA).format(Date())
             clockView.setTime(now.hour, now.minute)
+
+            // 四柱被拆成八个单字格，读屏会把「丙午庚申…」念成一串单字，补一条整句描述
+            baziHeader.contentDescription =
+                "当前四柱 $eightChar，${dateTextView.text} ${timeTextView.text}，点击进入八字排盘"
         }
     }
 

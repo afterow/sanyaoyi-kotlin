@@ -138,7 +138,7 @@
                         android:paddingBottom="2dp"
                         android:text="记录结果"
                         android:textColor="?attr/appAccent"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <TextView
@@ -248,6 +248,7 @@
                     android:textSize="13sp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/feedbackInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -280,6 +281,7 @@
                     android:textSize="13sp" />
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/questionInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -333,6 +335,7 @@
                 </LinearLayout>
 
                 <EditText
+                    android:importantForAutofill="no"
                     android:id="@+id/judgmentInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

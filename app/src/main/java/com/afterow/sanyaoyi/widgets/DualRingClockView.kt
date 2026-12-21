@@ -11,6 +11,7 @@ import com.afterow.sanyaoyi.R
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
+import java.util.Locale
 
 /**
  * 双环时钟。
@@ -80,7 +81,7 @@ class DualRingClockView @JvmOverloads constructor(
         if (hour == hourOfDay && minute == min) return
         hour = hourOfDay
         minute = min
-        contentDescription = "当前时间 ${hourOfDay} 点 ${String.format("%02d", min)} 分"
+        contentDescription = "当前时间 ${hourOfDay} 点 ${String.format(Locale.CHINA, "%02d", min)} 分"
         invalidate()
     }
 
