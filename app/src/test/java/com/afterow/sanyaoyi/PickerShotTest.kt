@@ -1,5 +1,6 @@
 package com.afterow.sanyaoyi
 
+import com.afterow.sanyaoyi.testing.Shots
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -46,6 +47,7 @@ class PickerShotTest {
     }
 
     private fun shot(view: View, name: String) {
+        if (!Shots.accept(name)) return
         shadowOf(Looper.getMainLooper()).idle()
         view.measure(
             View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
@@ -55,11 +57,8 @@ class PickerShotTest {
         shadowOf(Looper.getMainLooper()).idle()
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
-        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
-        dir.mkdirs()
-        val out = File(dir, "$name.png")
-        out.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        println("SHOT_SAVED ${out.absolutePath}  ${view.width}x${view.height}")
+        val out = Shots.write(bmp, name)
+        println("SHOT_SAVED ${out?.absolutePath}  ${view.width}x${view.height}")
     }
 
     @Test

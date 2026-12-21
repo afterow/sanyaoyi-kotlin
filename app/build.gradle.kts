@@ -14,8 +14,8 @@ android {
         applicationId = "com.afterow.sanyaoyi"
         minSdk = 30
         targetSdk = 35
-        versionCode = 42
-        versionName = "1.20.0"
+        versionCode = 43
+        versionName = "1.21.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -75,6 +75,7 @@ android {
 
 // 截图类用例（Robolectric 整页渲染）单跑很吃内存，可按需单独筛：
 //   默认全跑；-PskipScreenshots 只跑逻辑；-PonlyScreenshots 只跑截图
+// 样张数量再按 -PshotTier=core 收窄到 20 余张核心页（默认 full 全量），落盘统一走 testing/Shots
 tasks.withType<Test>().configureEach {
     useJUnit {
         if (providers.gradleProperty("onlyScreenshots").isPresent) {
@@ -132,6 +133,8 @@ tasks.withType<Test>().configureEach {
         "screenshot.dir",
         (project.findProperty("screenshotDir") ?: "${layout.buildDirectory.get()}/screenshots").toString()
     )
+    // 截图分级：full（默认，全量样张）| core（只写 20 余张核心样张，日常改动够用）
+    systemProperty("shot.tier", (project.findProperty("shotTier") ?: "full").toString())
     // 31 个测试类并行跑（GitHub runner 2 核），截图文件名唯一、无 @BeforeClass 共享状态
     maxParallelForks = 2
     maxHeapSize = "1g"

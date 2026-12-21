@@ -1,5 +1,6 @@
 package com.afterow.sanyaoyi
 
+import com.afterow.sanyaoyi.testing.Shots
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -245,6 +246,7 @@ class RenderScreensTest {
     }
 
     private fun shot(view: View, name: String) {
+        if (!Shots.accept(name)) return
         shadowOf(Looper.getMainLooper()).idle()
         if (view.width == 0 || view.height == 0) {
             view.measure(
@@ -256,14 +258,7 @@ class RenderScreensTest {
         shadowOf(Looper.getMainLooper()).idle()
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
-        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
-        runCatching {
-            dir.mkdirs()
-            File(dir, "$name.png").outputStream().use {
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, it)
-            }
-            println("saved ${File(dir, "$name.png").absolutePath}")
-        }.onFailure { println("截图写入失败：${it.message}") }
+        Shots.write(bmp, name)
     }
 
     @Test
@@ -444,7 +439,7 @@ class RenderScreensTest {
             ?.filter { it.name.startsWith("bazi_chart_") && it.name.endsWith(".png") }
             ?.maxByOrNull { it.lastModified() }
         val outDir = System.getProperty("screenshot.dir")?.let { java.io.File(it) }
-        if (cache != null && outDir != null) {
+        if (cache != null && outDir != null && Shots.accept("13_bazi_share")) {
             cache.copyTo(java.io.File(outDir, "13_bazi_share.png"), true)
         }
     }
@@ -862,7 +857,7 @@ class RenderScreensTest {
         org.junit.Assert.assertTrue(bmp.width > 0 && bmp.height > 0)
 
         val outDir = System.getProperty("screenshot.dir")?.let { File(it) }
-        if (outDir != null) {
+        if (outDir != null && Shots.accept("36_ink_share")) {
             bmp.compress(Bitmap.CompressFormat.PNG, 100, File(outDir, "36_ink_share.png").outputStream())
         }
 

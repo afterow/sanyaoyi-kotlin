@@ -1,5 +1,6 @@
 package com.afterow.sanyaoyi
 
+import com.afterow.sanyaoyi.testing.Shots
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -27,6 +28,7 @@ class RenderBackupTest {
     private val heightPx = 2742
 
     private fun shot(view: View, name: String) {
+        if (!Shots.accept(name)) return
         shadowOf(Looper.getMainLooper()).idle()
         if (view.width == 0 || view.height == 0) {
             view.measure(
@@ -38,10 +40,7 @@ class RenderBackupTest {
         shadowOf(Looper.getMainLooper()).idle()
         val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bmp))
-        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
-        dir.mkdirs()
-        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        println("saved ${File(dir, "$name.png").absolutePath}")
+        Shots.write(bmp, name)
     }
 
     @Test

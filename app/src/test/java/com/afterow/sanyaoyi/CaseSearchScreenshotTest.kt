@@ -1,5 +1,6 @@
 package com.afterow.sanyaoyi
 
+import com.afterow.sanyaoyi.testing.Shots
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
@@ -63,6 +64,7 @@ class CaseSearchScreenshotTest {
     }
 
     private fun shot(view: View, name: String) {
+        if (!Shots.accept(name)) return
         shadowOf(Looper.getMainLooper()).idle()
         if (view.width == 0 || view.height == 0) {
             view.measure(
@@ -76,11 +78,8 @@ class CaseSearchScreenshotTest {
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bmp.eraseColor(android.graphics.Color.WHITE)
         view.draw(Canvas(bmp))
-        val dir = File(System.getProperty("screenshot.dir") ?: "build/screenshots")
-        dir.mkdirs()
-        val f = File(dir, "$name.png")
-        f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        println("saved ${f.absolutePath} (${w}x${h})")
+        val f = Shots.write(bmp, name)
+        println("saved ${f?.absolutePath} (${w}x${h})")
     }
 
     private fun openRecordTab(): android.app.Activity {
