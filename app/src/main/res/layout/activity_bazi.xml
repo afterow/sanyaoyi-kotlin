@@ -513,13 +513,15 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- 日主＋五行统计、胎元/胎息/命宫/身宫：由排盘配置「细盘 · 日主胎元」开关控制，默认关闭 -->
             <TextView
                 android:id="@+id/elementText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="?attr/appText2"
-                android:textSize="12sp" />
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/extraText"
@@ -527,13 +529,49 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:textColor="?attr/appText3"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/fortuneSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <!-- 大运时间轴：细轴小字，可左右滑动或点按切步，与下方大运行联动；轴宽按卡片实测宽铺开，超出屏宽随大运行横滚 -->
+                <LinearLayout
+                    android:id="@+id/decadeTimelineRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="26dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:paddingTop="2dp"
+                        android:text="运程"
+                        android:textColor="?attr/appText3"
+                        android:textSize="11sp" />
+
+                    <!-- 轴宽 = 大运卡片宽 × 步数，超出屏宽时与大运行同步横滚 -->
+                    <HorizontalScrollView
+                        android:id="@+id/decadeTimelineScroll"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:overScrollMode="never"
+                        android:scrollbars="none">
+
+                        <com.afterow.sanyaoyi.bazi.FortuneTimelineView
+                            android:id="@+id/decadeTimeline"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content" />
+                    </HorizontalScrollView>
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/decadeRow"

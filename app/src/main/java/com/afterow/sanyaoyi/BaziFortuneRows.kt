@@ -1,8 +1,10 @@
 package com.afterow.sanyaoyi
 
 import android.view.View
+import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.bazi.FortuneAdapter
 import com.afterow.sanyaoyi.bazi.FortuneCard
+import com.afterow.sanyaoyi.bazi.FortuneTimelineView
 import com.afterow.sanyaoyi.databinding.ActivityBaziBinding
 import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.SolarCorrection
@@ -43,6 +45,34 @@ internal class BaziFortuneRows(
 
     /** 起运前小运合并后的格数：有小运则占 1 格，否则 0 */
     private val minorCellCount: Int get() = if (vm.minors.isEmpty()) 0 else 1
+
+    init {
+        // 时间轴节点被点中或拖过时，走与大运卡片相同的选中链路（同步流年并重绘细盘）
+        binding.decadeTimeline.onPick = { index -> selectDecade(index) }
+        // 时间轴的格宽取大运卡片的实测宽度，干支才能正对卡片；轴总宽随之可能超出屏宽，
+        // 所以外面套了一层 HorizontalScrollView，滚动位置与大运行同步
+        binding.decadeList.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                binding.decadeTimelineScroll.scrollTo(rv.computeHorizontalScrollOffset(), 0)
+            }
+        })
+        binding.decadeTimelineScroll.addOnLayoutChangeListener { _, l, _, r, _, _, _, _, _ ->
+            syncTimelineCellWidth()
+        }
+    }
+
+    /**
+     * 单格宽直接取大运卡片的实际宽度——卡片宽是适配器在自己 onBind 时按当时的列表宽算的，
+     * 与「列表宽 / 10」未必逐像素相等，用同一份实测值才能让干支正对卡片。
+     */
+    private fun syncTimelineCellWidth() {
+        val cardWidth = binding.decadeList.getChildAt(0)?.width?.takeIf { it > 0 }
+        val viewport = binding.decadeTimelineScroll.width.takeIf { it > 0 } ?: binding.decadeList.width
+        val fallback = if (viewport > 0) viewport / FortuneAdapter.VISIBLE_CARDS else 0
+        val cell = cardWidth ?: fallback
+        if (cell > 0) binding.decadeTimeline.cellWidthPx = cell
+        binding.decadeTimelineScroll.scrollTo(binding.decadeList.computeHorizontalScrollOffset(), 0)
+    }
 
     /** 首次铺排：大运 → 流年 → 流月（流月默认不选中） */
     fun bindAll() {
@@ -119,6 +149,33 @@ internal class BaziFortuneRows(
         vm.decadeListSelection = selected
         binding.decadeList.adapter = decadeAdapter
         decadeAdapter.submit(cards, selected)
+        submitTimeline()
+        // 卡片宽度要等这一帧布局完才知道，回主线程再对一次轴宽
+        binding.decadeTimeline.post { syncTimelineCellWidth() }
+    }
+
+    /** 大运时间轴：十步大运 + 一枚会随所选流年移动的当前点（左侧给「小运」留格对齐卡片） */
+    private fun submitTimeline() {
+        val timelineNodes = vm.decades.map { decade ->
+            FortuneTimelineView.Node(
+                gz = decade.sixtyCycle.name,
+                year = decade.startSixtyCycleYear.year,
+                age = decade.startAge
+            )
+        }
+        binding.decadeTimeline.bind(
+            timelineNodes,
+            vm.decadeIndex,
+            vm.years.getOrNull(vm.yearIndex)?.year ?: -1,
+            host.baziInk(),
+            host.baziInk2(),
+            host.baziInk3(),
+            host.baziSep(),
+            host.baziGold(),
+            // 大运行最前面有一格小运时，轴左边同样让出一格，干支才对得上卡片
+            minorCellCount
+        )
+        syncTimelineCellWidth()
     }
 
     /** 点击大运卡（已扣除小运偏移） */
@@ -158,6 +215,8 @@ internal class BaziFortuneRows(
         binding.yearList.adapter = yearAdapter
         yearAdapter.submit(cards, vm.yearIndex)
         binding.yearList.scrollToPosition(vm.yearIndex)
+        // 流年变了，轴上那枚金点要跟着在该步十年里挪位置
+        submitTimeline()
     }
 
     private fun selectYear(index: Int) {

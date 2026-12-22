@@ -11,7 +11,7 @@
     <TextView
         android:id="@+id/cardTop"
         android:layout_width="match_parent"
-        android:layout_height="22dp"
+        android:layout_height="28dp"
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"

@@ -275,6 +275,15 @@ class BaziViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** 日主与五行个数摘要（细盘不再展示，AI 解读与分享长图仍要用） */
+    fun elementSummary(): String {
+        val dayStem = eightChar.day.heavenStem
+        val counts = elementCounts().entries.joinToString("　") { (element, count) ->
+            if (count == 0) "$element 缺" else "$element $count"
+        }
+        return "日主 ${dayStem.name}${dayStem.element.name}　$counts"
+    }
+
     /** 生成十步大运与百年流年，并定位到今年 */
     fun buildFortunes() {
         val childLimit = ChildLimit.fromSolarTime(solarTime, gender)

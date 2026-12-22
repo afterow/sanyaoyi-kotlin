@@ -83,6 +83,7 @@ object PaipanPrefs {
 
     // 专业细盘字段（key -> 名称）
     val MAJOR_FIELDS = listOf(
+        "element_summary" to "日主胎元",
         "main" to "主星",
         "trend" to "星运",
         "self_seat" to "自坐",
@@ -100,6 +101,13 @@ object PaipanPrefs {
     )
 
     data class RenYuan(val value: String, val label: String, val short: String, val hint: String)
+
+    /**
+     * 专业细盘里默认关闭的字段：
+     *  - scroll_time     流时：需主动开启 + 选中流日才显示
+     *  - element_summary 日主胎元：这行挤占运程空间，默认收起，用户想要再从细盘配置里打开
+     */
+    val MAJOR_DEFAULT_OFF = setOf("scroll_time", "element_summary")
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -164,8 +172,7 @@ object PaipanPrefs {
         prefs(context).getBoolean(K_BASIC + key, true)
 
     fun major(context: Context, key: String): Boolean =
-        // 流时默认关闭：需用户主动开启 + 选中流日才显示
-        prefs(context).getBoolean(K_MAJOR + key, key != "scroll_time")
+        prefs(context).getBoolean(K_MAJOR + key, key !in MAJOR_DEFAULT_OFF)
 
     // ---------------- 写入 ----------------
     fun setSect(context: Context, value: Int) = edit(context) { putInt(K_SECT, value) }
@@ -209,7 +216,7 @@ object PaipanPrefs {
         putString(K_SEAL_1, DEFAULT_SEAL_1)
         putString(K_SEAL_2, DEFAULT_SEAL_2)
         for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)
-        for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, k != "scroll_time")
+        for ((k, _) in MAJOR_FIELDS) putBoolean(K_MAJOR + k, k !in MAJOR_DEFAULT_OFF)
     }
 
     /** 统一写入入口：写完顺带把配置签名版本号加一 */

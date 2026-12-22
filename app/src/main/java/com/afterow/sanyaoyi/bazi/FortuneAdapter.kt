@@ -22,11 +22,14 @@ data class FortuneCard(
     val stage: String = ""
 )
 
-private const val VISIBLE_COUNT = 10
-
 class FortuneAdapter(
     private val onClick: (Int) -> Unit = {}
 ) : RecyclerView.Adapter<FortuneAdapter.ViewHolder>() {
+
+    companion object {
+        /** 一屏并排多少张卡片：卡片宽 = 列表宽 / 该值，大运时间轴的单格宽也用这个口径 */
+        const val VISIBLE_CARDS = 10
+    }
 
     class ViewHolder(val binding: ItemFortuneCardBinding) :
         RecyclerView.ViewHolder(binding.root)
@@ -77,7 +80,7 @@ class FortuneAdapter(
         (holder.itemView.parent as? RecyclerView)?.let { list ->
             if (list.width > 0) {
                 val lp = holder.itemView.layoutParams
-                lp.width = list.width / VISIBLE_COUNT
+                lp.width = list.width / VISIBLE_CARDS
                 holder.itemView.layoutParams = lp
             }
         }

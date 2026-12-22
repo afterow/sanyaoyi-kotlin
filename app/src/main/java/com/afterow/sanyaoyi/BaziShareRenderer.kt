@@ -114,7 +114,7 @@ internal class BaziShareRenderer(private val host: BaziActivity) {
             textSize = 11f * density
         }
         val zao = if (host.gender == Gender.MAN) "乾造" else "坤造"
-        val elementText = host.binding.elementText.text?.toString()?.replace("\n", " ")?.trim().orEmpty()
+        val elementText = host.vm.elementSummary()
         val line = if (elementText.isEmpty()) {
             "$zao · ${host.birthTime.year}-${host.birthTime.monthValue}-${host.birthTime.dayOfMonth}"
         } else {

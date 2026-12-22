@@ -21,6 +21,8 @@ internal fun BaziActivity.applyTab() {
         val isInfo = tabIndex == 0
         val isNote = tabIndex == 3
         val isTable = tabIndex == 1 || tabIndex == 2
+        // 日主/胎元两行只在专业细盘出现，且默认收起（细盘配置「日主胎元」可打开）
+        val summaryVisible = tabIndex == 2 && PaipanPrefs.major(this, "element_summary")
         binding.basicInfoPanel.visibility = if (isInfo) View.VISIBLE else View.GONE
         binding.notePanel.visibility = if (isNote) View.VISIBLE else View.GONE
         binding.tableCard.visibility = if (isTable) View.VISIBLE else View.GONE
@@ -32,9 +34,9 @@ internal fun BaziActivity.applyTab() {
         applyFortuneRowVisibility()
         // 起运/交运/司令属运程信息，问真仅在专业细盘展示，基本命盘隐藏
         binding.fortuneMetaBar.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
-        // 日主＋五行统计、胎元/胎息/命宫/身宫：仅专业细盘保留，基本命盘等其余页签隐藏
-        binding.elementText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
-        binding.extraText.visibility = if (tabIndex == 2) View.VISIBLE else View.GONE
+        // 日主＋五行统计、胎元/胎息/命宫/身宫：细盘配置「日主胎元」开关控制，默认关闭
+        binding.elementText.visibility = if (summaryVisible) View.VISIBLE else View.GONE
+        binding.extraText.visibility = if (summaryVisible) View.VISIBLE else View.GONE
         binding.taijiBar.visibility = if (isTable && taijiPicking) View.VISIBLE else View.GONE
         if (isTable) {
             updateTaijiBar()
@@ -51,8 +53,10 @@ internal fun BaziActivity.applyTab() {
     }
 
 internal fun BaziActivity.applyFortuneRowVisibility() {
-        binding.decadeRow.visibility =
-            if (PaipanPrefs.major(this, "scroll_dayun")) View.VISIBLE else View.GONE
+        // 大运时间轴与大运行同开同关，关掉大运时不留一条孤立的轴
+        val dayunVisible = if (PaipanPrefs.major(this, "scroll_dayun")) View.VISIBLE else View.GONE
+        binding.decadeTimelineRow.visibility = dayunVisible
+        binding.decadeRow.visibility = dayunVisible
         binding.yearRow.visibility =
             if (PaipanPrefs.major(this, "scroll_year")) View.VISIBLE else View.GONE
         binding.monthRow.visibility =
@@ -101,6 +105,7 @@ internal fun BaziActivity.buildFortunes() {
         binding.ageNowText.text = "${LocalDate.now().year - birthTime.year + 1}岁"
 
         // 大运/流年数据已在 computeAll 中算好，此处只做 UI 渲染
+        // 日主＋五行统计（细盘「日主胎元」开关打开时才有机会显示，见 applyTab）
         val dayStem = eightChar.day.heavenStem
         val counts = vm.elementCounts().entries.joinToString("　") { (element, count) ->
             if (count == 0) "$element 缺" else "$element $count"

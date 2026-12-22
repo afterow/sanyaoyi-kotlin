@@ -38,7 +38,7 @@ internal class BaziAiReading(private val host: BaziActivity) {
             }
         }
         val pillarsText = pillarParts.joinToString("  ")
-        val elementText = host.binding.elementText.text?.toString()?.trim().orEmpty()
+        val elementText = host.vm.elementSummary()
         val dayMasterText = "${dayStem.name}${dayStem.element.name}"
         val shenShaText = host.shenShaColumns.flatten().distinct().take(12).joinToString("、")
         val decadeText = if (host.decades.indices.contains(host.decadeIndex)) {

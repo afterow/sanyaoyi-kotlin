@@ -484,43 +484,6 @@ class PaipanSettingsScreenshotTest {
         }
     }
 
-    /** 日主五行统计、胎元/胎息/命宫/身宫两行只在专业细盘显示，其余页签隐藏。 */
-    @Test
-    fun elementAndFetalInfoOnlyInDetail() {
-        com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = Dispatchers.Main.immediate
-        try {
-            val appCtx = ApplicationProvider.getApplicationContext<android.content.Context>()
-            val intent = com.afterow.sanyaoyi.BaziActivity.createIntent(
-                appCtx, java.time.LocalDateTime.of(2026, 12, 12, 12, 27, 36)
-            )
-            val activity = Robolectric.buildActivity(
-                com.afterow.sanyaoyi.BaziActivity::class.java, intent
-            ).setup().get()
-            val tabs = activity.findViewById<com.google.android.material.tabs.TabLayout>(
-                com.afterow.sanyaoyi.R.id.tabs
-            )
-            fun vis(): Pair<Int, Int> =
-                activity.findViewById<View>(com.afterow.sanyaoyi.R.id.elementText).visibility to
-                activity.findViewById<View>(com.afterow.sanyaoyi.R.id.extraText).visibility
-
-            // 基本信息(tab0)、基本命盘(tab1)：两行都应隐藏
-            tabs.getTabAt(0)?.select(); shadowOf(Looper.getMainLooper()).idle()
-            org.junit.Assert.assertEquals("基本信息页日主行隐藏", View.GONE to View.GONE, vis())
-            tabs.getTabAt(1)?.select(); shadowOf(Looper.getMainLooper()).idle()
-            org.junit.Assert.assertEquals("基本命盘页日主行隐藏", View.GONE to View.GONE, vis())
-            shot(activity.window.decorView, "paipan_18_basic_no_element_info")
-
-            // 专业细盘(tab2)：两行都应显示
-            tabs.getTabAt(2)?.select(); shadowOf(Looper.getMainLooper()).idle()
-            org.junit.Assert.assertEquals("专业细盘日主行显示", View.VISIBLE to View.VISIBLE, vis())
-            shot(activity.window.decorView, "paipan_19_detail_element_info")
-
-            println("日主/胎元信息仅专业细盘显示验证通过")
-        } finally {
-            com.afterow.sanyaoyi.BaziViewModel.testComputeDispatcher = null
-        }
-    }
-
     /**
      * 验证「分享命盘」生成的长图不再混入交互控件外观（胎命身开关/即时局按钮等）：
      * 绘制期间这些控件必须 INVISIBLE，绘制后恢复原状态；并保存分享图供人工审核。
