@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi
 
 import android.content.res.ColorStateList
+import android.os.Looper
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -10,6 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -110,8 +112,15 @@ class ThemeGlobalApplyTest {
     @Test
     fun `主界面在主题切换后重建应用新主题`() {
         ThemeManager.set(context, AppTheme.CLASSIC)
-        val activity = Robolectric.buildActivity(HomeActivity::class.java).setup().get()
+        // 显式把第一个实例收干净：交给 GC 去拆窗口时，残留的 traversal barrier 会让
+        // Robolectric 的 removeViewImmediate 抛 IllegalStateException（全量跑时必现）
+        val first = Robolectric.buildActivity(HomeActivity::class.java).setup()
+        first.get()
         val revAtCreate = ThemeManager.revision(context)
+        // 先把主线程队列跑空，让挂起的 traversal 自己收掉 sync barrier，再显式销毁；
+        // 否则它留给 GC 去拆窗口时，removeSyncBarrier 会抛 IllegalStateException
+        shadowOf(Looper.getMainLooper()).idle()
+        first.pause().stop().destroy()
 
         // 模拟在主题设置页切换主题（版本递增）
         ThemeManager.set(context, AppTheme.MONO)
