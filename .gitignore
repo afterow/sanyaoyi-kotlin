@@ -16,3 +16,4 @@ local.properties
 /.idea
 .idea/
 /app-debug.apk
+__pycache__/

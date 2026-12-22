@@ -37,6 +37,23 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
+        <!-- 术语索引：神煞/十神/命理结构词的原文出处集中查 -->
+        <TextView
+            android:id="@+id/termIndexEntry"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/noto_serif_sc_subset"
+            android:paddingStart="8dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:text="术语索引 ›"
+            android:textColor="?attr/schoolAccent"
+            android:textSize="12sp" />
+
         <!-- 引首闲章：应期日历入口 -->
         <TextView
             android:id="@+id/pageSeal"

@@ -75,12 +75,13 @@ class SanyaoApp : Application() {
             ShenSha.init(this)
             ShiShen.init(this)
             NineYaoPoems.init(this)
+            com.afterow.sanyaoyi.glossary.Glossary.init(this)
         }
         preloadDescriptions()
     }
 
     /**
-     * 后台预热三份释义 JSON（九爻诗句 185K、神煞 28K、十神 11K）。
+     * 后台预热四份本地 JSON（九爻诗句 185K、神煞 28K、十神 11K、古籍术语索引 24K）。
      * 三者内部都是「已加载即返回」，预热与页面按需加载并发也只是重复解析一次，不会错乱。
      */
     private fun preloadDescriptions() {
@@ -89,6 +90,7 @@ class SanyaoApp : Application() {
                 ShiShen.load(this)
                 ShenSha.loadDescriptions(this)
                 NineYaoPoems.load(this)
+                com.afterow.sanyaoyi.glossary.Glossary.load(this)
             }
         }, "desc-preload").apply {
             isDaemon = true

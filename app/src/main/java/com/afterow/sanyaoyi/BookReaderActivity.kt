@@ -4,6 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.BackgroundColorSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -55,6 +58,10 @@ class BookReaderActivity : AppCompatActivity() {
     internal var currentChapter = 0
     internal var restoringProgress = false
     internal var seeking = false
+    /** 从盘面术语点进来时的定位锚点：字符偏移，-1 表示按上次进度续读 */
+    internal var anchorOffset = -1
+    /** 锚点文本（术语本身），偏移漂移时用它在附近重新定位 */
+    internal var anchorText = ""
 
     internal val prefs by lazy { getSharedPreferences("book_reader", Context.MODE_PRIVATE) }
 
@@ -84,6 +91,8 @@ class BookReaderActivity : AppCompatActivity() {
         }
 
         bookName = intent.getStringExtra(EXTRA_BOOK).orEmpty()
+        anchorOffset = intent.getIntExtra(EXTRA_OFFSET, -1)
+        anchorText = intent.getStringExtra(EXTRA_ANCHOR).orEmpty()
         val book = BookCatalog.find(bookName)
         titleView.text = bookName.ifEmpty { "典籍阅读" }
 
@@ -112,7 +121,7 @@ class BookReaderActivity : AppCompatActivity() {
                 // 正文换过之后高度才成立，重新对一次章节标题与续读位置
                 scroll.post {
                     applyCurrentChapterByScroll()
-                    restoreProgress()
+                    resumePosition()
                 }
             }
         }
@@ -148,7 +157,7 @@ class BookReaderActivity : AppCompatActivity() {
         // 滚动：更新进度记忆 + 当前章节；恢复进度
         scroll.post {
             applyCurrentChapterByScroll()
-            restoreProgress()
+            resumePosition()
         }
         scroll.viewTreeObserver.addOnScrollChangedListener {
             if (restoringProgress || seeking) return@addOnScrollChangedListener
@@ -320,6 +329,61 @@ class BookReaderActivity : AppCompatActivity() {
         }
     }
 
+    /**
+     * 打开时定位：带锚点（从盘面术语点进来）就跳到那一段原文，否则恢复上次阅读位置。
+     */
+    private fun resumePosition() {
+        if (jumpToAnchor()) return
+        restoreProgress()
+    }
+
+    /**
+     * 跳到锚点段落并高亮该术语。
+     *
+     * 索引里的偏移是按同一套正文规整规则算出来的，通常能直接命中；
+     * 若古籍文件更新导致偏移漂移，则在 ±2000 字内就近找锚点文本，再退化到全文查找。
+     */
+    private fun jumpToAnchor(): Boolean {
+        if (anchorOffset < 0) return false
+        val full = textLabel.text?.toString().orEmpty()
+        if (full.isEmpty()) return false
+        val pos = locateAnchor(full)
+        if (pos < 0) return false
+
+        // 高亮命中的那一小段，翻到这一页第一眼就能看到
+        val highlighted = SpannableString(full)
+        val end = (pos + anchorText.length).coerceAtMost(full.length)
+        if (end > pos) {
+            highlighted.setSpan(
+                BackgroundColorSpan(0x33C8A24A), pos, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        textLabel.text = highlighted
+
+        textLabel.post {
+            val layout = textLabel.layout ?: return@post
+            restoringProgress = true
+            val line = layout.getLineForOffset(pos.coerceIn(0, textLabel.text.length))
+            scroll.scrollTo(0, (layout.getLineTop(line) - dp(28f)).coerceAtLeast(0))
+            applyCurrentChapterByScroll()
+            updateProgress()
+            scroll.post { restoringProgress = false }
+        }
+        return true
+    }
+
+    /** 定位锚点：先试原偏移，再在附近找，最后全文查找 */
+    private fun locateAnchor(full: String): Int {
+        val want = anchorText
+        if (want.isEmpty()) return anchorOffset.coerceIn(0, (full.length - 1).coerceAtLeast(0))
+        val at = anchorOffset
+        if (at >= 0 && at + want.length <= full.length && full.startsWith(want, at)) return at
+        val from = (at - 2000).coerceAtLeast(0)
+        val near = full.indexOf(want, from)
+        if (near >= 0 && near <= at + 2000) return near
+        return full.indexOf(want)
+    }
+
     /** 由当前滚动位置反推所在章节序号 */
     private fun applyCurrentChapterByScroll() {
         if (chapters.isEmpty()) {
@@ -343,9 +407,20 @@ class BookReaderActivity : AppCompatActivity() {
         private const val EXTRA_BOOK = "bookName"
         /** extra：打开后直接展示目录 */
         private const val EXTRA_OPEN_TOC = "openToc"
+        /** extra：正文定位偏移（从盘面术语的古籍原文点进来） */
+        private const val EXTRA_OFFSET = "anchorOffset"
+        /** extra：锚点文本，偏移漂移时用于就近定位 */
+        private const val EXTRA_ANCHOR = "anchorText"
+
         fun createIntent(context: Context, bookName: String): Intent =
             Intent(context, BookReaderActivity::class.java).putExtra(EXTRA_BOOK, bookName)
         fun createIntent(context: Context, bookName: String, openToc: Boolean): Intent =
             createIntent(context, bookName).putExtra(EXTRA_OPEN_TOC, openToc)
+
+        /** 打开并精确跳到某段原文：offset 为字符偏移，anchor 为要定位、高亮的词 */
+        fun createIntent(context: Context, bookName: String, offset: Int, anchor: String): Intent =
+            createIntent(context, bookName)
+                .putExtra(EXTRA_OFFSET, offset)
+                .putExtra(EXTRA_ANCHOR, anchor)
     }
 }

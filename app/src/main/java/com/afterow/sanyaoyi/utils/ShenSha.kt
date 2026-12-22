@@ -37,6 +37,9 @@ object ShenSha {
     private val orderIndex: Map<String, Int> =
         ORDER.withIndex().associate { (i, n) -> n to i }
 
+    /** 全部神煞名（盘面显示顺序），供术语索引按同一顺序列出 */
+    val ALL_NAMES: List<String> get() = ORDER
+
     // ===== 日柱整柱类（问真「查日柱」） =====
 
     private val baZhuan = setOf(

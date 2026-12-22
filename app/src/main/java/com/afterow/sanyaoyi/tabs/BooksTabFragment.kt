@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.BookDetailActivity
+import com.afterow.sanyaoyi.GlossaryActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.BookCatalog
@@ -57,6 +58,11 @@ class BooksTabFragment : Fragment(R.layout.fragment_books_tab) {
         buildCategoryRow()
         buildVolumeRow()
         refreshTermCard(view)
+
+        // 页眉「术语索引」：神煞、十神、命理结构词的原文出处集中查
+        view.findViewById<View>(R.id.termIndexEntry).setOnClickListener {
+            startActivity(GlossaryActivity.createIntent(requireContext()))
+        }
 
         // 右上角小篆闲章即应期日历入口
         view.findViewById<View>(R.id.pageSeal).setOnClickListener {

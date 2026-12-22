@@ -63,6 +63,9 @@
             android:name=".ChangelogActivity"
             android:exported="false" />
         <activity
+            android:name=".GlossaryActivity"
+            android:exported="false" />
+        <activity
             android:name=".AiSettingsActivity"
             android:exported="false"
             android:theme="@style/Theme.Sanyaoyi.Paper" />

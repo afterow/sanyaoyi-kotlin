@@ -1,6 +1,7 @@
 package com.afterow.sanyaoyi
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.TextPaint
@@ -18,6 +19,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.afterow.sanyaoyi.bazi.FlowLayout
+import com.afterow.sanyaoyi.glossary.Glossary
 import com.afterow.sanyaoyi.utils.ShenSha
 import com.afterow.sanyaoyi.utils.ShiShen
 
@@ -46,7 +48,7 @@ import com.afterow.sanyaoyi.utils.ShiShen
         if (sections.isEmpty()) {
             sections += "说明" to "${ShenSha.kindOf(name)} · ${ShenSha.categoryOf(name)}"
         }
-        showInfoDialog(name, sections)
+        showInfoDialog(name, sections, term = name)
     }
 
     /** 本命神煞总览 */
@@ -117,11 +119,31 @@ import com.afterow.sanyaoyi.utils.ShiShen
         if (sections.isEmpty()) {
             sections += "说明" to "十神之一，主${ShiShen.categoryOf(name)}之事"
         }
-        showInfoDialog(name, sections)
+        showInfoDialog(name, sections, term = name)
     }
 
-    /** 问真同款说明弹窗：居中标题、右上关闭、金色小节标题、底部免责声明 */
-    fun BaziUiRenderer.showInfoDialog(title: String, sections: List<Pair<String, String>>) {
+    /**
+     * 术语索引页统一入口：神煞、十神走各自释义弹窗，命理结构词只有古籍原文。
+     */
+    fun BaziUiRenderer.showTermDialog(term: String) {
+        when {
+            ShenSha.ALL_NAMES.contains(term) -> showShenShaDialog(term)
+            ShiShen.categoryOf(term).isNotEmpty() -> showShiShenDialog(term)
+            else -> showInfoDialog(term, emptyList(), term)
+        }
+    }
+
+    /**
+     * 问真同款说明弹窗：居中标题、右上关闭、金色小节标题、底部免责声明。
+     *
+     * @param term 盘面术语名。传入且本机古籍库收录了该术语时，底部追加「古籍原文」小节，
+     *             每条出处可点，直达阅读器对应段落（注脚即入口）。
+     */
+    fun BaziUiRenderer.showInfoDialog(
+        title: String,
+        sections: List<Pair<String, String>>,
+        term: String? = null
+    ) {
         val density = context.resources.displayMetrics.density
         fun BaziUiRenderer.dp(v: Int) = (v * density).toInt()
         val dialogRef = arrayOfNulls<AlertDialog>(1)
@@ -188,6 +210,11 @@ import com.afterow.sanyaoyi.utils.ShiShen
             setPadding(0, dp(14), 0, dp(4))
         })
 
+        // 注脚即入口：本机古籍库里有这个术语的原文，就列出来，点按跳读到那一段
+        if (term != null) {
+            appendClassicSources(body, term, dialogRef)
+        }
+
         val scroll = MaxHeightScrollView(context).apply {
             isVerticalScrollBarEnabled = false
             maxHeightPx = dp(430)
@@ -204,6 +231,81 @@ import com.afterow.sanyaoyi.utils.ShiShen
         val screenWidth = context.resources.displayMetrics.widthPixels
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.window?.setLayout((screenWidth * 0.86f).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
+    }
+
+    /**
+     * 弹窗底部的「古籍原文」小节：列出本机古籍库里这个术语的原文出处。
+     * 每条显示「《书名》· 章节」+ 摘句 + 「读原文 ›」，点按关弹窗并跳到阅读器对应段落。
+     */
+    private fun BaziUiRenderer.appendClassicSources(
+        body: LinearLayout,
+        term: String,
+        dialogRef: Array<AlertDialog?>
+    ) {
+        val sources = Glossary.sources(term)
+        if (sources.isEmpty()) return
+        val density = context.resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        body.addView(TextView(context).apply {
+            text = "古籍原文 · ${sources.size} 处"
+            textSize = 13f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(baziGold())
+            setPadding(0, dp(14), 0, dp(2))
+        })
+
+        sources.forEach { source ->
+            body.addView(LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
+                setPadding(0, dp(8), 0, dp(7))
+                setOnClickListener {
+                    dialogRef[0]?.dismiss()
+                    openBookAt(source, term)
+                }
+                addView(TextView(context).apply {
+                    text = source.label
+                    textSize = 12f
+                    setTextColor(baziGold())
+                })
+                addView(TextView(context).apply {
+                    text = "「${source.snippet}」"
+                    textSize = 12.5f
+                    setTextColor(baziInk2())
+                    setLineSpacing(dp(4).toFloat(), 1f)
+                    setPadding(0, dp(3), 0, 0)
+                })
+                addView(TextView(context).apply {
+                    text = "读原文 ›"
+                    textSize = 11f
+                    setTextColor(baziGold())
+                    setPadding(0, dp(4), 0, 0)
+                })
+            })
+            body.addView(View(context).apply {
+                setBackgroundColor(baziSep())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 1)
+            })
+        }
+
+        body.addView(TextView(context).apply {
+            text = "引文由本机古籍库检索所得，点按直达原文段落。"
+            textSize = 10.5f
+            setTextColor(baziInk3())
+            setPadding(0, dp(8), 0, 0)
+        })
+    }
+
+    /** 打开阅读器并定位到该出处（context 可能是 Activity，也可能只是应用上下文） */
+    private fun BaziUiRenderer.openBookAt(source: Glossary.Source, term: String) {
+        val anchor = source.anchor.ifBlank { term }
+        val intent = BookReaderActivity.createIntent(context, source.book, source.offset, anchor)
+        if (context !is android.app.Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
     }
 
     /** 内容不足时收缩、超过上限时才滚动的 ScrollView */
