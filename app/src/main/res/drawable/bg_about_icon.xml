@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关于页应用图标底座：浅底 + 一圈细边，压住启动图标自带的方角 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="?attr/appSurface2" />
+    <stroke
+        android:width="1dp"
+        android:color="?attr/appSep" />
+    <corners android:radius="20dp" />
+</shape>

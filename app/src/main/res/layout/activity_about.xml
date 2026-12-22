@@ -1,0 +1,516 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 关于页：版本信息、更新检查、源码与反馈入口、隐私/许可/免责说明 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/aboutRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/appBg"
+    android:orientation="vertical">
+
+    <!-- 顶栏 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="6dp">
+
+        <TextView
+            android:id="@+id/aboutBack"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="‹"
+            android:textColor="?attr/appText"
+            android:textSize="30sp" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="关于"
+            android:textColor="?attr/appText"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="30dp">
+
+            <!-- 启动图标 + 名称 + 版本 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="20dp"
+                android:paddingTop="24dp"
+                android:paddingEnd="20dp"
+                android:paddingBottom="22dp">
+
+                <ImageView
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:background="@drawable/bg_about_icon"
+                    android:contentDescription="@string/app_name"
+                    android:padding="9dp"
+                    android:src="@mipmap/ic_launcher" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:letterSpacing="0.14"
+                    android:text="三爻易"
+                    android:textColor="?attr/appText"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <!-- 名称下的细朱线，取印章意象 -->
+                <View
+                    android:layout_width="22dp"
+                    android:layout_height="2dp"
+                    android:layout_marginTop="10dp"
+                    android:background="?attr/appAccent"
+                    android:alpha="0.75" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:letterSpacing="0.1"
+                    android:text="六爻 · 八字 · 古籍"
+                    android:textColor="?attr/appText2"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/aboutVersion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_pill"
+                    android:paddingStart="12dp"
+                    android:paddingTop="5dp"
+                    android:paddingEnd="12dp"
+                    android:paddingBottom="5dp"
+                    android:text="1.0.0 · build 1"
+                    android:textColor="?attr/appText3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <!-- 一句话说明 -->
+            <TextView
+                android:id="@+id/aboutIntro"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_card"
+                android:lineSpacingExtra="6dp"
+                android:paddingStart="16dp"
+                android:paddingTop="14dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="14dp"
+                android:text="起卦、排盘、读古籍、记卦例，全部在本机完成。没有账号，也不会上传你的卦与生辰；只有你自行配置的 AI 解读，请求才会直接发到你填写的接口。"
+                android:textColor="?attr/appText2"
+                android:textSize="13sp" />
+
+            <!-- 版本 -->
+            <TextView
+                style="@style/AboutSection"
+                android:text="版本" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/aboutCheckRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="检查更新" />
+
+                    <TextView
+                        android:id="@+id/aboutCheckValue"
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="点按检查" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutChangelogRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="更新日志" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="各版本改了什么" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 支持 -->
+            <TextView
+                style="@style/AboutSection"
+                android:text="支持" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/aboutAuthorRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="开发者" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="afterow" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutRepoRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="源码仓库" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="afterow/sanyaoyi-kotlin" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutIssueRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="问题反馈" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="提 Issue 或看别人的" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutShareRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="分享给朋友" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="带上仓库地址" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 其它 -->
+            <TextView
+                style="@style/AboutSection"
+                android:text="其它" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/aboutPrivacyRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="用户隐私与协议" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutLicenseRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="开源许可" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="MIT 等" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutDisclaimerRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="免责声明" />
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutDiagnosticRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="诊断信息" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="复制给开发者" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 页脚 -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:gravity="center"
+                android:letterSpacing="0.03"
+                android:lineSpacingExtra="4dp"
+                android:text="以三爻为始，观六爻之变"
+                android:textColor="?attr/appText3"
+                android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="© 2024–2026 afterow · MIT License"
+                android:textColor="?attr/appText3"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.AboutActivity
 import com.afterow.sanyaoyi.AiSettingsActivity
 import com.afterow.sanyaoyi.BackupActivity
 import com.afterow.sanyaoyi.CaseActivity
@@ -36,6 +37,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private lateinit var calendarSummary: TextView
     private lateinit var backupSummary: TextView
     private lateinit var aiSummary: TextView
+    private lateinit var aboutSummary: TextView
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -46,12 +48,19 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         calendarSummary = view.findViewById(R.id.calendarSummary)
         backupSummary = view.findViewById(R.id.backupSummary)
         aiSummary = view.findViewById(R.id.aiSummary)
+        aboutSummary = view.findViewById(R.id.aboutSummary)
 
         // AI 解读设置：自带 Key 的解卦与八字解读
         view.findViewById<View>(R.id.aiEntry).setOnClickListener {
             startActivity(AiSettingsActivity.createIntent(requireContext()))
         }
         updateAiSummary()
+
+        // 关于：版本、更新日志、源码与反馈入口
+        view.findViewById<View>(R.id.aboutEntry).setOnClickListener {
+            startActivity(AboutActivity.createIntent(requireContext()))
+        }
+        updateAboutSummary()
 
         // 数据备份：本地导出导入 + WebDAV 云备份
         view.findViewById<View>(R.id.backupEntry).setOnClickListener {
@@ -114,6 +123,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         if (::calendarSummary.isInitialized) updateCalendarSummary()
         if (::backupSummary.isInitialized) updateBackupSummary()
         if (::aiSummary.isInitialized) updateAiSummary()
+        if (::aboutSummary.isInitialized) updateAboutSummary()
     }
 
     /** 主题入口副标题：当前主题名 */
@@ -125,6 +135,16 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private fun updateAiSummary() {
         val cfg = AiConfig.get(requireContext())
         aiSummary.text = if (cfg.isValid) "已配置 · ${cfg.maskedKey} · ${cfg.model}" else "自带 API Key · 解卦与八字解读"
+    }
+
+    /** 关于入口副标题：当前版本号 */
+    private fun updateAboutSummary() {
+        val ctx = requireContext()
+        val name = runCatching {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
+        }.getOrNull()
+        aboutSummary.text = if (name.isNullOrBlank()) "版本 · 更新日志 · 开源许可"
+        else "版本 $name · 更新日志 · 开源许可"
     }
 
     /** 备份入口副标题：是否已配置 WebDAV */

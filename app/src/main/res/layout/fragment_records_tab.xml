@@ -47,7 +47,7 @@
             android:layout_weight="1"
             android:text="深色模式"
             android:textColor="?attr/appText"
-            android:textSize="16sp" />
+            android:textSize="15sp" />
 
         <TextView
             android:id="@+id/themeToggle"
@@ -68,7 +68,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -76,9 +76,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -91,14 +91,14 @@
                 android:layout_height="wrap_content"
                 android:text="主题风格"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/themeSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="原版 · 清和"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -109,7 +109,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 排盘配置：晚子时、人元司令、四柱流运格式与显示字段 -->
@@ -118,7 +118,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -126,9 +126,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -141,14 +141,14 @@
                 android:layout_height="wrap_content"
                 android:text="排盘配置"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/paipanSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="主题与晚子时界定"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -159,7 +159,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 印章配置：自定义水墨分享图右下角朱砂闲章文字 -->
@@ -168,7 +168,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -176,9 +176,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -191,14 +191,14 @@
                 android:layout_height="wrap_content"
                 android:text="印章配置"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/sealSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="清和子 · 观命"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -209,7 +209,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 应期日历：按月回顾卦例应验情况 -->
@@ -218,7 +218,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -226,9 +226,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -241,14 +241,14 @@
                 android:layout_height="wrap_content"
                 android:text="应期日历"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/calendarSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="按月回顾卦例的应验情况"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -259,7 +259,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 我的案例：八字笔记 + 我的卦例 -->
@@ -268,7 +268,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -276,9 +276,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -291,14 +291,14 @@
                 android:layout_height="wrap_content"
                 android:text="我的案例"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/caseSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="八字笔记与已保存的卦例"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -309,7 +309,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- 数据备份：本地导出导入 + WebDAV -->
@@ -318,7 +318,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -326,9 +326,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -341,14 +341,14 @@
                 android:layout_height="wrap_content"
                 android:text="数据备份"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/backupSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="本地导出导入 · WebDAV 云备份"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -359,7 +359,7 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
     </LinearLayout>
 
     <!-- AI 解读设置 -->
@@ -368,7 +368,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
         android:clickable="true"
@@ -376,9 +376,9 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="16dp"
-        android:paddingTop="16dp"
+        android:paddingTop="11dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="11dp">
 
         <LinearLayout
             android:layout_width="0dp"
@@ -391,14 +391,14 @@
                 android:layout_height="wrap_content"
                 android:text="AI 解读设置"
                 android:textColor="?attr/appText"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/aiSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="2dp"
                 android:text="自带 API Key · 解卦与八字解读"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
@@ -409,7 +409,57 @@
             android:layout_height="wrap_content"
             android:text="›"
             android:textColor="?attr/appText3"
-            android:textSize="20sp" />
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <!-- 关于：版本、更新检查、源码与反馈 -->
+    <LinearLayout
+        android:id="@+id/aboutEntry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="11dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="关于"
+                android:textColor="?attr/appText"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/aboutSummary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="版本 · 更新日志 · 开源许可"
+                android:textColor="?attr/appText3"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textColor="?attr/appText3"
+            android:textSize="18sp" />
     </LinearLayout>
 
     </LinearLayout>

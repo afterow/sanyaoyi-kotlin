@@ -764,6 +764,46 @@
         <item name="android:textColor">?attr/appText</item>
     </style>
 
+    <!-- 关于页：区块小标题（版本 / 支持 / 其它） -->
+    <style name="AboutSection">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginStart">6dp</item>
+        <item name="android:layout_marginTop">22dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:letterSpacing">0.16</item>
+        <item name="android:textColor">?attr/appText3</item>
+    </style>
+
+    <!-- 关于页：行标题 -->
+    <style name="AboutRowTitle">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">?attr/appText</item>
+    </style>
+
+    <!-- 关于页：行右值 -->
+    <style name="AboutRowValue">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginEnd">6dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">?attr/appText3</item>
+    </style>
+
+    <!-- 关于页：行尾箭头 -->
+    <style name="AboutRowChevron">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:text">›</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textColor">?attr/appText3</item>
+    </style>
+
     <!-- 页面副标题 -->
     <style name="PageSubtitle">
         <item name="android:layout_width">match_parent</item>

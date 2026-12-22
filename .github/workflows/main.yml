@@ -16,7 +16,10 @@ jobs:
         uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 20  # 获取最近20个提交，用于生成变更日志
+          # 应用内更新日志按「标签区间」取提交，需要完整历史与标签；
+          # Release 正文只取最近 10 个提交，完整历史不额外增加负担（仓库约 30MB）
+          fetch-depth: 0
+          fetch-tags: true
 
       - name: 设置文件权限
         run: chmod +x gradlew
@@ -74,6 +77,11 @@ jobs:
           echo "CHANGELOG<<EOF" >> $GITHUB_ENV
           echo "$CHANGELOG" >> $GITHUB_ENV
           echo "EOF" >> $GITHUB_ENV
+
+      # 更新日志随包分发：用标签区间的提交生成 assets/changelog.json，
+      # 当前版本还没打标签时脚本会补一条「待发布」记录，保证首页版本号与 App 一致
+      - name: 生成应用内更新日志
+        run: python3 tools/export_app_changelog.py
 
       - name: 解码并保存 Keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > key.keystore 2>/dev/null
