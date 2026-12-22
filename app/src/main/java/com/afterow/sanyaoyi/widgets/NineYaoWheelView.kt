@@ -3,6 +3,8 @@ package com.afterow.sanyaoyi.widgets
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PointF
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
@@ -74,6 +76,89 @@ class NineYaoWheelView @JvmOverloads constructor(
     /** 九爻列自上而下的绘制顺序（天九→地一），随 [cells] 更新 */
     private var ordered: List<Cell> = emptyList()
 
+    /** 当前被按住的位（洛书数），0 表示没有；用于抚盘时给格心垫一层淡底 */
+    var pressedNumber: Int = 0
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    /**
+     * 屏幕坐标命中的洛书数，未命中返回 0。
+     * 圆图只用上半（side 见方），下半的九爻列不参与命中，避免按住文字也弹释义。
+     */
+    fun cellNumberAt(xScreen: Float, yScreen: Float): Int {
+        if (cells.isEmpty() || width == 0 || height == 0) return 0
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        return cellNumberAtLocal(xScreen - loc[0], yScreen - loc[1])
+    }
+
+    /**
+     * 命中位的屏幕矩形（格心外扩 [CELL_BOX] 个半径），未命中返回 null。
+     * 释义卡据此贴在格子外侧，不压住被按住的那一格。
+     */
+    fun cellRectAt(xScreen: Float, yScreen: Float): RectF? {
+        val number = cellNumberAt(xScreen, yScreen)
+        if (number == 0) return null
+        val slot = SPOT[number] ?: return null
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        val radius = side / 2f - dp(8f)
+        val cx = loc[0] + width / 2f + slot.x * radius
+        val cy = loc[1] + side / 2f + slot.y * radius
+        val half = radius * CELL_BOX
+        return RectF(cx - half, cy - half, cx + half, cy + half)
+    }
+
+    /** 圆盘半径（视图坐标），尚未测量时返回 0 */
+    fun wheelRadius(): Float {
+        if (width == 0) return 0f
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        return (side / 2f - dp(8f)).coerceAtLeast(0f)
+    }
+
+    /** 圆盘中心（视图坐标） */
+    fun wheelCenter(out: PointF): PointF {
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        out.set(width / 2f, side / 2f)
+        return out
+    }
+
+    /** 某位的格心（视图坐标），未知位返回 null */
+    fun slotCenter(number: Int, out: PointF): PointF? {
+        val slot = SPOT[number] ?: return null
+        val radius = wheelRadius()
+        val cx = width / 2f
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        out.set(cx + slot.x * radius, side / 2f + slot.y * radius)
+        return out
+    }
+
+    /** 视图内坐标命中：取最近的格心，超出格半径 30% 视为空档 */
+    internal fun cellNumberAtLocal(x: Float, y: Float): Int {
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        val radius = side / 2f - dp(8f)
+        if (radius <= 0f || y > side) return 0
+        val cx = width / 2f
+        val cy = side / 2f
+        val limit = radius * HIT_RADIUS
+        var best = 0
+        var bestDistance = Float.MAX_VALUE
+        SPOT.forEach { (number, slot) ->
+            val dx = x - (cx + slot.x * radius)
+            val dy = y - (cy + slot.y * radius)
+            val distance = sqrt(dx * dx + dy * dy)
+            if (distance <= limit && distance < bestDistance) {
+                best = number
+                bestDistance = distance
+            }
+        }
+        return best
+    }
+
     /** 与 [ordered] 同序的克制后缀文案，空串表示该爻无克制关系 */
     private var orderedKeText: List<String> = emptyList()
 
@@ -94,7 +179,7 @@ class NineYaoWheelView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         // 上半圆图（正方）+ 下半九爻列（九行）
-        val circleSide = min(width, dp(340f).toInt())
+        val circleSide = min(width, dp(WHEEL_MAX).toInt())
         setMeasuredDimension(width, circleSide + listHeight())
     }
 
@@ -104,7 +189,7 @@ class NineYaoWheelView @JvmOverloads constructor(
         super.onDraw(canvas)
         val w = width.toFloat()
         if (w <= 0f) return
-        val side = min(w, dp(340f))
+        val side = min(w, dp(WHEEL_MAX))
         drawWheel(canvas, side)
         drawList(canvas, side, w)
     }
@@ -131,9 +216,21 @@ class NineYaoWheelView @JvmOverloads constructor(
         canvas.drawLine(cx - halfChord, cy - offset, cx + halfChord, cy - offset, stroke)
         canvas.drawLine(cx - halfChord, cy + offset, cx + halfChord, cy + offset, stroke)
 
+        // 抚盘高亮：命中那一刻在格心垫一层极淡的强调色圆底，不遮爻象；
+        // 用主题强调色而不是格内文字色，顺爻的黑字若拿来填底会糊成灰块
+        if (pressedNumber > 0) {
+            SPOT[pressedNumber]?.let { slot ->
+                fill.style = Paint.Style.FILL
+                fill.color = AppColors.c(R.color.app_accent)
+                fill.alpha = 34
+                canvas.drawCircle(cx + slot.x * radius, cy + slot.y * radius, radius * 0.20f, fill)
+                fill.alpha = 255
+            }
+        }
+
         cells.forEach { cell ->
             val slot = SPOT[cell.number] ?: return@forEach
-            drawCell(
+            NineYaoGlyph.drawCell(
                 canvas, cell,
                 cx + slot.x * radius, cy + slot.y * radius,
                 radius, slot.scale, slot.flip
@@ -141,101 +238,17 @@ class NineYaoWheelView @JvmOverloads constructor(
         }
     }
 
-    /**
-     * 一格两行，整体居中在格心：
-     * 第一行「位名 + 顺逆符号」（书里就是「利×」「权○」这样并排），
-     * 第二行爻线（阳爻整条、阴爻中分两段），行间留足空隙，互不相碰。
-     */
-    private fun drawCell(
-        canvas: Canvas,
-        cell: Cell,
-        cxSlot: Float,
-        cySlot: Float,
-        radius: Float,
-        scale: Float,
-        flip: Boolean
-    ) {
-        // flip=false：名在上、爻线在下；flip=true（下排三格）整体翻转，
-        // 名朝外落到下侧、爻线靠内，上下排距格线与圆弧的余量才一致
-        val dir = if (flip) -1f else 1f
-        val nameSize = radius * NAME_SIZE * scale
-        val markRadius = radius * MARK_SIZE * scale
-        val barWidth = radius * BAR_WIDTH * scale
-        val barHeight = radius * 0.0125f * scale
-
-        // 位置只由格心决定、不随字号缩放：名、符号、爻线三列固定，
-        // 同一横排的名在同一水平线，同一竖列的名、线、符上下对齐。
-        text.color = cell.color
-        text.typeface = Typeface.DEFAULT_BOLD
-        text.textSize = nameSize
-        text.textAlign = Paint.Align.CENTER
-        val nameCx = cxSlot + radius * NAME_DX
-        val markCx = cxSlot + radius * MARK_DX
-        val nameCy = cySlot + dir * radius * NAME_DY
-        canvas.drawText(cell.name, nameCx, nameCy + nameSize * 0.36f, text)
-
-        drawMark(canvas, cell, markCx, nameCy, markRadius, markRadius * 1.55f)
-
-        // 第二行：爻线，阳爻整条；阴爻中分两段，中间留断口
-        val barY = cySlot + dir * radius * BAR_DY
-        fill.color = cell.color
-        fill.style = Paint.Style.FILL
-        val halfBar = barWidth / 2f
-        val notch = barWidth * 0.18f
-        if (cell.yang) {
-            canvas.drawRect(cxSlot - halfBar, barY - barHeight, cxSlot + halfBar, barY + barHeight, fill)
-        } else {
-            canvas.drawRect(cxSlot - halfBar, barY - barHeight, cxSlot - notch / 2f, barY + barHeight, fill)
-            canvas.drawRect(cxSlot + notch / 2f, barY - barHeight, cxSlot + halfBar, barY + barHeight, fill)
-        }
-    }
-
-    /** ○ 顺、╳ 逆、⊕ 逆而可化；主爻写「动/静」。全部细线条手绘，不用字体字形。 */
-    private fun drawMark(
-        canvas: Canvas,
-        cell: Cell,
-        x: Float,
-        y: Float,
-        radius: Float,
-        textSize: Float
-    ) {
-        fill.color = cell.color
-        fill.strokeWidth = radius * 0.22f
-        fill.strokeCap = Paint.Cap.ROUND
-        fill.style = Paint.Style.STROKE
-        when (cell.symbol) {
-            Symbol.SHUN -> canvas.drawCircle(x, y, radius * 0.86f, fill)
-            Symbol.HUA -> {
-                canvas.drawCircle(x, y, radius * 0.86f, fill)
-                val arm = radius * 0.52f
-                canvas.drawLine(x - arm, y, x + arm, y, fill)
-                canvas.drawLine(x, y - arm, x, y + arm, fill)
-            }
-            Symbol.NI -> {
-                val r = radius * 0.62f
-                canvas.drawLine(x - r, y - r, x + r, y + r, fill)
-                canvas.drawLine(x - r, y + r, x + r, y - r, fill)
-            }
-            Symbol.DONG, Symbol.JING -> {
-                fill.style = Paint.Style.FILL
-                fill.textSize = textSize
-                fill.textAlign = Paint.Align.CENTER
-                fill.typeface = Typeface.DEFAULT
-                canvas.drawText(
-                    if (cell.symbol == Symbol.DONG) "动" else "静",
-                    x, y + textSize * 0.36f, fill
-                )
-                fill.typeface = Typeface.DEFAULT_BOLD
-            }
-        }
-        fill.strokeCap = Paint.Cap.BUTT
-        fill.style = Paint.Style.FILL
-    }
-
     // ================= 下半：九爻列 =================
 
     /** 与书页左侧那一列同构：位名 → 爻线 → 符号 → 判词，自上而下天九到地一 */
-    private fun drawList(canvas: Canvas, top: Float, w: Float) {
+    /** 九爻列画到任意画布上（换盘形变时由覆盖层调用，位置与自身一致，接续不跳） */
+    internal fun drawListOn(canvas: Canvas, alpha: Int) {
+        if (cells.isEmpty() || width == 0) return
+        val side = min(width.toFloat(), dp(WHEEL_MAX))
+        drawList(canvas, side, width.toFloat(), alpha)
+    }
+
+    private fun drawList(canvas: Canvas, top: Float, w: Float, alpha: Int = 255) {
         val rowH = dp(ROW_HEIGHT)
         val nameRight = w * 0.39f
         val barCenter = w * 0.50f
@@ -263,13 +276,14 @@ class NineYaoWheelView @JvmOverloads constructor(
             val centerY = rowTop + rowH * 0.50f
 
             text.color = cell.color
-            text.alpha = 200
+            text.alpha = 200 * alpha / 255
             text.textSize = headSize
             text.textAlign = Paint.Align.RIGHT
             canvas.drawText(orderedHead.getOrElse(index) { cell.head }, nameRight, baseline, text)
 
             // 爻线：阳爻整条；阴爻中分两段
             fill.color = cell.color
+            fill.alpha = alpha
             if (cell.yang) {
                 canvas.drawRect(barCenter - barHalf, centerY - barHalfHeight, barCenter + barHalf, centerY + barHalfHeight, fill)
             } else {
@@ -277,9 +291,9 @@ class NineYaoWheelView @JvmOverloads constructor(
                 canvas.drawRect(barCenter + notch / 2f, centerY - barHalfHeight, barCenter + barHalf, centerY + barHalfHeight, fill)
             }
 
-            drawMark(canvas, cell, markCenter, centerY, dp(4.4f), dp(11f))
+            NineYaoGlyph.drawMark(canvas, cell.symbol, cell.color, markCenter, centerY, dp(4.4f), dp(11f), alpha)
 
-            text.alpha = 255
+            text.alpha = alpha
             text.textAlign = Paint.Align.LEFT
             text.textSize = verdictSize
             canvas.drawText(cell.verdict, verdictLeft, baseline, text)
@@ -288,13 +302,14 @@ class NineYaoWheelView @JvmOverloads constructor(
             val keText = orderedKeText.getOrElse(index) { "" }
             if (keText.isNotEmpty()) {
                 text.textSize = keSize
-                text.alpha = 150
+                text.alpha = 150 * alpha / 255
                 canvas.drawText(keText, verdictLeft + verdictWidths[index] + keGap, baseline, text)
             }
         }
 
         text.alpha = 255
         text.textAlign = Paint.Align.CENTER
+        fill.alpha = 255
     }
 
     /** 位名里的阿拉伯数字换成汉字：书页写「天九」而非「天9」 */
@@ -302,7 +317,16 @@ class NineYaoWheelView @JvmOverloads constructor(
         head.forEach { c -> if (c in '1'..'9') append("一二三四五六七八九"[c - '1']) else append(c) }
     }
 
-    private companion object {
+    internal companion object {
+        /** 圆图最大边长（dp）：屏再宽也不把盘撑大，留白给九爻列 */
+        const val WHEEL_MAX = 340f
+
+        /** 命中半径（相对半径）：格心 30% 半径内算按在该位上 */
+        const val HIT_RADIUS = 0.30f
+
+        /** 释义卡锚点框的半径（相对半径）：把名、符号、爻线包进去 */
+        const val CELL_BOX = 0.26f
+
         /** 井字弦到圆心的距离（相对半径），与书中中宫约三分之一直径的比例相合 */
         const val CHORD = 0.36f
 
@@ -310,21 +334,10 @@ class NineYaoWheelView @JvmOverloads constructor(
         const val ROW_HEIGHT = 22f
         const val ROWS = 9
 
-        /** 名、符号、爻线的基准尺寸（相对半径） */
-        const val NAME_SIZE = 0.125f
-        const val MARK_SIZE = 0.048f
-        const val BAR_WIDTH = 0.17f
-
-        /** 名、符号、爻线在格内的固定偏移（相对半径）：三列两行，全盘统一 */
-        const val NAME_DX = -0.075f
-        const val MARK_DX = 0.10f
-        const val NAME_DY = -0.105f
-        const val BAR_DY = 0.075f
-
         /** 一位的格心（相对半径，y 向下）：按井字格九区取各格中心 */
-        private data class Slot(val x: Float, val y: Float, val scale: Float, val flip: Boolean = false)
+        data class Slot(val x: Float, val y: Float, val scale: Float, val flip: Boolean = false)
 
-        val SPOT = mapOf(
+        val SPOT: Map<Int, Slot> = mapOf(
             // 四正：上格权9、下格产1、左格势3、右格时7
             9 to Slot(0f, -0.52f, 1f, flip = false),
             1 to Slot(0f, 0.52f, 1f, flip = true),

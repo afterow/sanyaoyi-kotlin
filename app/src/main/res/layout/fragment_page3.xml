@@ -92,7 +92,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="阳爻 ━━━　阴爻 ━　━　｜　○顺　╳逆　⊕逆而可化　｜　中爻为主：阳动阴静　｜　盘面上下滑记卦例"
+            android:text="阳爻 ━━━　阴爻 ━　━　｜　○顺　╳逆　⊕逆而可化　｜　按住格位看释义　｜　双击或双指捏合换盘　｜　上下滑记卦例"
             android:textColor="?attr/appText3"
             android:textSize="11sp" />
 

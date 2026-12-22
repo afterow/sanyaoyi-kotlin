@@ -106,10 +106,10 @@ object XiaoChengTuCalculator {
     }
 
     /** 八卦阴阳（用于阖辟往来的得配/失配判断） */
-    private fun isYang(name: String): Boolean = name in YANG_GUA
+    fun isYangGua(name: String): Boolean = name in YANG_GUA
 
     /** 八卦升降：阳升唯坎降，阴降唯离升 */
-    private fun isRising(name: String): Boolean = name in RISING_GUA
+    fun isRisingGua(name: String): Boolean = name in RISING_GUA
 
     /**
      * 归藏：两卦三爻相对，异者得阳(1)、同者得阴(0) —— 逐爻异或。
@@ -133,15 +133,15 @@ object XiaoChengTuCalculator {
 
     /** 阖辟往来：天盘卦在上，地盘卦在下 */
     fun relation(tianPan: GuaInfo, diPanName: String): Relation {
-        val upRise = isRising(tianPan.name)
-        val downRise = isRising(diPanName)
+        val upRise = isRisingGua(tianPan.name)
+        val downRise = isRisingGua(diPanName)
         val (xiang, pattern) = when {
             !upRise && downRise -> "阖" to "向心"
             upRise && !downRise -> "辟" to "离心"
             upRise && downRise -> "往" to "外引"
             else -> "来" to "内引"
         }
-        val dePei = isYang(tianPan.name) != isYang(diPanName) // 一阴一阳为得配
+        val dePei = isYangGua(tianPan.name) != isYangGua(diPanName) // 一阴一阳为得配
         val match = if (dePei) "得配" else "失配"
         val result = when (xiang) {
             "阖" -> if (dePei) "吉" else "凶"

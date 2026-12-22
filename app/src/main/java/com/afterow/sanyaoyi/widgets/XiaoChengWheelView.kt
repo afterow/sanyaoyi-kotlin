@@ -3,11 +3,13 @@ package com.afterow.sanyaoyi.widgets
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.R
+import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.sqrt
 
@@ -54,12 +56,20 @@ class XiaoChengWheelView @JvmOverloads constructor(
             invalidate()
         }
 
+    /** 高亮的宫数（归藏动画点亮用）：每个宫画一圈强调色 */
+    var highlight: Set<Int> = emptySet()
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private val density = resources.displayMetrics.density
     private fun dp(v: Float): Float = v * density
 
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -97,6 +107,20 @@ class XiaoChengWheelView @JvmOverloads constructor(
         canvas.drawLine(cx - halfChord, cy - offset, cx + halfChord, cy - offset, stroke)
         canvas.drawLine(cx - halfChord, cy + offset, cx + halfChord, cy + offset, stroke)
 
+        // 归藏动画的高亮：先铺一层极淡底，格子画完后再描一圈（描边压在字上，故取更淡的透明度）
+        fill.color = AppColors.c(R.color.app_accent)
+        fill.alpha = 20
+        highlight.forEach { number ->
+            val spot = SPOT[number] ?: return@forEach
+            canvas.drawCircle(
+                cx + spot.first * radius,
+                cy + spot.second * radius,
+                radius * ringRadius(number),
+                fill
+            )
+        }
+        fill.alpha = 255
+
         cells.forEach { cell ->
             val spot = SPOT[cell.number] ?: return@forEach
             drawCell(
@@ -104,6 +128,20 @@ class XiaoChengWheelView @JvmOverloads constructor(
                 cx + spot.first * radius,
                 cy + spot.second * radius,
                 radius
+            )
+        }
+
+        // 归藏动画的高亮圈：圆盘没有格底可描边，就在格心画一圈
+        ring.color = AppColors.c(R.color.app_accent)
+        ring.alpha = 150
+        ring.strokeWidth = dp(1.5f)
+        highlight.forEach { number ->
+            val spot = SPOT[number] ?: return@forEach
+            canvas.drawCircle(
+                cx + spot.first * radius,
+                cy + spot.second * radius,
+                radius * ringRadius(number),
+                ring
             )
         }
     }
@@ -199,6 +237,61 @@ class XiaoChengWheelView @JvmOverloads constructor(
             cell.foot?.let { canvas.drawText(it, x, cursor + footSize * 0.92f, text) }
             text.alpha = 255
         }
+    }
+
+    /** 当前圆心与半径（px）；未布局或过小时返回 null */
+    private fun disc(): Triple<Float, Float, Float>? {
+        if (width <= 0 || height <= 0) return null
+        val radius = min(width, height) / 2f - dp(10f)
+        if (radius <= 0f) return null
+        return Triple(width / 2f, height / 2f, radius)
+    }
+
+    /**
+     * 屏幕坐标命中的宫数；落在宫外（圆边、格线缝里）返回 0。
+     * 与九爻圆图 [NineYaoWheelView.cellNumberAt] 同一口径，供抚盘/追卦用。
+     */
+    fun cellNumberAt(rawX: Float, rawY: Float): Int {
+        val (cx, cy, radius) = disc() ?: return 0
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val x = rawX - loc[0]
+        val y = rawY - loc[1]
+        // 判定半径取格子短边的一半略放宽，四个角留一点余量
+        var best = 0
+        var bestDistance = radius * 0.34f
+        SPOT.forEach { (number, spot) ->
+            val d = hypot(x - (cx + spot.first * radius), y - (cy + spot.second * radius))
+            if (d < bestDistance) {
+                bestDistance = d
+                best = number
+            }
+        }
+        return best
+    }
+
+    /** 某一宫的屏幕矩形（释义卡定位、追卦连线用） */
+    fun cellRectFor(number: Int): RectF? {
+        val spot = SPOT[number] ?: return null
+        val (cx, cy, radius) = disc() ?: return null
+        val loc = IntArray(2)
+        getLocationOnScreen(loc)
+        val halfWidth = radius * 0.20f
+        val halfHeight = radius * when (number) {
+            5 -> 0.34f
+            in CORNERS -> 0.24f
+            else -> 0.30f
+        }
+        val x = loc[0] + cx + spot.first * radius
+        val y = loc[1] + cy + spot.second * radius
+        return RectF(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight)
+    }
+
+    /** 高亮圈半径（相对圆半径）：四隅区最窄，圈小一号才不压到卦名 */
+    private fun ringRadius(number: Int): Float = when {
+        number == 5 -> 0.28f
+        number in CORNERS -> 0.17f
+        else -> 0.22f
     }
 
     private companion object {

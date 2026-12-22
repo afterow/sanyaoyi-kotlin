@@ -89,13 +89,43 @@
             android:visibility="gone" />
         </FrameLayout>
 
+        <!-- 归藏过程：七步逐段摊开「谁与谁归藏、得什么」，未播放时不占位 -->
+        <TextView
+            android:id="@+id/xctGuiCangStep"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center"
+            android:lineSpacingExtra="4dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="9dp"
+            android:textColor="?attr/appText2"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <!-- 追卦链：点过宫位后显示「某宫·某卦 → 某宫·某卦」，未追卦时不占位 -->
+        <TextView
+            android:id="@+id/xctChain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:textColor="?attr/appAccent"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
         <!-- 图例 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:gravity="center"
-            android:text="地盘为后天八卦(坐标)　天盘为起出八卦　中宫归藏(异阳同阴)"
+            android:text="地盘为后天八卦(坐标)　天盘为起出八卦　中宫归藏(异阳同阴)　点格追卦·按住释义"
             android:textColor="?attr/appText3"
             android:textSize="11sp" />
 
@@ -126,6 +156,22 @@
                 android:gravity="center"
                 android:lineSpacingExtra="4dp"
                 android:textColor="?attr/appText2"
+                android:textSize="12sp" />
+
+            <!-- 点它把四正/四隅的归藏过程在盘上走一遍 -->
+            <TextView
+                android:id="@+id/xctGuiCangPlay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="6dp"
+                android:text="看归藏过程"
+                android:textColor="?attr/appAccent"
                 android:textSize="12sp" />
         </LinearLayout>
 

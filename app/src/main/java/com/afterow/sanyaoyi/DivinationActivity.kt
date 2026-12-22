@@ -32,6 +32,7 @@ import com.afterow.sanyaoyi.databinding.ActivityDivinationBinding
 import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.SolarTermBackground
 import com.afterow.sanyaoyi.utils.ScreenshotUtils
+import com.afterow.sanyaoyi.widgets.PeekOverlay
 import com.tyme.solar.SolarTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -136,6 +137,23 @@ class DivinationActivity : AppCompatActivity() {
     internal var gestureTracking = false   // 本次按下是否落在当前页的中宫区域内
     internal var gestureFired = false
 
+    // ---- 盘面手势状态（抚盘释义 / 双击或捏合换盘，见 DivinationBoardGesture.kt） ----
+    internal var boardDownX = 0f
+    internal var boardDownY = 0f
+    internal var boardDownTime = 0L
+    internal var boardTracking = false      // 本次按下是否落在盘面内
+    internal var boardMoved = false         // 按下后是否已滑动（滑动即取消释义）
+    internal var boardPeekShown = false     // 释义卡当前是否已弹出
+    internal var boardPeekRunnable: Runnable? = null
+    internal var boardPinchStart = 0f       // 双指初始指距，0 表示当前不是捏合
+    internal var boardPinchFired = false    // 本次捏合是否已换过盘
+    internal var boardTapTime = 0L          // 上一次点按的时间与落点，用于双击判定
+    internal var boardTapX = 0f
+    internal var boardTapY = 0f
+
+    /** 盘面释义浮层：挂在 content 上，按住某一位时贴指显示 */
+    internal val peekOverlay: PeekOverlay by lazy { PeekOverlay(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState);
 
@@ -204,6 +222,9 @@ class DivinationActivity : AppCompatActivity() {
                 }
                 previousPosition = position
 
+                // 翻页时把未收的释义、未弹的按压一并作废，别让卡留在别的页上
+                cancelBoardGesture()
+
                 // 根据方向调整震动强度；排盘配置里关掉「切页震动」后不再触发
                 if (com.afterow.sanyaoyi.paipan.PaipanPrefs.switchVibrate(this@DivinationActivity) &&
                     vibrator?.hasVibrator() == true
@@ -266,7 +287,14 @@ class DivinationActivity : AppCompatActivity() {
      */
     override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
         observeRecordGesture(event)
+        observeBoardGesture(event)
         return super.dispatchTouchEvent(event)
+    }
+
+    override fun onDestroy() {
+        // 浮层挂在 content 上，销毁前必须收掉，避免窗口泄漏
+        peekOverlay.hide()
+        super.onDestroy()
     }
 
     /** 记录手势的纵向触发阈值（dp），真机按密度换算 */

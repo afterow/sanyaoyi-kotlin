@@ -28,6 +28,11 @@ object Shots {
         // 起卦：九爻 / 小成图的方框与圆盘
         "24_divination_jiuyao", "24_divination_jiuyao_wheel",
         "24_divination_xiaocheng", "24_divination_xiaocheng_wheel",
+        // 本轮新交互：抚盘释义（方框/圆盘）、长按应验面板
+        "paipan_16_peek_box", "paipan_17_peek_wheel", "paipan_18_switch_morph",
+        "xct_19_chase", "xct_20_peek", "xct_21_chase_wheel",
+        "xct_22_guicang_upper", "xct_23_guicang_done", "xct_24_guicang_wheel",
+        "42_verify_quick_sheet",
         // 排盘配置
         "paipan_1_chart", "paipan_4_major", "paipan_9_detail_fortune_off",
         "paipan_13_detail_prosperity_on", "paipan_15_config_prosperity_preview",

@@ -76,6 +76,13 @@ interface DivinationRecordDao {
     @Update
     fun update(record: DivinationRecord)
 
+    /**
+     * 只改应验状态：列表长按面板、应验日历都走这条。
+     * 不再整行读出来改一个字段再 @Update 回去，避免把并发时别处改过的内容覆盖掉。
+     */
+    @Query("UPDATE divination_record SET verification = :verification WHERE id = :id")
+    fun updateVerification(id: Long, verification: String)
+
     @Query("DELETE FROM divination_record WHERE id = :id")
     fun deleteById(id: Long)
 }

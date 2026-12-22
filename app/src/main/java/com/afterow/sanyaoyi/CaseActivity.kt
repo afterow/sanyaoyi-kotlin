@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -74,7 +75,10 @@ class CaseActivity : AppCompatActivity() {
     private lateinit var emptyView: TextView
     private lateinit var noteContainer: LinearLayout
 
-    private val adapter = RecordAdapter(::openRecord, ::confirmDelete)
+    private val adapter = RecordAdapter(::openRecord, ::showVerifySheet)
+
+    /** 当前打开的应验面板，供测试直接点选（生产逻辑不读它） */
+    internal var verifySheet: VerifyQuickSheet? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -257,11 +261,14 @@ class CaseActivity : AppCompatActivity() {
         val context = applicationContext
         val query = searchQuery
         val verification = filterVerification
+        // 刷新（append=false）必须从第一页重新取，否则会带着上一轮累加出来的 offset，
+        // 查出一页空数据并把已显示的列表清掉——重进页面/从详情返回就会看到空白列表
+        val offset = if (append) recordOffset else 0
         recordLoading = true
         lifecycleScope.launch {
             val (page, total) = withContext(Dispatchers.IO) {
                 val dao = AppDatabase.get(context).recordDao()
-                val rows = dao.search(query, verification, recordPageSize, recordOffset)
+                val rows = dao.search(query, verification, recordPageSize, offset)
                 rows to dao.searchCount(query, verification)
             }
             // lifecycleScope 随 Activity 销毁自动取消，不会回调到已销毁的界面
@@ -289,6 +296,35 @@ class CaseActivity : AppCompatActivity() {
     private fun openRecord(record: DivinationRecord) {
         // 编辑卦例统一走浮窗，保存/删除后刷新列表
         RecordEditorSheet.edit(this, record.id) { loadRecords() }.show()
+    }
+
+    /**
+     * 长按列表项：弹出应验面板（应验/部分/未应验/待验证 + 删除）。
+     * 长按原先直接跳删除确认，这里保留删除入口，但把更常用的「填应验」提到一层。
+     */
+    private fun showVerifySheet(record: DivinationRecord) {
+        VerifyQuickSheet.haptic(this)
+        VerifyQuickSheet.create(
+            this, record,
+            onPick = { value -> updateVerification(record, value) },
+            onDelete = { confirmDelete(record) }
+        ).also { verifySheet = it }.show()
+    }
+
+    /** 面板选定后立即写库并刷新列表，列表色签随状态变化 */
+    private fun updateVerification(record: DivinationRecord, value: String) {
+        val context = applicationContext
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) {
+                AppDatabase.get(context).recordDao().updateVerification(record.id, value)
+            }
+            loadRecords()
+            Toast.makeText(
+                this@CaseActivity,
+                "${record.manGua.ifBlank { "本卦" }} 记为「${Verification.label(value)}」",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     private fun confirmDelete(record: DivinationRecord) {
