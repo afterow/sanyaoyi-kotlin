@@ -33,7 +33,19 @@ class BaziCalcTest {
             listOf("文昌贵人", "八专日", "天德合", "禄神", "驿马", "孤辰", "丧门", "学堂"),
             listOf("福星贵人", "月德贵人", "德秀贵人", "将星", "血刃")
         )
-        assertEquals(expected, ShenSha.calculate(eightChar))
+        val full = ShenSha.calculate(eightChar)
+        assertEquals(expected, full.map { col -> col.filter { it !in ShenSha.EXTRA_NAMES } })
+        // 补判 19 项在问真结果上按公式叠加：此盘丙年庚子月庚申日壬午时
+        val extras = full.map { col -> col.filter { it in ShenSha.EXTRA_NAMES } }
+        assertEquals(
+            listOf(
+                listOf("天福贵人", "月空"),
+                listOf("天福贵人"),
+                listOf("暗禄", "雷霆煞"),
+                listOf("天福贵人", "截路空亡")
+            ),
+            extras
+        )
         assertEquals("贵人", ShenSha.categoryOf("天乙贵人"))
         assertEquals("刑煞", ShenSha.categoryOf("九丑日"))
         assertEquals("吉神", ShenSha.kindOf("天乙贵人"))
