@@ -9,6 +9,12 @@ import com.afterow.sanyaoyi.utils.BAGUA_TABLE
 import com.afterow.sanyaoyi.utils.YaoOrder
 import com.afterow.sanyaoyi.widgets.HexagramGlyphView
 
+/**
+ * 手动选爻页：点三爻定上下卦，并选九爻三才卦序（先天序 1-8）。
+ *
+ * 三爻的翻转与方向转换由 [com.afterow.sanyaoyi.widgets.HexagramGlyphView] 负责，
+ * 本页只收集爻象与卦序，点「起卦」后交给排盘页成卦。
+ */
 class SelectActivity : AppCompatActivity() {
 
     private lateinit var yaoGlyph: HexagramGlyphView

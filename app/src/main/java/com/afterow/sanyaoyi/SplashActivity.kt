@@ -8,6 +8,12 @@ import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
 
 
+/**
+ * 启动页：短暂停留后跳 [HomeActivity] 并结束自己。
+ *
+ * 这里不做预热或数据加载，冷启动的初始化都在 [SanyaoApp] 里完成；
+ * 用户看到的是启动图标那一小段时间，避免首帧闪白。
+ */
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
 

@@ -8,6 +8,12 @@ import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.databinding.FragmentPage1Binding
 import com.afterow.sanyaoyi.utils.GuaCalculator
 
+/**
+ * 排盘页第一屏：卦象主视图（上下卦、动爻与卦名）。
+ *
+ * 数据来自宿主 Activity 的 Intent（listData / yaobianList），本 Fragment 不持有排盘逻辑，
+ * 只把结果铺到界面上；另外几屏（九爻、小成图…）由同级 Fragment 承担。
+ */
 class Page1Fragment : Fragment() {
 
     private lateinit var binding: FragmentPage1Binding

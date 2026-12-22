@@ -6,6 +6,12 @@ import androidx.recyclerview.widget.RecyclerView
 import com.afterow.sanyaoyi.databinding.ItemHexagramBinding
 import com.afterow.sanyaoyi.utils.HexagramCatalog.Hexagram
 
+/**
+ * 六十四卦列表的单行适配器：卦名、上下卦象与八卦属性。
+ *
+ * 只做数据到视图的映射，点击回调交给外部（首页的卦象入口）；
+ * 卦名与卦象数据统一取自 [com.afterow.sanyaoyi.utils.HexagramCatalog]。
+ */
 class HexagramAdapter(
     private val items: List<Hexagram>,
     private val onClick: (Hexagram) -> Unit

@@ -9,6 +9,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.concurrent.Executors
 import java.util.concurrent.ExecutorService
 
+/**
+ * 本地库：卦例记录（[DivinationRecord]）的 Room 定义、迁移与单例入口。
+ *
+ * 读写统一走 [ioExecutor] 这个单线程，迁移按版本累积（1→2→3），
+ * 升级只加列不重建表，避免老用户的卦例丢失。
+ */
 @Database(
     entities = [DivinationRecord::class],
     version = 3,

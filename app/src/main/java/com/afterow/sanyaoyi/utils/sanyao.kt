@@ -1,5 +1,11 @@
 package com.afterow.sanyaoyi.utils
 
+/**
+ * 三爻成卦的核心计算：由三爻与动爻推出本卦、变卦、互本、互变四卦。
+ *
+ * 结果是一个定长数组（见 [GuaCalculator.RESULT_SIZE]），四个卦名固定落在
+ * INDEX_* 下标上，排盘页与卦例列表都按这些下标取值，改动顺序会连带影响显示。
+ */
 class GuaCalculator {
 
     companion object {

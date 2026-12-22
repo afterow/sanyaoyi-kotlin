@@ -15,6 +15,12 @@ import android.provider.MediaStore
 import android.view.View
 import com.afterow.sanyaoyi.R
 
+/**
+ * 长图工具：把若干 View 拼成一张分享图，再进内置预览页或弹对话框。
+ *
+ * 拼图时按 View 的实际高度顺次堆叠，统一铺底色；生成后交给
+ * [com.afterow.sanyaoyi.BaziSharePreviewActivity] 预览并保存/分享。
+ */
 object ScreenshotUtils {
 
     // 使用可变参数来支持一个或多个 View

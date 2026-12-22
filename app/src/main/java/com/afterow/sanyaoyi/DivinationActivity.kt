@@ -41,6 +41,12 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.absoluteValue
 
+/**
+ * 排盘结果页：承载一套完整卦盘（十二宫 + 本卦/变卦/互本/互变）与九爻、小成图等分页。
+ *
+ * 页面本身不参与起卦计算，只按 Intent 传入的起卦结果渲染；
+ * 起卦方式、报数、时间等参数通过 EXTRA_* 透传，供卦例保存时记录来源。
+ */
 class DivinationActivity : AppCompatActivity() {
 
     companion object {

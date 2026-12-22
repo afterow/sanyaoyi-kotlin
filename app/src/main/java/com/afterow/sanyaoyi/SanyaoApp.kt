@@ -9,6 +9,12 @@ import com.afterow.sanyaoyi.utils.NineYaoPoems
 import com.afterow.sanyaoyi.utils.StartupTrace
 import java.util.WeakHashMap
 
+/**
+ * Application 入口：启动顺序装配 + 全局主题皮肤的生命周期钩子。
+ *
+ * 冷启动按「深浅模式 → 颜色缓存 → 主题」依次初始化（见 [StartupTrace] 分段）；
+ * 之后每个 Activity 创建时记下主题版本，回到前台发现版本变了就重建整页换肤。
+ */
 class SanyaoApp : Application() {
     /** 每个 Activity 实例创建时所处的主题版本；resume 时比对，变化则重建应用新主题 */
     private val activityRevisions = WeakHashMap<Activity, Int>()

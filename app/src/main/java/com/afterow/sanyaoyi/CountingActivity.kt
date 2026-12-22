@@ -10,6 +10,12 @@ import com.afterow.sanyaoyi.utils.NineYaoCalculator
 import com.afterow.sanyaoyi.utils.PythonSanyaoInput
 import com.afterow.sanyaoyi.utils.XiaoChengTuCalculator
 
+/**
+ * 报数起卦页：手填或随机生成三个 1~99 的数，作为起卦输入。
+ *
+ * 页面只负责取数，把三个数字原样传给 [SelectActivity]；
+ * 归一化、成卦交给 [com.afterow.sanyaoyi.utils.GuaCalculator]。
+ */
 class CountingActivity : AppCompatActivity() {
 
     companion object {
@@ -19,7 +25,7 @@ class CountingActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_counting)  // 确保这一行存在，并指向正确的布局文件
+        setContentView(R.layout.activity_counting)
 
         val myButton: Button = findViewById(R.id.addButton)
         val randomButton: Button = findViewById(R.id.randomButton)
