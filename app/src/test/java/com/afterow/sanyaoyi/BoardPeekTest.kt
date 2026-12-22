@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,6 +29,9 @@ class BoardPeekTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
+    /** 本类开过的页面：测试结束统一收掉，别把带挂起 traversal 的窗口留给 GC */
+    private val opened = mutableListOf<DivinationActivity>()
+
     /** 排一张固定卦（564 · 巽坎震）并切到九爻页 */
     private fun openJiuyao(): DivinationActivity {
         val intent = DivinationActivity.createIntent(
@@ -39,10 +43,19 @@ class BoardPeekTest {
             jiuyaoCodes = listOf(5, 6, 4)
         )
         val activity = Robolectric.buildActivity(DivinationActivity::class.java, intent).setup().get()
+        opened += activity
         val vp = activity.findViewById<ViewPager2>(R.id.viewPager)
         vp.setCurrentItem(1, false)
         layout(activity)
         return activity
+    }
+
+    @After
+    fun closePages() {
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        opened.forEach { runCatching { it.finish() } }
+        ShadowLooper.runUiThreadTasksIncludingDelayedTasks()
+        opened.clear()
     }
 
     private fun layout(activity: DivinationActivity) {

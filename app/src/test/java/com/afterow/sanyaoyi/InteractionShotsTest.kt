@@ -15,6 +15,7 @@ import com.afterow.sanyaoyi.pageFrag.Page3Fragment
 import com.afterow.sanyaoyi.pageFrag.Page4Fragment
 import com.afterow.sanyaoyi.testing.ScreenshotTest
 import com.afterow.sanyaoyi.testing.Shots
+import org.junit.After
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import org.junit.runner.RunWith
@@ -38,6 +39,9 @@ import java.time.LocalDateTime
 class InteractionShotsTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+
+    /** 本类开过的页面：测试结束统一收掉，别把带挂起 traversal 的窗口留给 GC */
+    private val opened = mutableListOf<android.app.Activity>()
     private val widthPx = 1233
     private val heightPx = 2742
 
@@ -51,9 +55,18 @@ class InteractionShotsTest {
             jiuyaoCodes = listOf(5, 6, 4)
         )
         val activity = Robolectric.buildActivity(DivinationActivity::class.java, intent).setup().get()
+        opened += activity
         activity.findViewById<ViewPager2>(R.id.viewPager).setCurrentItem(1, false)
         layout(activity)
         return activity
+    }
+
+    @After
+    fun closePages() {
+        shadowOf(Looper.getMainLooper()).idle()
+        opened.forEach { runCatching { it.finish() } }
+        shadowOf(Looper.getMainLooper()).idle()
+        opened.clear()
     }
 
     private fun layout(activity: android.app.Activity) {
@@ -138,6 +151,7 @@ class InteractionShotsTest {
             xiaochengCodes = listOf(2, 7, 2, 6)
         )
         val activity = Robolectric.buildActivity(DivinationActivity::class.java, intent).setup().get()
+        opened += activity
         activity.findViewById<ViewPager2>(R.id.viewPager).setCurrentItem(2, false)
         layout(activity)
         return activity

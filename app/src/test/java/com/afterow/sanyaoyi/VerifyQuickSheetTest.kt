@@ -10,6 +10,7 @@ import com.afterow.sanyaoyi.data.Verification
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -26,6 +27,8 @@ import org.robolectric.shadows.ShadowLooper
 @Config(sdk = [34], application = SanyaoApp::class)
 class VerifyQuickSheetTest {
 
+    private val opened = mutableListOf<CaseActivity>()
+
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
 
     private fun sampleRecord(verification: String = Verification.PENDING): DivinationRecord =
@@ -40,6 +43,12 @@ class VerifyQuickSheetTest {
         )
 
     /** 四态行都在，当前状态打勾，点某一态走 onPick 且面板关闭 */
+    @After
+    fun closePages() {
+        opened.forEach { runCatching { it.finish() } }
+        opened.clear()
+    }
+
     @Test
     fun `四态齐全且选中即回调`() {
         val picked = mutableListOf<String>()
@@ -85,6 +94,7 @@ class VerifyQuickSheetTest {
         AppDatabase.ioExecutor.submit { dao.insert(sampleRecord()) }.get()
 
         val activity = Robolectric.buildActivity(CaseActivity::class.java).setup().get()
+        opened += activity
         activity.findViewById<View>(R.id.tabRecord).performClick()
         val list = activity.findViewById<RecyclerView>(R.id.recordList)
         // 卦例在 IO 线程读库后才 submit 到 adapter，这里等它落地
@@ -127,6 +137,7 @@ class VerifyQuickSheetTest {
         AppDatabase.ioExecutor.submit { dao.insert(sampleRecord()) }.get()
 
         val activity = Robolectric.buildActivity(CaseActivity::class.java).setup().get()
+        opened += activity
         activity.findViewById<View>(R.id.tabRecord).performClick()
         val list = activity.findViewById<RecyclerView>(R.id.recordList)
         repeat(40) {
