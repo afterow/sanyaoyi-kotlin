@@ -22,7 +22,7 @@ class ShenShaBulkTest {
         "天罗", "地网", "天罗地网",
         "八专日", "十灵日", "孤鸾煞", "魁罡日", "六秀日", "阴差阳错", "十恶大败",
         "九丑日", "金神", "天赦日", "天转日", "地转日", "四废日", "童子煞"
-    )
+    ) + ShenSha.EXTRA_NAMES
 
     private fun norm(names: List<String>): List<String> =
         names.filter { it !in EXCLUDED }.distinct().sorted()

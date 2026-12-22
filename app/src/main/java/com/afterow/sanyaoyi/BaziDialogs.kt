@@ -35,7 +35,9 @@ import com.afterow.sanyaoyi.utils.ShiShen
         val detail = ShenSha.desc(name)
         val comment = detail?.comment?.takeIf { it.isNotBlank() } ?: ShenSha.describe(name)
         val sections = mutableListOf<Pair<String, String>>()
-        if (comment.isNotBlank()) sections += "问真精评" to comment
+        // 补判的神煞不是问真口径，标题不再挂「问真」
+        val commentTitle = if (name in ShenSha.EXTRA_NAMES) "精评" else "问真精评"
+        if (comment.isNotBlank()) sections += commentTitle to comment
         detail?.classic?.takeIf { it.isNotBlank() }?.let { sections += "古诀" to it }
         val ruleAndDetail = buildString {
             detail?.rule?.takeIf { it.isNotBlank() }?.let {

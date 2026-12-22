@@ -1,44 +1,64 @@
 package com.afterow.sanyaoyi.utils
-import com.afterow.sanyaoyi.AppColors
-import com.afterow.sanyaoyi.R
 
 import android.content.Context
+import com.afterow.sanyaoyi.AppColors
+import com.afterow.sanyaoyi.R
 import com.tyme.eightchar.EightChar
 import com.tyme.sixtycycle.SixtyCycle
 import org.json.JSONObject
 
 /**
- * 神煞，规则与「问真八字」线上排盘（pcbz.iwzwh.com）完全对齐。
+ * 神煞引擎：共 74 项 = 问真同口径 55 项 + 古籍补判 19 项（`EXTRA_NAMES`），显示顺序见 `ORDER`。
  *
- * 取用规则来自问真站内每个神煞的「查法」说明，并用其 2500 个随机盘、
- * 每盘 60 个干支的神煞结果做了全量比对（见 `ShenShaBulkTest`），
- * 规则表由 `ShenShaTables` 承载（样本拟合生成，不可手改）。
+ * 问真同口径 55 项与「问真八字」线上排盘（pcbz.iwzwh.com）对齐：取用规则来自问真站内各神煞的
+ * 「查法」说明，并用其 2500 个随机盘、每盘 60 个干支的结果做全量比对（见 `ShenShaBulkTest`）。
+ *
+ * 补判 19 项为《三命通会》《渊海子平》《五行精纪》《神峰通考》等原文明载、而问真盘面未收的神煞，
+ * 全部由本类与 `ShenShaRules` 的纯函数公式推算；问真不出这几项，故不参与问真样本比对。
  *
  * 位置规则：
  *  - 以年支查者只落月、日、时（问真「以年支查余三支」）；
  *  - 以年、日支同查者，年支部分不落年柱，日支部分不落日柱；
  *  - 以年柱纳音查者（学堂、词馆、正学堂、正词馆）不落年柱；
  *  - 空亡按年柱旬空与日柱旬空之并集，四柱皆可落；
- *  - 日柱整柱类（八专日、十灵日、魁罡日……）只落日柱。
+ *  - 日柱整柱类（八专日、十灵日、魁罡日……）只落日柱；
+ *  - 日时组合类（拱禄、拱贵、隔角）落日、时两柱，时柱未知则不判。
  */
 object ShenSha {
 
     private val STEMS = "甲乙丙丁戊己庚辛壬癸"
     private val BRANCHES = "子丑寅卯辰巳午未申酉戌亥"
 
-    /** 显示顺序：以问真同柱内的先后顺序为准 */
+    /** 显示顺序（74 项）：问真同柱内的先后顺序在前，补判项按吉凶就近插入 */
     private val ORDER: List<String> = listOf(
-        "阴差阳错", "天乙贵人", "国印贵人", "福星贵人", "太极贵人", "文昌贵人", "八专日", "九丑日", "天厨贵人", "天罗地网", "天德贵人",
-        "月德贵人", "德秀贵人", "十灵日", "六秀日", "孤鸾煞", "天德合", "魁罡日", "红艳煞", "勾绞煞", "月德合", "正词馆", "正学堂",
-        "羊刃", "空亡", "地转日", "禄神", "金舆", "天转日", "天赦日", "飞刃", "四废日", "流霞", "童子煞", "寡宿", "灾煞", "劫煞",
-        "驿马", "孤辰", "亡神", "红鸾", "天喜", "桃花", "元辰", "丧门", "吊客", "天医", "披麻", "华盖", "将星", "血刃",
-        "十恶大败", "词馆", "学堂", "金神",
+        "阴差阳错", "天乙贵人", "国印贵人", "福星贵人", "天福贵人", "太极贵人", "三奇贵人", "日德",
+        "日贵", "文昌贵人", "八专日", "九丑日", "天厨贵人", "天罗地网", "天德贵人", "月德贵人",
+        "德秀贵人", "十灵日", "六秀日", "孤鸾煞", "天德合", "魁罡日", "红艳煞", "阴阳煞",
+        "勾绞煞", "月德合", "月空", "正词馆", "正学堂", "羊刃", "空亡", "截路空亡",
+        "地转日", "禄神", "暗禄", "禄九天", "金舆", "拱禄", "拱贵", "天转日",
+        "天赦日", "飞刃", "四废日", "流霞", "童子煞", "寡宿", "灾煞", "官符煞",
+        "死符煞", "暗金的煞", "六厄", "雷霆煞", "劫煞", "驿马", "攀鞍", "孤辰",
+        "隔角", "亡神", "红鸾", "天喜", "桃花", "元辰", "丧门", "吊客",
+        "天医", "病符煞", "披麻", "华盖", "将星", "血刃", "十恶大败", "词馆",
+        "学堂", "金神",
     )
     private val orderIndex: Map<String, Int> =
         ORDER.withIndex().associate { (i, n) -> n to i }
 
     /** 全部神煞名（盘面显示顺序），供术语索引按同一顺序列出 */
     val ALL_NAMES: List<String> get() = ORDER
+
+    /** 问真盘面未收、按古籍原文补判的神煞全集；全部纯公式推算，弹窗评语标题据此显示为「精评」 */
+    val EXTRA_NAMES: List<String> = listOf(
+        "三奇贵人", "日德", "日贵", "拱禄", "拱贵", "六厄",
+        "天福贵人", "攀鞍", "暗金的煞", "雷霆煞", "阴阳煞", "截路空亡", "病符煞",
+        "月空", "暗禄", "禄九天", "官符煞", "死符煞", "隔角"
+    )
+
+    /** 天罗地网：戌亥互见为天罗，辰巳互见为地网 */
+    private val tianLuoDiWang = mapOf("戌" to "亥", "亥" to "戌", "辰" to "巳", "巳" to "辰")
+
+    private fun branchOf(index: Int): String = BRANCHES[((index % 12) + 12) % 12].toString()
 
     // ===== 日柱整柱类（问真「查日柱」） =====
 
@@ -87,6 +107,23 @@ object ShenSha {
         "冬" to setOf("丙午", "丁巳")
     )
 
+    // ===== 古籍补判神煞的整柱 / 组合常量（《三命通会》等原文明载，问真盘面未收） =====
+
+    /** 日德五日：甲寅、丙辰、戊辰、庚辰、壬戌（卷六·日德） */
+    private val riDe = setOf("甲寅", "丙辰", "戊辰", "庚辰", "壬戌")
+
+    /** 日贵四日：丁酉、丁亥、癸巳、癸卯，自坐天乙（卷六·日贵） */
+    private val riGui = setOf("丁酉", "丁亥", "癸巳", "癸卯")
+
+    /** 三奇贵人：年月日或月日时三柱天干顺布（卷三·论三奇） */
+    private val sanQi = listOf("甲戊庚", "乙丙丁", "辛壬癸", "壬癸辛")
+
+    /** 拱禄：日时同干虚拱临官之禄（卷六·拱禄拱贵） */
+    private val gongLu = setOf("癸亥癸丑", "癸丑癸亥", "丁巳丁未", "己未己巳", "戊辰戊午")
+
+    /** 拱贵：日时同干虚拱官贵，兼天乙（卷六·拱禄拱贵） */
+    private val gongGui = setOf("甲申甲戌", "乙未乙酉", "甲寅甲子", "戊申戊午", "辛丑辛卯")
+
     /** 四柱各自的神煞，顺序为年、月、日、时；male 用于元辰（阳男阴女／阴男阳女） */
     fun calculate(eightChar: EightChar, male: Boolean = true): List<List<String>> =
         compute(listOf(eightChar.year, eightChar.month, eightChar.day, eightChar.hour), male)
@@ -113,6 +150,7 @@ object ShenSha {
         val yearBranch = branches[0]
         val monthBranch = branches[1]
         val yearSound = pillars[0].sound.name
+        val dayPillar = pillars[2].name
 
         val result = List(pillars.size) { mutableListOf<String>() }
 
@@ -132,74 +170,86 @@ object ShenSha {
             }
         }
 
-        // —— 规则表（拟合自问真 60 柱全量结果） ——
-        ShenShaTables.RULES.forEach { (name, rule) ->
-            rule.table.forEach { (rawKey, codeStr) ->
-                run {
-                    val codeSet = codeStr.chunked(2).toSet()
-                    if (codeSet.isEmpty()) return@run
-                    val family: ShenShaTables.Family
-                    val key: String
-                    if (rule.family == ShenShaTables.Family.MULTI) {
-                        val sep = rawKey.indexOf(':')
-                        if (sep < 0) return@run
-                        key = rawKey.substring(sep + 1)
-                        family = when (rawKey.substring(0, sep)) {
-                            "dayStem" -> ShenShaTables.Family.DAYSTEM
-                            "yearStem" -> ShenShaTables.Family.YEARSTEM
-                            "dayBranch" -> ShenShaTables.Family.DAYBRANCH
-                            "yearBranch" -> ShenShaTables.Family.YEARBRANCH
-                            else -> ShenShaTables.Family.MONTHBRANCH
-                        }
-                    } else {
-                        family = rule.family
-                        key = rawKey
-                    }
-                    val hit = when (family) {
-                        ShenShaTables.Family.DAYSTEM -> dayStem == key
-                        ShenShaTables.Family.YEARSTEM -> yearStem == key
-                        ShenShaTables.Family.DAYBRANCH -> dayBranch == key
-                        ShenShaTables.Family.YEARBRANCH -> yearBranch == key
-                        ShenShaTables.Family.MONTHBRANCH -> monthBranch == key
-                        ShenShaTables.Family.MULTI -> false
-                    }
-                    if (!hit) return@run
-                    addCodes(
-                        name, codeSet,
-                        skipYear = family == ShenShaTables.Family.YEARBRANCH,
-                        skipDay = family == ShenShaTables.Family.DAYBRANCH
-                    )
+        /** 按地支（单支）落位，规则同 [addCodes] */
+        fun addBranch(name: String, branch: String, skipYear: Boolean, skipDay: Boolean) {
+            branches.forEachIndexed { index, b ->
+                if (b != branch) return@forEachIndexed
+                if (index < 4) {
+                    if (skipYear && index == 0) return@forEachIndexed
+                    if (skipDay && index == 2) return@forEachIndexed
                 }
+                add(index, name)
             }
         }
 
-        // —— 空亡：年柱旬空 ∪ 日柱旬空 ——
+        /** 目标字（干或支，干支不重）出现在哪些柱 */
+        fun addTargets(name: String, targets: Set<String>, skipYear: Boolean, skipDay: Boolean) {
+            if (targets.isEmpty()) return
+            stems.indices.forEach { index ->
+                if (stems[index] !in targets && branches[index] !in targets) return@forEach
+                if (index < 4) {
+                    if (skipYear && index == 0) return@forEach
+                    if (skipDay && index == 2) return@forEach
+                }
+                add(index, name)
+            }
+        }
+
+        // ===== 公式与映射规则（含三合、月支、十干各系，由 ShenShaRules 按基准字给目标干/支） =====
+        ShenShaRules.RULES.forEach { (name, rule) ->
+            rule.entries.forEach { entry ->
+                val targets = entry.map[entry.base.keyOf(stems, branches)] ?: return@forEach
+                addTargets(
+                    name, targets,
+                    skipYear = entry.base == ShenShaRules.Base.YEAR_BRANCH,
+                    skipDay = entry.base == ShenShaRules.Base.DAY_BRANCH
+                )
+            }
+        }
+
+        // ===== 问真同口径的位置与整柱规则 =====
+
+        // 空亡：年柱旬空 ∪ 日柱旬空，四柱皆可落
         val kong = xunKong(pillars[0]) + xunKong(pillars[2])
         addCodes("空亡", codes.filter { it[1] in kong }.toSet(), false, false)
 
-        // —— 天罗地网：戌见亥、亥见戌为天罗，辰见巳、巳见辰为地网 ——
-        ShenShaTables.TIANLUO_YEAR[yearBranch]?.let { str ->
-            addCodes("天罗地网", str.chunked(2).toSet(), skipYear = true, skipDay = false)
-        }
-        ShenShaTables.TIANLUO_DAY[dayBranch]?.let { str ->
-            addCodes("天罗地网", str.chunked(2).toSet(), skipYear = false, skipDay = true)
-        }
+        // 天罗地网：戌见亥、亥见戌为天罗，辰见巳、巳见辰为地网
+        tianLuoDiWang[yearBranch]?.let { addBranch("天罗地网", it, skipYear = true, skipDay = false) }
+        tianLuoDiWang[dayBranch]?.let { addBranch("天罗地网", it, skipYear = false, skipDay = true) }
 
-        // —— 元辰：以年支按阴阳男女取 ——
-        ShenShaTables.YUAN[(if (male) "1" else "0") + yearBranch]?.let { str ->
-            addCodes("元辰", str.chunked(2).toSet(), skipYear = true, skipDay = false)
-        }
+        // 元辰：阳男阴女顺数七位、阴男阳女顺数五位（以年支阴阳定男女命顺逆）
+        val yearStemYang = yearStem in "甲丙戊庚壬"
+        val yuanOffset = if (male == yearStemYang) 7 else 5
+        addBranch("元辰", branchOf(BRANCHES.indexOf(yearBranch) + yuanOffset), skipYear = true, skipDay = false)
 
-        // —— 学堂、词馆：以年柱纳音取长生、临官 ——
-        listOf("学堂", "词馆", "正学堂", "正词馆").forEach { name ->
-            val str = ShenShaTables.SOUND[name]?.get(yearSound)
-            if (!str.isNullOrEmpty()) {
-                addCodes(name, str.chunked(2).toSet(), skipYear = true, skipDay = false)
+        // 学堂、词馆：以年柱纳音取长生、临官，不落年柱；本柱纳音与年命同五行者为「正」
+        val yearElement = elementOf(yearSound)
+        val birth = ShenShaRules.soundBirth(yearElement)
+        val linGuan = branchOf(BRANCHES.indexOf(birth) + 3)
+        for (index in 1 until pillars.size) {
+            val name = when (branches[index]) {
+                birth -> if (elementOf(pillars[index].sound.name) == yearElement) "正学堂" else "学堂"
+                linGuan -> if (elementOf(pillars[index].sound.name) == yearElement) "正词馆" else "词馆"
+                else -> null
             }
+            if (name != null) add(index, name)
         }
 
-        // —— 日柱整柱类 ——
-        val dayPillar = pillars[2].name
+        // 季节（以月支所属三会方定春夏秋冬）
+        val season = when (monthBranch) {
+            in listOf("寅", "卯", "辰") -> "春"
+            in listOf("巳", "午", "未") -> "夏"
+            in listOf("申", "酉", "戌") -> "秋"
+            else -> "冬"
+        }
+
+        // 天赦日、天转日、地转日、四废日：按季节与日柱组合，只落日柱
+        if (dayPillar == tianShe[season]) add(2, "天赦日")
+        if (dayPillar == tianZhuan[season]) add(2, "天转日")
+        if (dayPillar == diZhuan[season]) add(2, "地转日")
+        if (dayPillar in siFei.getValue(season)) add(2, "四废日")
+
+        // 日柱整柱类（查日柱，只落日柱）
         if (dayPillar in baZhuan) add(2, "八专日")
         if (dayPillar in shiLing) add(2, "十灵日")
         if (dayPillar in guLuan) add(2, "孤鸾煞")
@@ -209,33 +259,62 @@ object ShenSha {
         if (dayPillar in shiEDaBai) add(2, "十恶大败")
         if (dayPillar in jiuChou) add(2, "九丑日")
 
-        // —— 金神：日柱、时柱见乙丑、己巳、癸酉 ——
-        for (index in 2 until minOf(4, pillars.size)) {
-            if (pillars[index].name in jinShen) add(index, "金神")
-        }
-
-        val season = when (monthBranch) {
-            in listOf("寅", "卯", "辰") -> "春"
-            in listOf("巳", "午", "未") -> "夏"
-            in listOf("申", "酉", "戌") -> "秋"
-            else -> "冬"
-        }
-        if (dayPillar == tianShe[season]) add(2, "天赦日")
-        if (dayPillar == tianZhuan[season]) add(2, "天转日")
-        if (dayPillar == diZhuan[season]) add(2, "地转日")
-        if (dayPillar in siFei.getValue(season)) add(2, "四废日")
-
-        // —— 童子煞：问真五条查法，只看日支、时支 ——
-        val soundElement = elementOf(yearSound)
+        // 金神、童子煞：查日、时两支（金神查干支、童子煞查支），只看原局日、时两柱
         val childBranches = (if (season == "春" || season == "秋") "寅子" else "卯未辰").toSet() +
-            when (soundElement) {
+            when (yearElement) {
                 "金", "木" -> setOf("午", "卯")
                 "水", "火" -> setOf("酉", "戌")
                 "土" -> setOf("辰", "巳")
                 else -> emptySet()
             }
         for (index in 2 until minOf(4, pillars.size)) {
+            if (pillars[index].name in jinShen) add(index, "金神")
             if (branches[index] in childBranches) add(index, "童子煞")
+        }
+
+        // ===== 古籍补判项（EXTRA_NAMES）中需按特定柱位或干支相对位置判定者 =====
+
+        // 日德、日贵、阴阳煞：只查日柱，落日柱
+        if (dayPillar in riDe) add(2, "日德")
+        if (dayPillar in riGui) add(2, "日贵")
+        if (dayPillar == "丙子" || dayPillar == "戊午") add(2, "阴阳煞")
+
+        // 截路空亡：日干五鼠遁壬癸时所临支对，只以日取时（只落原局时柱）
+        if (pillars.size >= 4 && branches[3] in ShenShaRules.jieLuBranches(dayStem)) {
+            add(3, "截路空亡")
+        }
+
+        // 官符煞：从太岁数起第五辰（年支 + 4），原局只落日、时两柱（不落年、月柱），大运流年一并加算
+        val guanFuBranch = branchOf(BRANCHES.indexOf(yearBranch) + 4)
+        branches.forEachIndexed { index, br ->
+            if (index != 0 && index != 1 && br == guanFuBranch) add(index, "官符煞")
+        }
+
+        // 日时组合类：拱禄、拱贵、隔角均只落日、时两柱（时柱未知则不判）
+        if (pillars.size >= 4) {
+            val dayHour = pillars[2].name + pillars[3].name
+            if (dayHour in gongLu) {
+                add(2, "拱禄")
+                add(3, "拱禄")
+            }
+            if (dayHour in gongGui) {
+                add(2, "拱贵")
+                add(3, "拱贵")
+            }
+            // 隔角：《神峰通考》日与时隔一字（时支为日支后二位）
+            val hourAfterDay = ((BRANCHES.indexOf(branches[3]) - BRANCHES.indexOf(dayBranch)) % 12 + 12) % 12
+            if (hourAfterDay == 2) {
+                add(2, "隔角")
+                add(3, "隔角")
+            }
+        }
+
+        // 三奇贵人：年月日或月日时三柱天干顺布，落这三柱
+        val headCount = minOf(4, pillars.size)
+        for (start in 0..headCount - 3) {
+            if (stems.subList(start, start + 3).joinToString("") in sanQi) {
+                for (index in start until start + 3) add(index, "三奇贵人")
+            }
         }
 
         return result.map { names -> names.sortedBy { orderIndex[it] ?: Int.MAX_VALUE } }
@@ -259,14 +338,17 @@ object ShenSha {
         return ""
     }
 
-    // ===== 释义（问真站内文案） =====
+    // ===== 释义文案（assets/shensha_desc.json：问真精评与古籍补判释义） =====
 
     data class Desc(
-        val comment: String,   // 问真精评
-        val classic: String,   // 古决
-        val rule: String,      // 查法
-        val detail: String     // 详解
-    )
+        val comment: String,       // 精评
+        val classics: List<String>, // 古诀，一首一条；有多首时弹窗逐首列出
+        val rule: String,          // 查法
+        val detail: String         // 详解
+    ) {
+        /** 全部古诀按空行合并，供弹窗与分享共用 */
+        val classic: String get() = classics.filter { it.isNotBlank() }.joinToString("\n\n")
+    }
 
     @Volatile
     private var descMap: Map<String, Desc>? = null
@@ -279,24 +361,34 @@ object ShenSha {
         appContext = context.applicationContext
     }
 
-    /** 从 assets 载入问真神煞文案，应用启动时调用一次即可 */
+    /** 从 assets 载入神煞释义文案，应用启动时调用一次即可 */
     fun loadDescriptions(context: Context) {
         if (descMap != null) return
-        runCatching {
+        try {
             val text = context.assets.open("shensha_desc.json")
                 .bufferedReader().use { it.readText() }
             val root = JSONObject(text)
             val map = LinkedHashMap<String, Desc>()
             root.keys().forEach { key ->
                 val o = root.optJSONObject(key) ?: return@forEach
+                // classic 可写单首字符串，也可用 classics 数组写多首
+                val verses = mutableListOf<String>()
+                o.optString("classic").takeIf { it.isNotBlank() }?.let { verses += it }
+                o.optJSONArray("classics")?.let { arr ->
+                    for (i in 0 until arr.length()) {
+                        arr.optString(i).takeIf { it.isNotBlank() }?.let { verses += it }
+                    }
+                }
                 map[key] = Desc(
                     comment = o.optString("comment").replace("\\n", "\n"),
-                    classic = o.optString("classic").replace("\\n", "\n"),
+                    classics = verses.map { it.replace("\\n", "\n") },
                     rule = o.optString("rule").replace("\\n", "\n"),
                     detail = o.optString("detail").replace("\\n", "\n")
                 )
             }
             descMap = map
+        } catch (_: Exception) {
+            // 读取失败时保持 descMap 为 null，后续访问时由 ensureLoaded 重试
         }
     }
 
@@ -337,14 +429,17 @@ object ShenSha {
     private val jiShen = setOf(
         "天乙贵人", "太极贵人", "天德贵人", "天德合", "月德贵人", "月德合",
         "德秀贵人", "福星贵人", "国印贵人", "天厨贵人", "文昌贵人", "词馆",
-        "学堂", "正学堂", "正词馆", "禄神", "金舆", "将星", "天医", "天赦日"
+        "学堂", "正学堂", "正词馆", "禄神", "金舆", "将星", "天医", "天赦日",
+        "三奇贵人", "日德", "日贵", "拱禄", "拱贵", "天福贵人", "攀鞍",
+        "月空", "暗禄", "禄九天"
     )
 
     private val xiongSha = setOf(
         "羊刃", "飞刃", "血刃", "流霞", "灾煞", "劫煞", "亡神", "元辰", "空亡",
         "孤辰", "寡宿", "孤鸾煞", "红艳煞", "勾绞煞", "丧门", "吊客", "披麻",
         "天罗地网", "童子煞", "十恶大败", "八专日", "九丑日", "阴差阳错",
-        "四废日", "天转日", "地转日", "魁罡日", "金神", "华盖"
+        "四废日", "天转日", "地转日", "魁罡日", "金神", "华盖", "六厄",
+        "截路空亡", "暗金的煞", "病符煞", "官符煞", "死符煞"
     )
 
     private val categories = mapOf(
@@ -352,10 +447,12 @@ object ShenSha {
         "天德合" to "贵人", "月德贵人" to "贵人", "月德合" to "贵人",
         "德秀贵人" to "贵人", "福星贵人" to "贵人", "国印贵人" to "贵人",
         "天厨贵人" to "贵人", "天赦日" to "贵人",
+        "三奇贵人" to "贵人", "日德" to "贵人", "日贵" to "贵人",
         "文昌贵人" to "文星", "词馆" to "文星", "学堂" to "文星",
         "正学堂" to "文星", "正词馆" to "文星",
         "驿马" to "动星", "红鸾" to "动星", "天喜" to "动星", "桃花" to "动星",
         "将星" to "权星", "金舆" to "权星", "禄神" to "权星", "魁罡日" to "权星",
+        "拱禄" to "权星", "拱贵" to "权星",
         "华盖" to "孤星", "孤辰" to "孤星", "寡宿" to "孤星", "孤鸾煞" to "孤星",
         "天医" to "疾厄", "血刃" to "疾厄", "灾煞" to "疾厄", "亡神" to "疾厄",
         "劫煞" to "疾厄", "羊刃" to "疾厄", "飞刃" to "疾厄", "流霞" to "疾厄",
@@ -363,8 +460,12 @@ object ShenSha {
         "勾绞煞" to "刑煞", "丧门" to "刑煞", "吊客" to "刑煞", "披麻" to "刑煞",
         "童子煞" to "刑煞", "十恶大败" to "刑煞", "八专日" to "刑煞",
         "九丑日" to "刑煞", "阴差阳错" to "刑煞", "四废日" to "刑煞",
-        "天转日" to "刑煞", "地转日" to "刑煞", "元辰" to "刑煞",
-        "金神" to "权星"
+        "天转日" to "刑煞", "地转日" to "刑煞", "元辰" to "刑煞", "六厄" to "刑煞",
+        "金神" to "权星",
+        "天福贵人" to "贵人", "攀鞍" to "动星", "暗金的煞" to "刑煞",
+        "雷霆煞" to "刑煞", "阴阳煞" to "动星", "截路空亡" to "刑煞", "病符煞" to "疾厄",
+        "月空" to "贵人", "暗禄" to "权星", "禄九天" to "权星",
+        "官符煞" to "刑煞", "死符煞" to "刑煞", "隔角" to "孤星"
     )
 
     private val fallback = mapOf(
@@ -415,6 +516,25 @@ object ShenSha {
         "天转日" to "主变动多，宜顺势而为，忌逆势强争。",
         "地转日" to "主根基易动，宜稳中求进。",
         "六秀日" to "主聪秀多才，仪表出众，利文名。",
-        "金神" to "主性刚气锐，宜制化得宜，忌逞强。"
+        "金神" to "主性刚气锐，宜制化得宜，忌逞强。",
+        "日德" to "主心地慈善、处事稳厚，逢凶有救，福禄丰厚。",
+        "日贵" to "自坐天乙，主为人纯粹有仁德，得财官印助则贵。",
+        "三奇贵人" to "主精神异常、博学多能；须再逢贵人才真贵。",
+        "拱禄" to "日时虚拱禄位，主衣食丰足、得贵气；忌填实空亡。",
+        "拱贵" to "日时虚拱官贵，主名位可期；填实则凶。",
+        "六厄" to "主一生蹇滞、剥官失位，得生扶贵气可解。",
+        "天福贵人" to "官星得禄名天福，主科名官职、文职功名。",
+        "攀鞍" to "驿马后一辰，主功名登科、远游腾达。",
+        "暗金的煞" to "吟呻破碎白衣合称，主刑耗；带贵生旺可解。",
+        "雷霆煞" to "性烈而速，逢贵禄则掌法司之权，逢凶刃防惊险。",
+        "阴阳煞" to "丙子、戊午阴阳和畅，主人缘情感，忌与咸池元辰同宫。",
+        "截路空亡" to "行路遇水不能进，主事多阻隔，时柱逢之宜守成。",
+        "病符煞" to "太岁后一辰，主疾病元气不舒，宜早调养防患。",
+        "月空" to "月德之冲位，阴阳相制之辰，主吉庆富有、化解凶神。",
+        "暗禄" to "禄支之六合，不见正禄而得暗合之禄，主意外福禄。",
+        "禄九天" to "禄后一辰，主食天禄、居廊庙之贵。",
+        "官符煞" to "太岁起数第五辰，主口舌官非，宜守法慎争。",
+        "死符煞" to "病符之对冲，主刑伤病患，贵神解之可轻。",
+        "隔角" to "日时支隔一字，主亲缘疏离或聚少离多，岁运引动方应。"
     )
 }

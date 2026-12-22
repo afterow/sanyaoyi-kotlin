@@ -38,7 +38,9 @@ class ShenShaCheckTest {
     fun compareWithWenZhen() {
         for ((label, ymd, expected) in cases) {
             val ec = SolarTime.fromYmdHms(ymd[0], ymd[1], ymd[2], ymd[3], ymd[4], 0).lunarHour.eightChar
-            val actual = ShenSha.calculate(ec).map { it.joinToString(",") }
+            // 期望值取自问真页面，补判项（EXTRA_NAMES）问真不出，先滤掉再比
+            val actual = ShenSha.calculate(ec)
+                .map { names -> names.filter { it !in ShenSha.EXTRA_NAMES }.joinToString(",") }
             println("=== $label  实际四柱: ${ec.year} ${ec.month} ${ec.day} ${ec.hour}")
             actual.forEachIndexed { i, s ->
                 val ok = if (s == expected[i]) "OK " else "差异"

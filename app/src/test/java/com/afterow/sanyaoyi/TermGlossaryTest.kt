@@ -59,7 +59,7 @@ class TermGlossaryTest {
         BaziViewModel.testComputeDispatcher = null
     }
 
-    /** 盘面上真实会出现的术语：55 个神煞（ShenSha.ALL_NAMES 是全集）+ 10 个十神 */
+    /** 盘面上真实会出现的术语：ShenSha.ALL_NAMES 全部神煞 + 10 个十神 */
     private fun panelTerms(): List<String> = ShenSha.ALL_NAMES + Glossary.SHISHEN
 
     @Test
@@ -86,10 +86,10 @@ class TermGlossaryTest {
             // 同一本书不重复引两次
             assertEquals("$term 的书目不重复", sources.size, sources.map { it.book }.distinct().size)
         }
-        // 盘面 65 个术语（55 神煞 + 10 十神）里，十灵日 / 六秀日 / 正词馆 / 童子煞 / 披麻
-        // 在命理类古籍中查无原文（别类书里是别义，不用），索引如实留空、不编造，其余 60 个都有出处
-        assertEquals("神煞+十神共 65 个，应覆盖 60 个（5 个原文未见）", 60, covered)
-        assertTrue("缺失项应只含已知五条：$missing", missing.size <= 5)
+        // 盘面 84 个术语（74 神煞 + 10 十神）里，十灵日 / 六秀日 / 正词馆 / 童子煞 / 披麻
+        // 在命理类古籍中查无原文（别类书里是别义，不用），索引如实留空、不编造，其余 79 个都有出处
+        assertEquals("神煞+十神共 ${terms.size} 个，应覆盖 79 个（5 个原文未见）", 79, covered)
+        assertEquals("缺失项应恰为已知五条", setOf("十灵日", "六秀日", "正词馆", "童子煞", "披麻"), missing.toSet())
     }
 
     @Test
@@ -296,10 +296,5 @@ class TermGlossaryTest {
             Thread.sleep(20)
         }
         throw AssertionError("正文加载超时，长度=${label.text.length}")
-    }
-
-    /** 神煞顺序表在 utils 包内为 internal，测试同模块可直接访问 */
-    private object ShenShaTablesNames {
-        val ORDER: List<String> = com.afterow.sanyaoyi.utils.ShenShaTables.ORDER
     }
 }

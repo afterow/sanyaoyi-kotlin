@@ -26,10 +26,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "app", "src", "main", "assets")
 BOOKS_DIR = os.path.join(ASSETS, "books")
 CATALOG_KT = os.path.join(ROOT, "app", "src", "main", "java", "com", "afterow", "sanyaoyi", "data", "BookCatalog.kt")
-SHENSHA_KT = os.path.join(ROOT, "app", "src", "main", "java", "com", "afterow", "sanyaoyi", "utils", "ShenShaTables.kt")
-# 神煞全集的权威来源：ShenSha.ORDER 比 ShenShaTables.ORDER 多 14 个（八专日、九丑日、
-# 十灵日、六秀日、孤鸾煞、魁罡日、天转日、地转日、天赦日、四废日、童子煞、十恶大败、
-# 阴差阳错、金神），盘面上这些词同样可点，索引必须一起收
+# 神煞全集的权威来源：ShenSha.ORDER 一份即可（规则已改为计算式，不再有第二份表）
 SHENSHA_FULL_KT = os.path.join(ROOT, "app", "src", "main", "java", "com", "afterow", "sanyaoyi", "utils", "ShenSha.kt")
 OUT = os.path.join(ASSETS, "glossary.json")
 
@@ -84,13 +81,9 @@ def _ordered_names(path):
 
 
 def load_shensha():
-    """神煞全集：ShenSha.ORDER（55）优先，再并上 ShenShaTables.ORDER（41）。"""
+    """神煞全集：ShenSha.ORDER（含问真同口径与全部古籍补判神煞）。"""
     names = _ordered_names(SHENSHA_FULL_KT)
-    names = [n for n in names if re.fullmatch(r"[\u4e00-\u9fa5]{2,5}", n)]
-    for n in _ordered_names(SHENSHA_KT):
-        if n not in names and re.fullmatch(r"[\u4e00-\u9fa5]{2,5}", n):
-            names.append(n)
-    return names
+    return [n for n in names if re.fullmatch(r"[\u4e00-\u9fa5]{2,5}", n)]
 
 
 def read_br(path):
