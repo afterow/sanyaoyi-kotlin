@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 底色取启动图顶部主色，切换随机图时不会有一帧跳色 -->
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/splash_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/splash"> <!-- 使用你的背景图片 -->
-
-    <!-- 你可以在这里添加其他视图，比如一个加载动画 -->
-
-</RelativeLayout>
+    android:background="#F1ECE5" />
