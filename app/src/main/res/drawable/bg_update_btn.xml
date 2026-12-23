@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 更新弹层主按钮：跟主题强调色走，圆角与卡片一致 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="?attr/baziGreen" />
+    <corners android:radius="12dp" />
+</shape>

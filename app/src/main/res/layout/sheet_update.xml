@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 更新弹层：发现新版本 → 下载（带进度）→ 校验（摘要 + 签名）→ 拉起系统安装器 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/updateSheetRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom"
+    android:background="@drawable/bg_sheet_top"
+    android:orientation="vertical"
+    android:paddingBottom="18dp">
+
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="4dp"
+        android:background="@drawable/bg_sheet_top" />
+
+    <!-- 标题 + 版本对照 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp">
+
+        <TextView
+            android:id="@+id/updateTitle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="发现新版本"
+            android:textColor="?attr/cfgInk"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/updateVersion"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill_accent"
+            android:paddingStart="12dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="4dp"
+            android:text="1.21.9 → 1.22.0"
+            android:textColor="?attr/baziGreen"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- 大小 / 来源 -->
+    <TextView
+        android:id="@+id/updateMeta"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:text="安装包 12.4 MB · 来自 GitHub"
+        android:textColor="?attr/cfgInk3"
+        android:textSize="12sp" />
+
+    <!-- 更新说明 -->
+    <ScrollView
+        android:id="@+id/updateNotesScroll"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:maxHeight="168dp"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <TextView
+            android:id="@+id/updateNotes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:lineSpacingExtra="5dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="本次更新内容"
+            android:textColor="?attr/cfgInk2"
+            android:textSize="13sp" />
+    </ScrollView>
+
+    <!-- 校验信息：摘要与签名，下载前显示预期值，下载后显示已比对 -->
+    <TextView
+        android:id="@+id/updateDigest"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_verify_off"
+        android:lineSpacingExtra="4dp"
+        android:paddingStart="14dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="10dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginEnd="20dp"
+        android:text="SHA-256 · 待校验"
+        android:textColor="?attr/cfgInk2"
+        android:textSize="11sp" />
+
+    <!-- 下载进度 -->
+    <LinearLayout
+        android:id="@+id/updateProgressBox"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/updateProgress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="0dp"
+            android:layout_height="6dp"
+            android:layout_weight="1"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="?attr/baziGreen"
+            android:progressBackgroundTint="?attr/appSep" />
+
+        <TextView
+            android:id="@+id/updatePercent"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:text="0%"
+            android:textColor="?attr/cfgInk2"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/updateStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:text=""
+        android:textColor="?attr/cfgInk3"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- 主操作 -->
+    <TextView
+        android:id="@+id/updatePrimary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_update_btn"
+        android:gravity="center"
+        android:paddingTop="13dp"
+        android:paddingBottom="13dp"
+        android:text="下载并安装"
+        android:textColor="?attr/onAccent"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <!-- 次要操作 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp">
+
+        <TextView
+            android:id="@+id/updateLater"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingTop="12dp"
+            android:paddingBottom="6dp"
+            android:text="稍后提醒"
+            android:textColor="?attr/cfgInk2"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/updateIgnore"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:paddingTop="12dp"
+            android:paddingBottom="6dp"
+            android:text="忽略此版本"
+            android:textColor="?attr/cfgInk3"
+            android:textSize="13sp" />
+    </LinearLayout>
+</LinearLayout>

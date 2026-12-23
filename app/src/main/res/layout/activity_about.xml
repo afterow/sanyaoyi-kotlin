@@ -282,6 +282,70 @@
                         style="@style/AboutRowChevron" />
                 </LinearLayout>
 
+                <LinearLayout
+                    android:id="@+id/aboutAutoRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="启动时检查更新" />
+
+                    <TextView
+                        android:id="@+id/aboutAutoValue"
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="开" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutSourceRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="下载源" />
+
+                    <TextView
+                        android:id="@+id/aboutSourceValue"
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="自动" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"

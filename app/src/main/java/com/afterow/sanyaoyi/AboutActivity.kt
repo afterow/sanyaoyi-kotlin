@@ -18,27 +18,24 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.afterow.sanyaoyi.databinding.ActivityAboutBinding
-import kotlinx.coroutines.Dispatchers
+import com.afterow.sanyaoyi.update.UpdateManager
+import com.afterow.sanyaoyi.update.UpdatePrefs
+import com.afterow.sanyaoyi.update.UpdateRepo
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
- * 关于页：版本与更新检查、源码与反馈入口、隐私 / 许可 / 免责说明、诊断信息。
+ * 关于页：版本与更新、源码与反馈入口、隐私 / 许可 / 免责说明、诊断信息。
  *
- * 更新检查直接读 GitHub Releases 的 latest（无自建服务器）；网络不通时不做重试，
- * 把行尾文案换成「打开下载页」，点按改走浏览器，保证无网络环境下页面依旧可用。
+ * 更新走 GitHub Releases：查到新版本后由 [UpdateSheet] 下载、校验、拉起系统安装器；
+ * 网络不通时不做重试，把行尾文案换成「点此去下载页」，点按改走浏览器，无网络也还能用。
  */
 class AboutActivity : AppCompatActivity() {
 
     companion object {
-        private const val REPO_URL = "https://github.com/afterow/sanyaoyi-kotlin"
-        private const val RELEASES_URL = "$REPO_URL/releases"
+        private const val REPO_URL = UpdateRepo.REPO_URL
+        private const val RELEASES_URL = UpdateRepo.RELEASES_URL
         private const val ISSUES_URL = "$REPO_URL/issues"
         private const val AUTHOR_URL = "https://github.com/afterow"
-        private const val LATEST_RELEASE_API =
-            "https://api.github.com/repos/afterow/sanyaoyi-kotlin/releases/latest"
 
         /** 许可页正文：随 APK 分发的第三方组件，测试期依赖单列 */
         private val LICENSES = """
@@ -70,11 +67,12 @@ class AboutActivity : AppCompatActivity() {
             二、你主动发出的数据
             · AI 解读：只有你点按解读时，应用才把当前这一卦 / 这一盘的排盘文本发往你自己填写的接口地址。API Key 只保存在本机，清空设置即删除。
             · 云备份：只有你在「数据备份」里配置并点按后，才会把备份文件传到你自己填写的 WebDAV 目录。
-            · 检查更新：只有你在本页点按「检查更新」时，才向 GitHub 请求最新版本号，不携带任何个人数据。
+            · 检查更新：只有你在本页点按「检查更新」、或开启「启动时检查更新」时，才向 GitHub 请求最新版本信息，不携带任何个人数据。更新时会从 GitHub 或其公开镜像下载安装包，并在安装前用 SHA-256 与签名证书指纹校验，校验不过绝不安装。
 
             三、权限
             · 振动：起卦、摇卦的触感反馈。
             · 网络：AI 解读、WebDAV 备份、检查更新。除此之外不联网。
+            · 安装应用包：只用于把你确认过的更新交给系统安装器，应用自己不会静默安装。
 
             四、你的控制权
             卸载应用或在系统设置里清除数据，本机保存的全部内容即被删除；导出的备份文件由你自己保管。反馈问题时请自行判断是否包含个人信息——本页「诊断信息」只含版本号、系统版本、机型与当前主题。
@@ -96,8 +94,8 @@ class AboutActivity : AppCompatActivity() {
     /** 检查更新是否进行中，避免连点重复请求 */
     private var checking = false
 
-    /** 已确认存在的新版本号；非空时点按「检查更新」直接跳下载页 */
-    private var newerVersion: String? = null
+    /** 已确认存在的新版本；非空时点按「检查更新」重新打开更新弹层 */
+    private var newerVersion: com.afterow.sanyaoyi.update.UpdateInfo? = null
 
     /** 上次检查因网络失败，点按改为打开下载页，不再空转重试 */
     private var checkFailed = false
@@ -117,6 +115,21 @@ class AboutActivity : AppCompatActivity() {
         binding.aboutVersion.text = "${versionName()} · build ${versionCode()}"
 
         binding.aboutCheckRow.setOnClickListener { onCheckClicked() }
+        binding.aboutAutoRow.setOnClickListener {
+            UpdatePrefs.setAutoCheck(this, !UpdatePrefs.autoCheck(this))
+            refreshUpdateRows()
+        }
+        binding.aboutSourceRow.setOnClickListener {
+            // 三档循环：自动 → 直连 → 镜像 → 自动，点一次换一档
+            val next = when (UpdatePrefs.source(this)) {
+                UpdateRepo.Source.AUTO -> UpdateRepo.Source.GITHUB
+                UpdateRepo.Source.GITHUB -> UpdateRepo.Source.MIRROR
+                UpdateRepo.Source.MIRROR -> UpdateRepo.Source.AUTO
+            }
+            UpdatePrefs.setSource(this, next)
+            refreshUpdateRows()
+        }
+        refreshUpdateRows()
         binding.aboutChangelogRow.setOnClickListener {
             startActivity(ChangelogActivity.createIntent(this))
         }
@@ -151,9 +164,19 @@ class AboutActivity : AppCompatActivity() {
         else @Suppress("DEPRECATION") info.versionCode.toLong()
     }.getOrDefault(0L)
 
-    /** 点按「检查更新」：已查到新版本或有网失败的记录时，直接去下载页 */
+    /** 刷新两行更新设置：开关文案与当前下载源 */
+    private fun refreshUpdateRows() {
+        binding.aboutAutoValue.text = if (UpdatePrefs.autoCheck(this)) "开" else "关"
+        binding.aboutSourceValue.text = UpdatePrefs.source(this).label
+    }
+
+    /** 点按「检查更新」：已查到新版本时重开更新弹层，联网失败时提供下载页兜底 */
     private fun onCheckClicked() {
-        if (newerVersion != null || checkFailed) {
+        newerVersion?.let { info ->
+            UpdateSheet.open(this, info)
+            return
+        }
+        if (checkFailed) {
             openUrl(RELEASES_URL)
             return
         }
@@ -161,53 +184,27 @@ class AboutActivity : AppCompatActivity() {
         checking = true
         binding.aboutCheckValue.text = "检查中…"
         lifecycleScope.launch {
-            val tag = withContext(Dispatchers.IO) { fetchLatestTag() }
+            val result = UpdateManager.check(this@AboutActivity)
             checking = false
-            val latest = tag?.trim()?.removePrefix("v")
-            when {
-                latest.isNullOrBlank() -> {
+            when (result) {
+                is UpdateManager.Check.Newer -> {
+                    newerVersion = result.info
+                    UpdatePrefs.markChecked(this@AboutActivity)
+                    binding.aboutCheckValue.text = "有新版本 ${result.info.version}"
+                    UpdateSheet.open(this@AboutActivity, result.info)
+                }
+
+                UpdateManager.Check.UpToDate -> {
+                    UpdatePrefs.markChecked(this@AboutActivity)
+                    binding.aboutCheckValue.text = "已是最新"
+                }
+
+                UpdateManager.Check.Failed -> {
                     checkFailed = true
                     binding.aboutCheckValue.text = "暂时连不上，点此去下载页"
                 }
-
-                isNewer(latest, versionName()) -> {
-                    newerVersion = latest
-                    binding.aboutCheckValue.text = "有新版本 $latest"
-                }
-
-                else -> binding.aboutCheckValue.text = "已是最新"
             }
         }
-    }
-
-    /** 读 GitHub Releases 的 latest 标签；任何异常（无网、限流、解析失败）都返回 null */
-    private fun fetchLatestTag(): String? = runCatching {
-        val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 6000
-            readTimeout = 6000
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "sanyaoyi-android")
-        }
-        try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) return null
-            val body = conn.inputStream.bufferedReader().use { it.readText() }
-            Regex("\"tag_name\"\\s*:\\s*\"([^\"]+)\"").find(body)?.groupValues?.get(1)
-        } finally {
-            conn.disconnect()
-        }
-    }.getOrNull()
-
-    /** 版本号按数字段比较；段数不同时缺位按 0 处理（1.21.10 > 1.21.3） */
-    private fun isNewer(latest: String, current: String): Boolean {
-        val a = latest.split('.')
-        val b = current.split('.')
-        for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrNull(i)?.toIntOrNull() ?: 0
-            val y = b.getOrNull(i)?.toIntOrNull() ?: 0
-            if (x != y) return x > y
-        }
-        return false
     }
 
     // ---- 入口动作 ----
