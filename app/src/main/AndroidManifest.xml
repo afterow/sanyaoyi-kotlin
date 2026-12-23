@@ -63,6 +63,11 @@
             android:name=".ChangelogActivity"
             android:exported="false" />
         <activity
+            android:name=".PaipanDemoActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustNothing" />
+        <activity
             android:name=".GlossaryActivity"
             android:exported="false" />
         <activity

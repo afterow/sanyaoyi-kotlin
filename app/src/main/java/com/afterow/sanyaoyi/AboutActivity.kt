@@ -120,6 +120,15 @@ class AboutActivity : AppCompatActivity() {
         binding.aboutChangelogRow.setOnClickListener {
             startActivity(ChangelogActivity.createIntent(this))
         }
+        binding.aboutPaipanSanRow.setOnClickListener {
+            startActivity(PaipanDemoActivity.createIntent(this, 0))
+        }
+        binding.aboutPaipanJiuRow.setOnClickListener {
+            startActivity(PaipanDemoActivity.createIntent(this, 1))
+        }
+        binding.aboutPaipanXiaoRow.setOnClickListener {
+            startActivity(PaipanDemoActivity.createIntent(this, 2))
+        }
         binding.aboutAuthorRow.setOnClickListener { openUrl(AUTHOR_URL) }
         binding.aboutRepoRow.setOnClickListener { openUrl(REPO_URL) }
         binding.aboutIssueRow.setOnClickListener { openUrl(ISSUES_URL) }

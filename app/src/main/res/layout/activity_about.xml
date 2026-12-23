@@ -134,6 +134,114 @@
                 android:textColor="?attr/appText2"
                 android:textSize="13sp" />
 
+            <!-- 排盘过程：三个体系各一个入口 -->
+            <TextView
+                style="@style/AboutSection"
+                android:text="排盘过程" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:id="@+id/aboutPaipanSanRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="三爻 · 十二宫" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="报数 → 成卦 → 动爻 → 互卦 → 十二宫" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutPaipanJiuRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="九爻 · 成盘" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="三数 → 叠爻 → 配象 → 顺逆" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginStart="16dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
+                    android:id="@+id/aboutPaipanXiaoRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="15dp"
+                    android:paddingEnd="14dp"
+                    android:paddingBottom="15dp">
+
+                    <TextView
+                        style="@style/AboutRowTitle"
+                        android:text="小成图 · 九宫" />
+
+                    <TextView
+                        style="@style/AboutRowValue"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:text="取数 → 地盘 → 四隅 → 归藏 → 阖辟" />
+
+                    <TextView
+                        style="@style/AboutRowChevron" />
+                </LinearLayout>
+            </LinearLayout>
+
             <!-- 版本 -->
             <TextView
                 style="@style/AboutSection"
