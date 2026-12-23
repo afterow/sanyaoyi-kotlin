@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按桌面图标弹出的快捷方式：只放最常用的两个入口，点开由启动页转发 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:shortcutId="shortcut_time"
+        android:shortcutShortLabel="@string/shortcut_time_short"
+        android:shortcutLongLabel="@string/shortcut_time_long"
+        android:icon="@drawable/ic_shortcut_time">
+
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.afterow.sanyaoyi.SplashActivity"
+            android:targetPackage="com.afterow.sanyaoyi">
+            <extra
+                android:name="sanyao_shortcut"
+                android:value="time" />
+        </intent>
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:shortcutId="shortcut_bazi"
+        android:shortcutShortLabel="@string/shortcut_bazi_short"
+        android:shortcutLongLabel="@string/shortcut_bazi_long"
+        android:icon="@drawable/ic_shortcut_bazi">
+
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.afterow.sanyaoyi.SplashActivity"
+            android:targetPackage="com.afterow.sanyaoyi">
+            <extra
+                android:name="sanyao_shortcut"
+                android:value="bazi" />
+        </intent>
+    </shortcut>
+</shortcuts>

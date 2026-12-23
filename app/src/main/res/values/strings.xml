@@ -1,4 +1,8 @@
 <resources>
     <string name="app_name">sanyaoyi</string>
     <string name="ai_disclaimer">AI 生成内容仅供传统文化学习与娱乐参考，不构成任何现实决策建议。</string>
+    <string name="shortcut_time_short">时间起卦</string>
+    <string name="shortcut_time_long">按当下时辰起卦</string>
+    <string name="shortcut_bazi_short">八字排盘</string>
+    <string name="shortcut_bazi_long">排一盘四柱大运</string>
 </resources>

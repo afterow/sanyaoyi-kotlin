@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 八字排盘快捷方式图标：墨绿底 + 四根白柱（年月日时）@108dp -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M28,0 L80,0 A28,28 0 0 1 108,28 L108,80 A28,28 0 0 1 80,108 L28,108 A28,28 0 0 1 0,80 L0,28 A28,28 0 0 1 28,0 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22,34 L32,34 L32,74 L22,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,26 L52,26 L52,74 L42,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62,30 L72,30 L72,74 L62,74 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M82,38 L92,38 L92,74 L82,74 Z" />
+</vector>

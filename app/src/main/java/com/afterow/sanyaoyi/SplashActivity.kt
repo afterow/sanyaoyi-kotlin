@@ -7,6 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
+import java.time.LocalDateTime
 import kotlin.random.Random
 
 
@@ -18,6 +19,9 @@ import kotlin.random.Random
  *
  * 启动图是十二张同版式、只有对句不同的成品图，每句取自《系辞》或产品自有文案，
  * 每次冷启动随机取一张，并记住上一次用过的序号，避免连续两次撞句。
+ *
+ * 长按图标的快捷方式也统一从这里进：看清求页上的 [EXTRA_SHORTCUT]，直接落到目标页，
+ * 中间仍显示那一小段启动图，用户不会看到多闪一下的白屏。
  */
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -28,12 +32,21 @@ class SplashActivity : AppCompatActivity() {
 
         findViewById<View>(R.id.splash_root).setBackgroundResource(pickSplash())
 
-        // 短暂展示启动页后跳转到主页
+        // 短暂展示启动页后跳到目标页：默认主页，带快捷方式标记时直达对应功能
         Handler(Looper.getMainLooper()).postDelayed({
-            val intent = Intent(this, HomeActivity::class.java)
-            startActivity(intent)
+            startActivity(nextIntent())
             finish() // 关闭SplashActivity
         }, SHOW_DURATION_MS)
+    }
+
+    /** 快捷方式只传一个字符串标记，认不出来就退回主页，不会白屏或停在启动图 */
+    private fun nextIntent(): Intent {
+        val key = intent?.getStringExtra(EXTRA_SHORTCUT)?.trim().orEmpty()
+        return when (key) {
+            SHORTCUT_TIME -> Intent(this, TimeScheduleActivity::class.java)
+            SHORTCUT_BAZI -> BaziActivity.createIntent(this, LocalDateTime.now())
+            else -> Intent(this, HomeActivity::class.java)
+        }
     }
 
     /** 随机取一张启动图，排除上一次用过的那张；首次启动没有历史时纯随机。 */
@@ -51,6 +64,11 @@ class SplashActivity : AppCompatActivity() {
 
     private companion object {
         const val SHOW_DURATION_MS = 500L
+
+        /** 与 res/xml/shortcuts.xml 里的 extra 键值一一对应 */
+        const val EXTRA_SHORTCUT = "sanyao_shortcut"
+        const val SHORTCUT_TIME = "time"
+        const val SHORTCUT_BAZI = "bazi"
         const val PREFS_NAME = "splash_prefs"
         const val KEY_LAST = "last_index"
 
