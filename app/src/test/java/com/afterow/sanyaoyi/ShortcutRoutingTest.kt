@@ -21,33 +21,48 @@ import java.time.Duration
 @Config(sdk = [34], qualifiers = "w411dp-h914dp-xxhdpi")
 class ShortcutRoutingTest {
 
-    private fun targetOf(shortcut: String?): String? {
+    /** 启动页在这一屏之后实际启动的页面序列（按启动顺序） */
+    private fun launched(shortcut: String?): List<String> {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val intent = Intent(context, SplashActivity::class.java)
         if (shortcut != null) intent.putExtra("sanyao_shortcut", shortcut)
         val activity = Robolectric.buildActivity(SplashActivity::class.java, intent).setup().get()
-        // 启动图停 500ms，把时钟推过去再取下一个被启动的页面
+        // 启动图停 500ms，把时钟推过去再取被启动的页面
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(900))
-        return shadowOf(activity).nextStartedActivity?.component?.className
+        val shadow = shadowOf(activity)
+        val names = mutableListOf<String>()
+        while (true) {
+            val next = shadow.nextStartedActivity ?: break
+            names += next.component?.className.orEmpty()
+        }
+        // Robolectric 的 nextStartedActivity 从队尾弹出，取完要反过来才是真实启动顺序
+        names.reverse()
+        return names
     }
 
     @Test
-    fun `时间起卦落到时间起卦页`() {
-        assertEquals(TimeScheduleActivity::class.java.name, targetOf("time"))
+    fun `时间排盘落到时间排盘页且首页垫在下面`() {
+        assertEquals(
+            listOf(HomeActivity::class.java.name, TimeScheduleActivity::class.java.name),
+            launched("time")
+        )
     }
 
     @Test
-    fun `八字排盘落到八字页`() {
-        assertEquals(BaziActivity::class.java.name, targetOf("bazi"))
+    fun `时空八字落到八字页且首页垫在下面`() {
+        assertEquals(
+            listOf(HomeActivity::class.java.name, BaziActivity::class.java.name),
+            launched("bazi")
+        )
     }
 
     @Test
-    fun `没有标记时照旧进主页`() {
-        assertEquals(HomeActivity::class.java.name, targetOf(null))
+    fun `没有标记时只进主页`() {
+        assertEquals(listOf(HomeActivity::class.java.name), launched(null))
     }
 
     @Test
     fun `认不出的标记退回主页`() {
-        assertEquals(HomeActivity::class.java.name, targetOf("unknown"))
+        assertEquals(listOf(HomeActivity::class.java.name), launched("unknown"))
     }
 }

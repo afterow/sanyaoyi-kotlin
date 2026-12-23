@@ -34,18 +34,23 @@ class SplashActivity : AppCompatActivity() {
 
         // 短暂展示启动页后跳到目标页：默认主页，带快捷方式标记时直达对应功能
         Handler(Looper.getMainLooper()).postDelayed({
-            startActivity(nextIntent())
+            startActivities(nextIntents())
             finish() // 关闭SplashActivity
         }, SHOW_DURATION_MS)
     }
 
-    /** 快捷方式只传一个字符串标记，认不出来就退回主页，不会白屏或停在启动图 */
-    private fun nextIntent(): Intent {
+    /**
+     * 快捷方式只传一个字符串标记，认不出来就退回主页，不会白屏或停在启动图。
+     * 从快捷方式进功能页时把首页一并垫在下面（同一任务栈），
+     * 这样在功能页按返回或点左上角箭头都回到首页，而不是直接退出到桌面。
+     */
+    private fun nextIntents(): Array<Intent> {
         val key = intent?.getStringExtra(EXTRA_SHORTCUT)?.trim().orEmpty()
+        val home = Intent(this, HomeActivity::class.java)
         return when (key) {
-            SHORTCUT_TIME -> Intent(this, TimeScheduleActivity::class.java)
-            SHORTCUT_BAZI -> BaziActivity.createIntent(this, LocalDateTime.now())
-            else -> Intent(this, HomeActivity::class.java)
+            SHORTCUT_TIME -> arrayOf(home, Intent(this, TimeScheduleActivity::class.java))
+            SHORTCUT_BAZI -> arrayOf(home, BaziActivity.createIntent(this, LocalDateTime.now()))
+            else -> arrayOf(home)
         }
     }
 
