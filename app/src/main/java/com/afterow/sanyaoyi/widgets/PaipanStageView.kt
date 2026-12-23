@@ -15,6 +15,9 @@ import androidx.core.graphics.ColorUtils
 import com.afterow.sanyaoyi.paipan.PaipanDemo
 import com.afterow.sanyaoyi.paipan.PaipanDemoBuilder
 import com.afterow.sanyaoyi.utils.GuaInfo
+import com.afterow.sanyaoyi.utils.NineYaoCalculator
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * 排盘过程示意的舞台：三个体系的盘面全部用 Canvas 画出来。
@@ -37,9 +40,10 @@ class PaipanStageView @JvmOverloads constructor(
     var shun: Int = Color.GREEN
     var card: Int = Color.WHITE
     var accent: Int = Color.BLACK
+    var surface: Int = Color.WHITE
 
     private val d = resources.displayMetrics.density
-    private val sp = resources.displayMetrics.scaledDensity
+    private val sp = d
 
     private fun dp(v: Float) = v * d
 
@@ -67,6 +71,18 @@ class PaipanStageView @JvmOverloads constructor(
     private var flipTo = 0f
     private var animator: ValueAnimator? = null
 
+    /** 切步方向：1 前进、-1 后退，决定内容从哪一侧落定 */
+    private var direction = 1
+
+    /** 动爻呼吸脉冲 0..1，只在允许动效时循环 */
+    private var pulse = 0f
+    private var pulseAnimator: ValueAnimator? = null
+
+    /** 页眉 / 页脚高度：把舞台变成有版框的推演页，而不是漂浮在白卡片里的内容 */
+    private fun headerH() = dp(34f)
+    private fun footerH() = dp(24f)
+    private fun contentH() = (height - headerH() - footerH()).coerceAtLeast(dp(120f))
+
     fun setDemo(value: PaipanDemo) {
         demo = value
         system = value.system
@@ -76,12 +92,14 @@ class PaipanStageView @JvmOverloads constructor(
     /**
      * 切到某一步。
      * @param animate 是否演出过渡；首次进入传 false，直接落定
+     * @param dir 1 前进、-1 后退
      */
-    fun setStep(value: Int, animate: Boolean) {
+    fun setStep(value: Int, animate: Boolean, dir: Int = 1) {
         val target = if (value >= 2) 1f else 0f
         step = value
+        direction = dir
         animator?.cancel()
-        if (!animate) {
+        if (!animate || !ValueAnimator.areAnimatorsEnabled()) {
             flipFrom = target
             flipTo = target
             progress = 1f
@@ -92,13 +110,54 @@ class PaipanStageView @JvmOverloads constructor(
         flipTo = target
         progress = 0f
         animator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 460
-            interpolator = DecelerateInterpolator(1.6f)
+            duration = 340
+            interpolator = DecelerateInterpolator(1.4f)
             addUpdateListener {
                 progress = it.animatedValue as Float
                 invalidate()
             }
         }.also { it.start() }
+        startPulse()
+    }
+
+    /** 重播当前步推演（用户主动触发，符合「该动才动」） */
+    fun replay() {
+        if (!ValueAnimator.areAnimatorsEnabled()) {
+            progress = 1f
+            invalidate()
+            return
+        }
+        startPulse()
+        animator?.cancel()
+        progress = 0f
+        animator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 460
+            interpolator = DecelerateInterpolator(1.3f)
+            addUpdateListener {
+                progress = it.animatedValue as Float
+                invalidate()
+            }
+        }.also { it.start() }
+    }
+
+    private fun startPulse() {
+        if (pulseAnimator != null || !ValueAnimator.areAnimatorsEnabled()) return
+        pulseAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 1500
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            addUpdateListener {
+                pulse = it.animatedValue as Float
+                invalidate()
+            }
+        }.also { it.start() }
+    }
+
+    override fun onDetachedFromWindow() {
+        pulseAnimator?.cancel()
+        pulseAnimator = null
+        animator?.cancel()
+        super.onDetachedFromWindow()
     }
 
     private fun flip(): Float = flipFrom + (flipTo - flipFrom) * progress
@@ -120,15 +179,84 @@ class PaipanStageView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         val d0 = demo ?: return
-        // 整块内容随过渡轻微上抬，换步时有「落定」的方向感
+        drawFrame(canvas, d0)
+        drawHeader(canvas, d0)
+        drawFooter(canvas)
+        // 内容裁在页眉页脚之间，换步时按方向轻微落定
         canvas.save()
-        canvas.translate(0f, (1f - progress) * dp(7f))
+        canvas.clipRect(0f, headerH(), width.toFloat(), height - footerH())
+        canvas.translate(0f, headerH() + direction * (1f - progress) * dp(8f))
         when (system) {
             0 -> drawSan(canvas, d0)
             1 -> drawJiu(canvas, d0)
             else -> drawXiao(canvas, d0)
         }
         canvas.restore()
+    }
+
+    /** 古籍版框：外细线 + 四角短折角，纯主题色，不引入装饰性花纹 */
+    private fun drawFrame(canvas: Canvas, d0: PaipanDemo) {
+        val inset = dp(6f)
+        strokePaint.color = ColorUtils.setAlphaComponent(line, 115)
+        strokePaint.alpha = 255
+        strokePaint.strokeWidth = dp(0.8f)
+        canvas.drawRect(inset, inset, width - inset, height - inset, strokePaint)
+
+        val arm = dp(9f)
+        strokePaint.color = ColorUtils.setAlphaComponent(accent, 120)
+        strokePaint.strokeWidth = dp(1.4f)
+        val corners = listOf(
+            floatArrayOf(inset, inset + arm, inset, inset, inset + arm, inset),
+            floatArrayOf(width - inset - arm, inset, width - inset, inset, width - inset, inset + arm),
+            floatArrayOf(inset, height - inset - arm, inset, height - inset, inset + arm, height - inset),
+            floatArrayOf(width - inset - arm, height - inset, width - inset, height - inset, width - inset, height - inset - arm)
+        )
+        corners.forEach { c ->
+            canvas.drawLine(c[0], c[1], c[2], c[3], strokePaint)
+            canvas.drawLine(c[2], c[3], c[4], c[5], strokePaint)
+        }
+    }
+
+    private fun drawHeader(canvas: Canvas, d0: PaipanDemo) {
+        val left = dp(16f)
+        val right = width - dp(16f)
+        val base = headerH() - dp(11f)
+        // 卷首竖标：编辑式页眉的视觉锚点
+        val markH = dp(13f)
+        fillPaint.color = accent
+        fillPaint.alpha = 220
+        canvas.drawRect(left, base - markH * 0.78f, left + dp(2.2f), base + markH * 0.22f, fillPaint)
+        val tx = left + dp(9f)
+        val title = PaipanDemoBuilder.SYSTEM_TITLES[system]
+        val stepName = d0.steps.getOrNull(step)?.name.orEmpty()
+        text(canvas, title, tx, base, 10.5f, ink2, bold = true)
+        val sep = "　·　"
+        text(canvas, sep, tx + textWidth(title, 10.5f), base, 10.5f, ink3)
+        text(
+            canvas, stepName, tx + textWidth(title + sep, 10.5f), base,
+            10.5f, accent, bold = true
+        )
+        text(
+            canvas, "${step + 1} / ${d0.steps.size}", right, base,
+            9.5f, ink3, Paint.Align.RIGHT
+        )
+        fillPaint.color = line
+        fillPaint.alpha = 110
+        canvas.drawRect(left, headerH() - dp(1f), right, headerH() - dp(0.5f), fillPaint)
+    }
+
+    private fun drawFooter(canvas: Canvas) {
+        val legend = when (system) {
+            0 -> "自下而上 · 初 → 二 → 三"
+            1 -> "天 7–9 · 人 4–6 · 地 1–3"
+            else -> "洛书 · 戴九履一 · 左三右七"
+        }
+        val base = height - footerH() + dp(13f)
+        fillPaint.color = line
+        fillPaint.alpha = 110
+        canvas.drawRect(dp(16f), height - footerH(), width - dp(16f), height - footerH() + dp(0.5f), fillPaint)
+        text(canvas, legend, dp(16f), base, 9f, ink3)
+        text(canvas, "↻ 轻点重播", width - dp(16f), base, 9f, accent, Paint.Align.RIGHT)
     }
 
     // region 基础笔法
@@ -151,24 +279,122 @@ class PaipanStageView @JvmOverloads constructor(
         return text.measureText(s)
     }
 
-    /** 一爻：阳为一段整画，阴为两段；[gapRatio] 控制中缝宽度（0 即合为阳） */
+    /** 一爻：阳为一段整画，阴为两段；[gapRatio] 控制中缝宽度（0 即合为阳），[grow] 控制从中心向两端生长 */
     private fun yao(
         canvas: Canvas, cx: Float, cy: Float, w: Float, h: Float,
-        yang: Boolean, color: Int, alpha: Float = 1f, gapRatio: Float = 0.18f
+        yang: Boolean, color: Int, alpha: Float = 1f, gapRatio: Float = 0.18f,
+        grow: Float = 1f
     ) {
+        val g = grow.coerceIn(0f, 1f)
+        if (g <= 0.01f) return
         linePaint.color = color
         linePaint.alpha = (255 * alpha.coerceIn(0f, 1f)).toInt()
         if (yang) {
-            tmpRect.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+            val dw = w * g
+            tmpRect.set(cx - dw / 2, cy - h / 2, cx + dw / 2, cy + h / 2)
             canvas.drawRect(tmpRect, linePaint)
         } else {
             val gap = w * gapRatio
-            val seg = (w - gap) / 2
-            tmpRect.set(cx - w / 2, cy - h / 2, cx - w / 2 + seg, cy + h / 2)
+            val seg = (w - gap) / 2 * g
+            val leftCenter = cx - w / 2 + (w - gap) / 4
+            val rightCenter = cx + w / 2 - (w - gap) / 4
+            tmpRect.set(leftCenter - seg / 2, cy - h / 2, leftCenter + seg / 2, cy + h / 2)
             canvas.drawRect(tmpRect, linePaint)
-            tmpRect.set(cx + w / 2 - seg, cy - h / 2, cx + w / 2, cy + h / 2)
+            tmpRect.set(rightCenter - seg / 2, cy - h / 2, rightCenter + seg / 2, cy + h / 2)
             canvas.drawRect(tmpRect, linePaint)
         }
+    }
+
+    /** 九爻顺逆符号几何画法：○ 顺、╳ 逆、⊕ 可化、动/静 主。不依赖字体字形 */
+    private enum class JiuGlyph { SHUN, NI, HUA, DONG, JING }
+
+    private fun jiuGlyph(
+        canvas: Canvas, glyph: JiuGlyph, color: Int,
+        cx: Float, cy: Float, r: Float, alpha: Float = 1f
+    ) {
+        val a = (255 * alpha.coerceIn(0f, 1f)).toInt()
+        strokePaint.color = color
+        strokePaint.alpha = a
+        strokePaint.strokeWidth = max(1f, r * 0.28f)
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        when (glyph) {
+            JiuGlyph.SHUN -> canvas.drawCircle(cx, cy, r * 0.85f, strokePaint)
+            JiuGlyph.HUA -> {
+                canvas.drawCircle(cx, cy, r * 0.85f, strokePaint)
+                val arm = r * 0.52f
+                canvas.drawLine(cx - arm, cy, cx + arm, cy, strokePaint)
+                canvas.drawLine(cx, cy - arm, cx, cy + arm, strokePaint)
+            }
+            JiuGlyph.NI -> {
+                val arm = r * 0.62f
+                canvas.drawLine(cx - arm, cy - arm, cx + arm, cy + arm, strokePaint)
+                canvas.drawLine(cx - arm, cy + arm, cx + arm, cy - arm, strokePaint)
+            }
+            JiuGlyph.DONG, JiuGlyph.JING -> {
+                strokePaint.strokeCap = Paint.Cap.BUTT
+                text(
+                    canvas, if (glyph == JiuGlyph.DONG) "动" else "静",
+                    cx, cy + r * 0.48f, r * 1.5f / sp, color, Paint.Align.CENTER, alpha
+                )
+            }
+        }
+        strokePaint.strokeCap = Paint.Cap.BUTT
+    }
+
+    private fun jiuGlyphOf(p: NineYaoCalculator.Position): JiuGlyph = when {
+        p.master -> if (p.line == 1) JiuGlyph.DONG else JiuGlyph.JING
+        p.favorable -> JiuGlyph.SHUN
+        p.resolved -> JiuGlyph.HUA
+        else -> JiuGlyph.NI
+    }
+
+    private fun jiuColorOf(p: NineYaoCalculator.Position): Int = when {
+        p.master -> ink
+        p.resolved -> accent
+        p.favorable -> shun
+        else -> ni
+    }
+
+    /** 九爻语义图例条：顺 / 逆 / 可化 / 主，纵向列与九宫共用 */
+    private fun jiuLegend(canvas: Canvas, top: Float, alpha: Float): Float {
+        val h = dp(28f)
+        val left = dp(14f)
+        val r = dp(6f)
+        val cy = top + h / 2f
+        val rect = RectF(left, top, width - left, top + h)
+        fillPaint.color = accent
+        fillPaint.alpha = (10 * alpha).toInt()
+        canvas.drawRoundRect(rect, dp(6f), dp(6f), fillPaint)
+        strokePaint.color = ColorUtils.setAlphaComponent(accent, 55)
+        strokePaint.alpha = (255 * alpha).toInt()
+        strokePaint.strokeWidth = dp(0.8f)
+        canvas.drawRoundRect(rect, dp(6f), dp(6f), strokePaint)
+
+        val slot = (width - left * 2) / 4f
+        val items = listOf(
+            JiuGlyph.SHUN to ("顺" to shun),
+            JiuGlyph.NI to ("逆" to ni),
+            JiuGlyph.HUA to ("可化" to accent),
+            JiuGlyph.DONG to ("主 · 动/静" to ink)
+        )
+        items.forEachIndexed { i, (glyph, pair) ->
+            val cx = left + slot * i + dp(16f)
+            jiuGlyph(canvas, glyph, pair.second, cx, cy, r, alpha)
+            text(canvas, pair.first, cx + dp(11f), cy + dp(3.8f), 9.5f, ink2, alpha = alpha)
+        }
+        return h
+    }
+
+    /** 动爻呼吸光晕：一圈极淡朱砂色，提示「这一爻要变」 */
+    private fun movingHalo(canvas: Canvas, cx: Float, cy: Float, w: Float, h: Float) {
+        val a = 0.18f + 0.22f * pulse
+        fillPaint.color = ni
+        fillPaint.alpha = (48 * a).toInt()
+        val pad = dp(5f)
+        canvas.drawRoundRect(
+            RectF(cx - w / 2 - pad, cy - h / 2 - pad, cx + w / 2 + pad, cy + h / 2 + pad),
+            dp(5f), dp(5f), fillPaint
+        )
     }
 
     /** 三爻或六爻：lines 自下而上，画时上爻在上 */
@@ -176,7 +402,9 @@ class PaipanStageView @JvmOverloads constructor(
         canvas: Canvas, cx: Float, top: Float, w: Float, lineH: Float, gapH: Float,
         lines: List<Int>, movingIndex: Int = -1, alpha: Float = 1f,
         gapOverride: Map<Int, Float> = emptyMap(),
-        lineAlpha: ((Int) -> Float)? = null
+        lineAlpha: ((Int) -> Float)? = null,
+        growBy: ((Int) -> Float)? = null,
+        glowMoving: Boolean = false
     ) {
         val n = lines.size
         lines.indices.reversed().forEach { idx ->
@@ -186,9 +414,10 @@ class PaipanStageView @JvmOverloads constructor(
             val ratio = gapOverride[idx] ?: if (lines[idx] == 1) 0f else 0.18f
             val la = alpha * (lineAlpha?.invoke(idx) ?: 1f)
             if (la > 0.01f) {
+                if (isMoving && glowMoving) movingHalo(canvas, cx, cy, w, lineH)
                 yao(
                     canvas, cx, cy, w, lineH, ratio <= 0.01f, if (isMoving) ni else ink,
-                    la, if (ratio <= 0.01f) 0f else ratio
+                    la, if (ratio <= 0.01f) 0f else ratio, growBy?.invoke(idx) ?: 1f
                 )
             }
         }
@@ -228,40 +457,71 @@ class PaipanStageView @JvmOverloads constructor(
         }
     }
 
-    /** 第 1 步：三数逐爻判定 */
+    /** 第 1 步：三数逐爻判定——把「奇数→阳爻整画、偶数→阴爻断画」直接画出来 */
     private fun drawSanNumbers(canvas: Canvas, d0: PaipanDemo) {
         val w = width.toFloat()
-        val rowH = ((height - dp(32f)) / 3f).coerceAtMost(dp(74f))
-        val top = (height - rowH * 3) / 2f
+        val h = contentH()
         val x0 = dp(14f)
+        val alpha = appear()
+
+        // 顶部阴阳图例：三数碰巧全阳时也看得到阴爻的样子
+        val legendH = dp(38f)
+        val legendTop = dp(10f)
+        val legendRect = RectF(x0, legendTop, w - x0, legendTop + legendH)
+        fillPaint.color = accent
+        fillPaint.alpha = (12 * alpha).toInt()
+        canvas.drawRoundRect(legendRect, dp(8f), dp(8f), fillPaint)
+        strokePaint.color = ColorUtils.setAlphaComponent(accent, 60)
+        strokePaint.strokeWidth = dp(0.8f)
+        canvas.drawRoundRect(legendRect, dp(8f), dp(8f), strokePaint)
+        val legendCy = legendTop + legendH / 2f
+        text(canvas, "奇数", x0 + dp(14f), legendCy + dp(4f), 10.5f, ink3)
+        yao(canvas, x0 + dp(78f), legendCy, dp(42f), dp(6f), true, ink, alpha)
+        text(canvas, "阳爻", x0 + dp(106f), legendCy + dp(4f), 10.5f, ink2)
+        fillPaint.color = line
+        fillPaint.alpha = (200 * alpha).toInt()
+        canvas.drawRect(x0 + dp(170f), legendTop + dp(9f), x0 + dp(170.6f), legendTop + legendH - dp(9f), fillPaint)
+        text(canvas, "偶数", x0 + dp(184f), legendCy + dp(4f), 10.5f, ink3)
+        yao(canvas, x0 + dp(248f), legendCy, dp(42f), dp(6f), false, ink, alpha, gapRatio = 0.22f)
+        text(canvas, "阴爻", x0 + dp(276f), legendCy + dp(4f), 10.5f, ink2)
+
+        // 三行：数 → 推导 → 对应爻象（整画／断画逐笔生长）
+        val bodyTop = legendTop + legendH + dp(14f)
+        val rowH = ((h - bodyTop - dp(8f)) / 3f).coerceAtMost(dp(84f))
+        val gap = dp(8f)
+        val blockH = rowH * 3 + gap * 2
+        val startY = bodyTop + ((h - dp(8f) - bodyTop - blockH).coerceAtLeast(0f)) / 2f
+        val yaoCx = w - x0 - dp(54f)
+
         d0.x.forEachIndexed { i, n ->
-            val cy = top + i * rowH
+            val cy = startY + i * (rowH + gap)
             val ap = seq(i, 3)
             if (ap <= 0f) return@forEachIndexed
-            val alpha = 0.2f + 0.8f * ap
-            val shift = (1f - ap) * dp(6f)
-            val r = RectF(x0, cy + dp(3f) + shift, w - x0, cy + rowH - dp(3f) + shift)
-            box(canvas, r, card, gridLine(), alpha)
-            // 左侧数：大字 + 细色竖线，替代方框
-            text(canvas, n.toString(), x0 + dp(18f), cy + rowH / 2 + dp(9f) + shift, 24f, ink, alpha = alpha)
+            val rowAlpha = 0.2f + 0.8f * ap
+            val shift = (1f - ap) * dp(7f)
+            val r = RectF(x0, cy + shift, w - x0, cy + rowH + shift)
+            box(canvas, r, ColorUtils.setAlphaComponent(accent, 6), ColorUtils.setAlphaComponent(line, 175), rowAlpha)
+            // 左侧大字 + 主题色竖线
+            text(canvas, n.toString(), x0 + dp(14f), cy + rowH / 2 + dp(10f) + shift, 28f, ink, alpha = rowAlpha, bold = true)
             fillPaint.color = accent
-            fillPaint.alpha = (120 * alpha).toInt()
-            canvas.drawRect(x0 + dp(48f), cy + dp(16f) + shift, x0 + dp(49f), cy + rowH - dp(16f) + shift, fillPaint)
+            fillPaint.alpha = (150 * rowAlpha).toInt()
+            canvas.drawRect(x0 + dp(50f), cy + dp(14f) + shift, x0 + dp(52.5f), cy + rowH - dp(14f) + shift, fillPaint)
             val pos = listOf("初爻", "二爻", "三爻")[i]
-            text(canvas, "$pos　数 $n", x0 + dp(60f), cy + rowH / 2 - dp(2f) + shift, 13f, ink2, alpha = alpha)
+            val yang = n % 2 == 1
+            text(canvas, pos, x0 + dp(64f), cy + rowH / 2 - dp(3f) + shift, 13f, ink2, alpha = rowAlpha, bold = true)
             text(
-                canvas, "$n 除 2 余 ${n % 2} → ${if (n % 2 == 1) "阳 1" else "阴 0"}",
-                x0 + dp(60f), cy + rowH / 2 + dp(16f) + shift, 10.5f, ink3, alpha = alpha
+                canvas, "$n 除 2 余 ${n % 2} → ${if (yang) "阳" else "阴"}",
+                x0 + dp(64f), cy + rowH / 2 + dp(16f) + shift, 10.5f, ink3, alpha = rowAlpha
             )
-            // 右侧徽标：淡主题底 + 主题字，去掉描边框
-            val tag = if (n % 2 == 1) "阳 1" else "阴 0"
-            val tw = textWidth(tag, 10f) + dp(16f)
-            val th = dp(21f)
-            val pill = RectF(w - x0 - tw, cy + rowH / 2 - th / 2 + shift, w - x0, cy + rowH / 2 + th / 2 + shift)
-            fillPaint.color = accent
-            fillPaint.alpha = (24 * alpha).toInt()
-            canvas.drawRoundRect(pill, th / 2, th / 2, fillPaint)
-            text(canvas, tag, pill.centerX(), pill.centerY() + dp(3.5f), 10f, accent, Paint.Align.CENTER, alpha)
+            // 右侧真爻象：阳为整画，阴为断画，随本行进度展开
+            yao(
+                canvas, yaoCx, cy + rowH / 2 - dp(6f) + shift, dp(84f), dp(9f),
+                yang, ink, rowAlpha, gapRatio = 0.22f, grow = ap
+            )
+            text(
+                canvas, if (yang) "阳爻" else "阴爻", yaoCx,
+                cy + rowH / 2 + dp(22f) + shift, 9.5f, accent, Paint.Align.CENTER, rowAlpha
+            )
         }
     }
 
@@ -270,26 +530,28 @@ class PaipanStageView @JvmOverloads constructor(
         canvas: Canvas, ben: GuaInfo, lines: List<Int>, movingIndex: Int,
         showCaption: Boolean, cx: Float = width / 2f, topOffset: Float = 0f, alpha: Float = 1f
     ) {
-        val w = dp(132f)
-        val lineH = dp(8f)
-        val gapH = dp(16f)
+        val w = dp(172f)
+        val lineH = dp(11f)
+        val gapH = dp(20f)
         val total = guaHeight(3, lineH, gapH)
-        val top = (height - total) / 2f - dp(14f) + topOffset
-        gua(canvas, cx - dp(34f), top, w, lineH, gapH, lines, movingIndex, alpha,
-            lineAlpha = { idx -> seq(idx, 3) })
+        val top = (contentH() - total) / 2f - dp(8f) + topOffset
+        gua(canvas, cx - dp(48f), top, w, lineH, gapH, lines, movingIndex, alpha,
+            lineAlpha = { idx -> seq(idx, 3) },
+            growBy = { idx -> seq(idx, 3) },
+            glowMoving = movingIndex >= 0)
         lines.indices.reversed().forEach { idx ->
             val row = 2 - idx
             val cy = top + row * (lineH + gapH) + lineH / 2
             val name = listOf("初爻", "二爻", "三爻")[idx]
             text(
                 canvas, "$name　${if (lines[idx] == 1) "阳 1" else "阴 0"}",
-                cx + dp(44f), cy + dp(4f), 10.5f, ink3, alpha = alpha
+                cx + dp(64f), cy + dp(4f), 11f, ink3, alpha = alpha
             )
         }
         if (showCaption) {
             text(
                 canvas, "本卦　${ben.name}（${PaipanDemoBuilder.nature(ben)}）",
-                cx, top + total + dp(34f), 12.5f, ink, Paint.Align.CENTER, alpha
+                cx, top + total + dp(44f), 17f, ink, Paint.Align.CENTER, alpha, bold = true
             )
         }
     }
@@ -297,16 +559,17 @@ class PaipanStageView @JvmOverloads constructor(
     /** 第 3 步：本卦与变卦并排，动爻那条在过渡中裂开／合上 */
     private fun drawSanBianPair(canvas: Canvas, d0: PaipanDemo) {
         val s = d0.san ?: return
-        val lineH = dp(8f)
-        val gapH = dp(16f)
-        val w = dp(104f)
+        val lineH = dp(9f)
+        val gapH = dp(17f)
+        val w = dp(116f)
         val total = guaHeight(3, lineH, gapH)
-        val top = (height - total) / 2f - dp(16f)
-        val leftCx = width * 0.28f
-        val rightCx = width * 0.72f
+        val top = (contentH() - total) / 2f - dp(18f)
+        val leftCx = width * 0.27f
+        val rightCx = width * 0.73f
         val f = flip()
 
-        gua(canvas, leftCx, top, w, lineH, gapH, s.lines, s.moving - 1)
+        gua(canvas, leftCx, top, w, lineH, gapH, s.lines, s.moving - 1,
+            growBy = { seq(it, 3) }, glowMoving = true)
         // 变卦：动爻那一条的中缝按 flip 从本卦形态插值到变卦形态
         val override = HashMap<Int, Float>()
         val idx = s.moving - 1
@@ -314,43 +577,46 @@ class PaipanStageView @JvmOverloads constructor(
         val to = if (s.bianLines[idx] == 1) 0f else 0.18f
         val mix = from + (to - from) * f
         override[idx] = if (mix <= 0.02f) 0f else mix
-        gua(canvas, rightCx, top, w, lineH, gapH, s.bianLines, s.moving - 1, gapOverride = override)
+        gua(canvas, rightCx, top, w, lineH, gapH, s.bianLines, s.moving - 1,
+            gapOverride = override, growBy = { seq(it, 3) }, glowMoving = true)
 
-        text(canvas, "第 ${s.moving} 爻动", width / 2f, top + total / 2f, 9.5f, ink3, Paint.Align.CENTER)
+        text(canvas, "第 ${s.moving} 爻动", width / 2f, top + total / 2f + dp(3f), 10f, ni, Paint.Align.CENTER, bold = true)
+        text(canvas, "→", width / 2f, top + total / 2f + dp(20f), 13f, accent, Paint.Align.CENTER)
         text(
             canvas, "本卦　${s.ben.name}（${PaipanDemoBuilder.nature(s.ben)}）",
-            leftCx, top + total + dp(30f), 11f, ink, Paint.Align.CENTER
+            leftCx, top + total + dp(36f), 12f, ink, Paint.Align.CENTER, bold = true
         )
         text(
             canvas, "变卦　${s.bian.name}（${PaipanDemoBuilder.nature(s.bian)}）",
-            rightCx, top + total + dp(30f), 11f, ink, Paint.Align.CENTER
+            rightCx, top + total + dp(36f), 12f, ink, Paint.Align.CENTER, bold = true
         )
     }
 
     /** 第 4 步：六爻 + 两互卦 */
     private fun drawSanHu(canvas: Canvas, d0: PaipanDemo) {
         val s = d0.san ?: return
-        val lineH = dp(6f)
-        val gapH = dp(10f)
-        val w = dp(92f)
+        val lineH = dp(7f)
+        val gapH = dp(11f)
+        val w = dp(104f)
         val total = guaHeight(6, lineH, gapH)
-        val top = (height - total) / 2f - dp(10f)
-        val cx = width * 0.36f
-        gua(canvas, cx, top, w, lineH, gapH, s.six, lineAlpha = { idx -> seq(idx, 6) })
-        text(canvas, "六爻　变在下 · 本在上", cx, top + total + dp(26f), 9.5f, ink3, Paint.Align.CENTER)
+        val top = (contentH() - total) / 2f - dp(12f)
+        val cx = width * 0.35f
+        gua(canvas, cx, top, w, lineH, gapH, s.six,
+            lineAlpha = { idx -> seq(idx, 6) }, growBy = { idx -> seq(idx, 6) })
+        text(canvas, "六爻　变在下 · 本在上", cx, top + total + dp(30f), 9.5f, ink3, Paint.Align.CENTER)
 
-        val sx = width * 0.73f
-        val sw = dp(48f)
-        val sh = dp(4.5f)
-        val sg = dp(6f)
+        val sx = width * 0.71f
+        val sw = dp(50f)
+        val sh = dp(5f)
+        val sg = dp(6.5f)
         val th = guaHeight(3, sh, sg)
         // 互本对齐六爻上半（本卦），互变对齐下半（变卦）
         val y1 = top + total * 0.25f - th / 2f
-        gua(canvas, sx, y1, sw, sh, sg, s.huBen.lines, alpha = seq(3, 5))
-        text(canvas, "互本 ${s.huBen.name}", sx + dp(38f), y1 + th / 2f + dp(4f), 10.5f, ink2)
+        gua(canvas, sx, y1, sw, sh, sg, s.huBen.lines, alpha = seq(3, 5), growBy = { seq(3, 5) })
+        text(canvas, "互本 ${s.huBen.name}", sx + dp(38f), y1 + th / 2f + dp(4f), 11f, ink2)
         val y2 = top + total * 0.75f - th / 2f
-        gua(canvas, sx, y2, sw, sh, sg, s.huBian.lines, alpha = seq(4, 5))
-        text(canvas, "互变 ${s.huBian.name}", sx + dp(38f), y2 + th / 2f + dp(4f), 10.5f, ink2)
+        gua(canvas, sx, y2, sw, sh, sg, s.huBian.lines, alpha = seq(4, 5), growBy = { seq(4, 5) })
+        text(canvas, "互变 ${s.huBian.name}", sx + dp(38f), y2 + th / 2f + dp(4f), 11f, ink2)
     }
 
     /** 第 5 步：十二宫 4×4 环形盘，按子→亥依次点亮，中央四格最后落定 */
@@ -365,37 +631,39 @@ class PaipanStageView @JvmOverloads constructor(
         val zhiOrder = listOf("子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥")
         val pad = dp(10f)
         val gap = dp(6f)
-        val cellW = (width - pad * 2 - gap * 3) / 4f
-        val cellH = (height - pad * 2 - gap * 3) / 4f
+        // 十二宫按正方形边长居中，不随舞台高度拉成竖长条
+        val cell = min((width - pad * 2 - gap * 3) / 4f, (contentH() - pad * 2 - gap * 3) / 4f)
+        val originX = (width - (cell * 4 + gap * 3)) / 2f
+        val originY = (contentH() - (cell * 4 + gap * 3)) / 2f
         val alpha = appear()
 
         for (r in 0..3) {
             for (c in 0..3) {
                 val zhi = grid[r][c]
                 if (zhi.isEmpty()) continue
-                val left = pad + c * (cellW + gap)
-                val top = pad + r * (cellH + gap)
+                val left = originX + c * (cell + gap)
+                val top = originY + r * (cell + gap)
                 val ap = seq(zhiOrder.indexOf(zhi), 13)
                 if (ap <= 0f) continue
                 val a = alpha * (0.25f + 0.75f * ap)
-                box(canvas, RectF(left, top, left + cellW, top + cellH), card, gridLine(), a)
+                box(canvas, RectF(left, top, left + cell, top + cell), card, gridLine(), a)
                 val full = s.gongFull[zhiOrder.indexOf(zhi)]
                 val name = PaipanDemoBuilder.shortName(full)
                 text(
-                    canvas, name, left + cellW / 2f, top + cellH / 2f + dp(4f),
-                    if (name.length > 1) 12f else 13.5f, ink, Paint.Align.CENTER, a
+                    canvas, name, left + cell / 2f, top + cell / 2f + dp(4f),
+                    if (name.length > 1) 13f else 14.5f, ink, Paint.Align.CENTER, a, bold = true
                 )
                 text(
-                    canvas, zhi, left + cellW / 2f, top + cellH - dp(7f),
+                    canvas, zhi, left + cell / 2f, top + cell - dp(7f),
                     8f, ink3, Paint.Align.CENTER, a * 0.9f
                 )
             }
         }
         // 中央 2×2：淡主题底，与环格区分层次
-        val cl = pad + cellW + gap
-        val ct = pad + cellH + gap
-        val cr = cl + cellW * 2 + gap
-        val cb = ct + cellH * 2 + gap
+        val cl = originX + cell + gap
+        val ct = originY + cell + gap
+        val cr = cl + cell * 2 + gap
+        val cb = ct + cell * 2 + gap
         val ca = alpha * (0.25f + 0.75f * seq(12, 13))
         fillPaint.color = accent
         fillPaint.alpha = (14 * ca).toInt()
@@ -404,8 +672,8 @@ class PaipanStageView @JvmOverloads constructor(
             "本卦" to s.ben.name, "变卦" to s.bian.name,
             "互本" to s.huBen.name, "互变" to s.huBian.name
         )
-        val colW = (cellW * 2 + gap) / 2f
-        val rowH2 = (cellH * 2 + gap) / 2f
+        val colW = (cell * 2 + gap) / 2f
+        val rowH2 = (cell * 2 + gap) / 2f
         items.forEachIndexed { i, (label, name) ->
             val cx = cl + (i % 2) * colW + colW / 2f
             val cy = ct + (i / 2) * rowH2 + rowH2 / 2f
@@ -420,12 +688,28 @@ class PaipanStageView @JvmOverloads constructor(
 
     private fun drawJiu(canvas: Canvas, d0: PaipanDemo) {
         val chart = d0.jiu ?: return
-        val rowH = dp(25f)
-        val groupH = dp(21f)
-        val total = rowH * 9 + groupH * 3
-        var y = (height - total) / 2f
+        if (step >= 4) drawJiuNine(canvas, chart) else drawJiuColumn(canvas, chart)
+    }
+
+    /** 第 1–4 步：从上到下排出位次、象、爻线、顺逆符号，三才分组 */
+    private fun drawJiuColumn(canvas: Canvas, chart: NineYaoCalculator.Chart) {
         val left = dp(14f)
         val alpha = appear()
+        val groupH = dp(21f)
+        val legendH = if (step >= 3) dp(34f) else 0f
+        val rowsAvail = contentH() - groupH * 3 - legendH - dp(8f)
+        val rowH = rowsAvail / 9f
+        var y = dp(6f)
+        val yaoCx = width * 0.62f
+        val yaoW = dp(60f)
+        val markCx = width - left - dp(16f)
+        val markR = dp(5.2f)
+
+        // 第 4 步：顺逆语义图例，符号与文字对照
+        if (step >= 3) {
+            jiuLegend(canvas, y, alpha)
+            y += legendH
+        }
 
         // 位 9 在最上、位 1 在最下；出场也照这个次序，一行一行落下来
         for (i in 8 downTo 0) {
@@ -440,18 +724,27 @@ class PaipanStageView @JvmOverloads constructor(
                 val ga = alpha * (0.3f + 0.7f * seq(order, 9))
                 text(canvas, label, left, y + groupH - dp(6f), 9.5f, ink3, alpha = ga)
                 fillPaint.color = line
-                fillPaint.alpha = (255 * ga * 0.9f).toInt()
-                canvas.drawRect(left, y + groupH - dp(3f), width - left, y + groupH - dp(2.5f), fillPaint)
+                fillPaint.alpha = (255 * ga * 0.85f).toInt()
+                canvas.drawRect(left, y + groupH - dp(3f), width - left, y + groupH - dp(2.4f), fillPaint)
                 y += groupH
             }
             val step1 = seq(order, 9)
             val ap = 0.18f + 0.82f * step1
             val shift = (1f - step1) * dp(5f)
+            val cy = y + rowH / 2 + shift
 
+            if (step >= 3 && p.master) {
+                fillPaint.color = accent
+                fillPaint.alpha = (16 * alpha * step1).toInt()
+                canvas.drawRoundRect(
+                    RectF(left - dp(5f), y + dp(1f), width - left + dp(5f), y + rowH - dp(1f)),
+                    dp(4f), dp(4f), fillPaint
+                )
+            }
             // 位次（9 · 上中）常驻，作为整盘的骨架
             text(
                 canvas, PaipanDemoBuilder.ninePositionName(p.number), left,
-                y + rowH / 2 + dp(3.5f) + shift, 9.5f, ink3, alpha = alpha * 0.9f
+                cy + dp(3.5f), 9.5f, ink3, alpha = alpha * 0.9f
             )
             // 第 1 步：右端标出所属三才的经卦
             if (step == 0) {
@@ -461,58 +754,99 @@ class PaipanStageView @JvmOverloads constructor(
                     else -> chart.lower
                 }
                 text(
-                    canvas, seg.name, width - left, y + rowH / 2 + dp(4f) + shift,
+                    canvas, seg.name, width - left, cy + dp(4f),
                     11f, ink3, Paint.Align.RIGHT, alpha * 0.85f
                 )
             }
             // 第 2 步：叠爻——从上往下一行一行落定
             if (step >= 1) {
                 yao(
-                    canvas, width * 0.57f, y + rowH / 2 + shift, dp(48f),
-                    dp(5.5f) * (0.4f + 0.6f * step1), p.line == 1, ink, ap
+                    canvas, yaoCx, cy, yaoW,
+                    dp(7f) * (0.4f + 0.6f * step1), p.line == 1, ink, ap,
+                    grow = step1
                 )
             }
             // 第 3 步：配象
             if (step >= 2) {
                 text(
-                    canvas, PaipanDemoBuilder.nineImageName(p.number), left + dp(58f),
-                    y + rowH / 2 + dp(4f) + shift, 12f, ink2, Paint.Align.LEFT,
-                    alpha * seq(order, 9)
+                    canvas, PaipanDemoBuilder.nineImageName(p.number), left + dp(56f),
+                    cy + dp(4f), 12f, ink2, alpha = alpha * step1
                 )
             }
-            // 第 4 步：定顺逆，主爻底纹同时亮
+            // 第 4 步：几何绘制顺逆符号，主爻行淡底同时亮
             if (step >= 3) {
-                val ga = alpha * seq(order, 9)
-                if (p.master) {
-                    fillPaint.color = accent
-                    fillPaint.alpha = (16 * ga).toInt()
-                    canvas.drawRoundRect(
-                        RectF(left - dp(6f), y + dp(1f), width - left + dp(6f), y + rowH - dp(1f)),
-                        dp(4f), dp(4f), fillPaint
-                    )
-                }
-                val sym = when {
-                    p.master -> if (p.line == 1) "动" else "静"
-                    p.resolved -> "⊕"
-                    p.favorable -> "○"
-                    else -> "╳"
-                }
-                val symColor = when {
-                    p.master -> ink
-                    p.resolved -> accent
-                    p.favorable -> shun
-                    else -> ni
-                }
-                text(
-                    canvas, sym, width - left, y + rowH / 2 + dp(5f) + shift,
-                    if (p.master) 10.5f else 13.5f, symColor, Paint.Align.RIGHT, ga
-                )
+                jiuGlyph(canvas, jiuGlyphOf(p), jiuColorOf(p), markCx, cy, markR, alpha * step1)
             }
             fillPaint.color = line
-            fillPaint.alpha = (255 * alpha * 0.45f).toInt()
+            fillPaint.alpha = (255 * alpha * 0.4f).toInt()
             canvas.drawRect(left, y + rowH - dp(0.5f), width - left, y + rowH, fillPaint)
             y += rowH
         }
+    }
+
+    /** 第 5 步：洛书九宫成盘（利4 权9 运2 / 势3 主5 时7 / 威8 产1 功6） */
+    private fun drawJiuNine(canvas: Canvas, chart: NineYaoCalculator.Chart) {
+        val left = dp(14f)
+        val alpha = appear()
+        val titleH = dp(30f)
+        val legendH = dp(34f)
+        text(
+            canvas, "${chart.arrayName}　三才 ${chart.code}", width / 2f, dp(19f),
+            11.5f, ink2, Paint.Align.CENTER, alpha, bold = true
+        )
+        fillPaint.color = line
+        fillPaint.alpha = (255 * alpha * 0.6f).toInt()
+        canvas.drawRect(left, titleH - dp(2f), width - left, titleH - dp(1.5f), fillPaint)
+
+        val availH = contentH() - titleH - legendH - dp(10f)
+        val gap = dp(5f)
+        val pad = dp(8f)
+        val cell = min((width - pad * 2 - gap * 2) / 3f, (availH - gap * 2) / 3f)
+        val originX = (width - (cell * 3 + gap * 2)) / 2f
+        val originY = titleH + (availH - (cell * 3 + gap * 2)) / 2f
+        // 装盘次序：中宫 → 四正 → 四隅
+        val orderOf = mapOf(5 to 0, 9 to 1, 1 to 2, 3 to 3, 7 to 4, 4 to 5, 2 to 6, 8 to 7, 6 to 8)
+
+        for (r in 0..2) {
+            for (c in 0..2) {
+                val num = luoShuGrid[r][c]
+                val p = chart.positions[num - 1]
+                val ap = seq(orderOf[num] ?: 0, 9)
+                val a = alpha * (0.25f + 0.75f * ap)
+                val l = originX + c * (cell + gap)
+                val t = originY + r * (cell + gap)
+                val isCenter = num == 5
+                canvas.save()
+                val k = 0.92f + 0.08f * ap
+                canvas.scale(k, k, l + cell / 2f, t + cell / 2f)
+                box(
+                    canvas, RectF(l, t, l + cell, t + cell),
+                    if (isCenter) ColorUtils.setAlphaComponent(accent, 14) else card,
+                    if (isCenter) ColorUtils.setAlphaComponent(accent, 90) else gridLine(), a
+                )
+                // 上：象义名 + 洛书数
+                text(
+                    canvas, PaipanDemoBuilder.nineImageName(num), l + dp(7f), t + dp(16f),
+                    10.5f, if (isCenter) accent else ink2, alpha = a, bold = isCenter
+                )
+                text(
+                    canvas, num.toString(), l + cell - dp(7f), t + dp(15f),
+                    8.5f, ink3, Paint.Align.RIGHT, a * 0.85f
+                )
+                // 中：几何爻线
+                yao(
+                    canvas, l + cell / 2f, t + cell * 0.52f, cell * 0.46f, dp(7f),
+                    p.line == 1, ink, a, gapRatio = 0.22f, grow = ap
+                )
+                // 下：几何顺逆符号
+                jiuGlyph(
+                    canvas, jiuGlyphOf(p), jiuColorOf(p), l + cell / 2f,
+                    t + cell - dp(16f), dp(6.2f), a
+                )
+                canvas.restore()
+            }
+        }
+        jiuLegend(canvas, contentH() - legendH + dp(2f), alpha)
     }
 
     // endregion
@@ -543,8 +877,8 @@ class PaipanStageView @JvmOverloads constructor(
             Triple("之上", x.zhiUpper, x.numbers[2]),
             Triple("之下", x.zhiLower, x.numbers[3])
         )
-        val rowH = dp(54f)
-        val top = (height - rowH * 4) / 2f
+        val rowH = ((contentH() - dp(20f)) / 4f).coerceAtMost(dp(76f))
+        val top = (contentH() - rowH * 4) / 2f
         val alpha = appear()
         rows.forEachIndexed { i, (label, gua, num) ->
             val cy = top + i * rowH
@@ -556,14 +890,14 @@ class PaipanStageView @JvmOverloads constructor(
             fillPaint.alpha = (255 * a * 0.5f).toInt()
             canvas.drawRect(dp(14f), cy + rowH - dp(1f), width - dp(14f), cy + rowH - dp(0.5f), fillPaint)
             text(canvas, label, dp(14f), cy + rowH / 2 - dp(4f) + shift, 9f, ink3, alpha = a * 0.9f)
-            text(canvas, "$num", dp(14f), cy + rowH / 2 + dp(15f) + shift, 15f, ink, alpha = a)
+            text(canvas, "$num", dp(14f), cy + rowH / 2 + dp(16f) + shift, 17f, ink, alpha = a, bold = true)
             gua(
-                canvas, dp(96f), cy + rowH / 2 - guaHeight(3, dp(5f), dp(6f)) / 2 + shift,
-                dp(50f), dp(5f), dp(6f), gua.lines, alpha = a
+                canvas, dp(104f), cy + rowH / 2 - guaHeight(3, dp(5.5f), dp(6.5f)) / 2 + shift,
+                dp(56f), dp(5.5f), dp(6.5f), gua.lines, alpha = a, growBy = { ap }
             )
             text(
                 canvas, "${gua.name}（${PaipanDemoBuilder.nature(gua)}）",
-                dp(146f), cy + rowH / 2 + dp(4f) + shift, 12.5f, ink2, alpha = a
+                dp(158f), cy + rowH / 2 + dp(4f) + shift, 13f, ink2, alpha = a
             )
         }
     }
@@ -574,8 +908,10 @@ class PaipanStageView @JvmOverloads constructor(
         val chart = x.chart
         val pad = dp(10f)
         val gap = dp(5f)
-        val cellW = (width - pad * 2 - gap * 2) / 3f
-        val cellH = (height - pad * 2 - gap * 2) / 3f
+        // 九宫保持正方，整体在舞台内居中，避免高屏上被拉成竖格
+        val cell = min((width - pad * 2 - gap * 2) / 3f, (contentH() - pad * 2 - gap * 2) / 3f)
+        val originX = (width - (cell * 3 + gap * 2)) / 2f
+        val originY = (contentH() - (cell * 3 + gap * 2)) / 2f
         val alpha = appear()
         // 出场次序：中宫 → 四正 → 四隅，跟装盘顺序一致
         val orderOf = mapOf(5 to 0, 9 to 1, 1 to 2, 3 to 3, 7 to 4, 4 to 5, 2 to 6, 8 to 7, 6 to 8)
@@ -584,18 +920,18 @@ class PaipanStageView @JvmOverloads constructor(
             for (c in 0..2) {
                 val num = luoShuGrid[r][c]
                 val palace = chart.palace(num) ?: continue
-                val left = pad + c * (cellW + gap)
-                val top = pad + r * (cellH + gap)
+                val left = originX + c * (cell + gap)
+                val top = originY + r * (cell + gap)
                 val ap = seq(orderOf[num] ?: 0, 9)
                 val a = alpha * (0.25f + 0.75f * ap)
                 // 逐格微缩放落定，避免整盘一起跳出
-                val k = 0.955f + 0.045f * ap
+                val k = 0.90f + 0.10f * ap
                 canvas.save()
-                canvas.scale(k, k, left + cellW / 2f, top + cellH / 2f)
+                canvas.scale(k, k, left + cell / 2f, top + cell / 2f)
 
                 val isCenter = num == 5
                 box(
-                    canvas, RectF(left, top, left + cellW, top + cellH),
+                    canvas, RectF(left, top, left + cell, top + cell),
                     if (isCenter) ColorUtils.setAlphaComponent(accent, 14) else card,
                     if (isCenter) ColorUtils.setAlphaComponent(accent, 80) else gridLine(), a
                 )
@@ -616,31 +952,32 @@ class PaipanStageView @JvmOverloads constructor(
                         )
                     } else {
                         text(
-                            canvas, di, left + cellW / 2f, top + cellH / 2f + dp(9f),
+                            canvas, di, left + cell / 2f, top + cell / 2f + dp(9f),
                             18f, ink3, Paint.Align.CENTER, a
                         )
                     }
                 } else if (!filled) {
                     text(
-                        canvas, "中宫", left + cellW / 2f, top + cellH / 2f + dp(6f),
+                        canvas, "中宫", left + cell / 2f, top + cell / 2f + dp(6f),
                         14f, ink2, Paint.Align.CENTER, a * 0.9f
                     )
                 }
 
                 if (filled && palace.diPan != null) {
                     val ga = a * (0.3f + 0.7f * ap)
-                    val gw = dp(40f)
-                    val gh = dp(4.5f)
-                    val gg = dp(5.5f)
-                    val gTop = top + cellH * 0.30f - guaHeight(3, gh, gg) / 2
-                    gua(canvas, left + cellW / 2f, gTop, gw, gh, gg, palace.tianPan.lines, alpha = ga)
+                    val gw = dp(46f)
+                    val gh = dp(5f)
+                    val gg = dp(6f)
+                    val gTop = top + cell * 0.30f - guaHeight(3, gh, gg) / 2
+                    gua(canvas, left + cell / 2f, gTop, gw, gh, gg, palace.tianPan.lines,
+                        alpha = ga, growBy = { ap })
                     text(
-                        canvas, palace.tianPan.name, left + cellW / 2f,
+                        canvas, palace.tianPan.name, left + cell / 2f,
                         gTop + guaHeight(3, gh, gg) + dp(15f),
-                        11.5f, ink, Paint.Align.CENTER, ga
+                        12.5f, ink, Paint.Align.CENTER, ga, bold = true
                     )
                     text(
-                        canvas, palace.source, left + dp(7f), top + cellH - dp(7f),
+                        canvas, palace.source, left + dp(7f), top + cell - dp(7f),
                         8f, ink3, Paint.Align.LEFT, ga * 0.9f
                     )
                     if (step >= 5) {
@@ -648,7 +985,7 @@ class PaipanStageView @JvmOverloads constructor(
                             val bad = rel.result in setOf("凶", "害", "悔", "吝")
                             text(
                                 canvas, "${rel.match}·${rel.result}",
-                                left + cellW - dp(7f), top + cellH - dp(7f),
+                                left + cell - dp(7f), top + cell - dp(7f),
                                 8.5f, if (bad) ni else shun, Paint.Align.RIGHT, ga
                             )
                         }
@@ -657,19 +994,20 @@ class PaipanStageView @JvmOverloads constructor(
                 // 中宫重卦
                 if (isCenter && filled) {
                     val ga = a * (0.3f + 0.7f * ap)
-                    val gh = dp(4f)
-                    val gg = dp(4.5f)
-                    val gTop = top + cellH * 0.30f - guaHeight(6, gh, gg) / 2
-                    gua(canvas, left + cellW / 2f, gTop, dp(36f), gh, gg, chart.centerLines, alpha = ga)
+                    val gh = dp(4.5f)
+                    val gg = dp(5f)
+                    val gTop = top + cell * 0.30f - guaHeight(6, gh, gg) / 2
+                    gua(canvas, left + cell / 2f, gTop, dp(40f), gh, gg, chart.centerLines,
+                        alpha = ga, growBy = { ap })
                     text(
-                        canvas, chart.centerHexName, left + cellW / 2f,
+                        canvas, chart.centerHexName, left + cell / 2f,
                         gTop + guaHeight(6, gh, gg) + dp(15f),
-                        10f, ink, Paint.Align.CENTER, ga
+                        10.5f, ink, Paint.Align.CENTER, ga, bold = true
                     )
                 }
                 // 洛书数角标
                 text(
-                    canvas, num.toString(), left + cellW - dp(7f), top + dp(13f),
+                    canvas, num.toString(), left + cell - dp(7f), top + dp(13f),
                     8f, ink3, Paint.Align.RIGHT, a * 0.8f
                 )
                 canvas.restore()
@@ -689,8 +1027,8 @@ class PaipanStageView @JvmOverloads constructor(
             "中宫下　${chart.centerLower.name}（${PaipanDemoBuilder.nature(chart.centerLower)}）",
             "中宫重卦　${chart.centerHexName}"
         )
-        val rowH = dp(38f)
-        val top = (height - rowH * rows.size) / 2f
+        val rowH = dp(40f)
+        val top = (contentH() - rowH * rows.size) / 2f
         rows.forEachIndexed { i, s ->
             val ga = alpha * seq(i, 5)
             if (i == 4) {

@@ -67,8 +67,43 @@ class PaipanDemoScreenshotTest {
     fun sanSteps() = runOne(0, "paipan_demo_san", 5)
 
     @Test
-    fun jiuSteps() = runOne(1, "paipan_demo_jiu", 4)
+    fun jiuSteps() = runOne(1, "paipan_demo_jiu", 5)
 
     @Test
     fun xiaoSteps() = runOne(2, "paipan_demo_xiao", 6)
+
+    /** 换肤验收：同一套排盘展示在深色「星河」与浅色「宣纸暖棕」下配色各自成立 */
+    @Test
+    fun themeVariants() {
+        shotOne(2, 6, AppTheme.COSMOS, "paipan_demo_xiao_6_cosmos")
+        shotOne(0, 2, AppTheme.WARM_PAPER, "paipan_demo_san_2_warm")
+        shotOne(1, 5, AppTheme.COSMOS, "paipan_demo_jiu_5_cosmos")
+    }
+
+    private fun shotOne(system: Int, targetStep: Int, theme: AppTheme, name: String) {
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val prefs = ctx.getSharedPreferences("appearance", android.content.Context.MODE_PRIVATE)
+        // ThemeManager 持有跨 Application 的 SharedPreferences 缓存，测试里与其解耦，
+        // 否则全量单测时前一个测试类的实例会让主题设置读不到
+        ThemeManager.javaClass.getDeclaredField("cachedPrefs").apply {
+            isAccessible = true
+            set(null, prefs)
+        }
+        // 只改主题 id，不递增 theme_revision：
+        // 新 Activity 在 onActivityPreCreated 就能取到目标主题样式，
+        // 又不会触发 SanyaoApp.onActivityResumed 的 activity.recreate()（Robolectric 下会与消息队列冲突）
+        prefs.edit().putString("theme_id", theme.id).commit()
+        val intent = PaipanDemoActivity.createIntent(ctx, system)
+        val activity = Robolectric.buildActivity(PaipanDemoActivity::class.java, intent).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        repeat(targetStep - 1) {
+            activity.findViewById<View>(R.id.paipanNext).performClick()
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(450)
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        shot(activity.window.decorView, name)
+        activity.finish()
+        prefs.edit().putString("theme_id", AppTheme.CLASSIC.id).commit()
+    }
 }

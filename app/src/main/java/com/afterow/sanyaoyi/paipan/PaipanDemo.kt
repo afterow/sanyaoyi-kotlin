@@ -290,10 +290,29 @@ object PaipanDemoBuilder {
             tip = "奇数位为阳位、偶数位为阴位。阳爻居阳位、阴爻居阴位为顺 ○，反之为逆 ╳；第五爻为主爻，可化解逆爻，记 ⊕。"
         )
 
+        // 九宫：把九爻按洛书方位落成「利4 权9 运2 / 势3 主5 时7 / 威8 产1 功6」
+        val step4Lines = ArrayList<DemoLine>()
+        step4Lines += DemoLine("方位　上南下北 · 左东右西，洛书戴九履一、左三右七")
+        step4Lines += DemoLine("上排　利4（泽）　权9（天）　运2（风）")
+        step4Lines += DemoLine("中排　势3（火）　主5（人）　时7（水）")
+        step4Lines += DemoLine("下排　威8（雷）　产1（地）　功6（山）")
+        step4Lines += DemoLine("本盘　${chart.arrayName} · 三才卦序 ${chart.code}", Tone.STRONG)
+        step4Lines += DemoLine(
+            "顺 ○ ${shun.size} 处 · 逆 ╳ ${ni.size} 处 · 可化 ⊕ ${hua.size} 处 · 主爻 ${if (master.line == 1) "动" else "静"}",
+            Tone.STRONG
+        )
+        step4Lines += DemoLine("中宫主爻统九位，外环八位两两相对，成九宫定局", Tone.FAINT)
+        val step4 = DemoStep(
+            name = "九宫",
+            title = "洛书九宫成盘",
+            lines = step4Lines,
+            tip = "九爻自下而上正对洛书九数，按「利4 权9 运2 / 势3 主5 时7 / 威8 产1 功6」入九宫：中宫为主、外环八位对宫相望，一盘定局。"
+        )
+
         return PaipanDemo(
             system = SYSTEM_JIU,
             x = listOf(x1, x2, x3),
-            steps = listOf(step0, step1, step2, step3),
+            steps = listOf(step0, step1, step2, step3, step4),
             jiu = chart
         )
     }

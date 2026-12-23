@@ -13,9 +13,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="12dp"
-        android:paddingEnd="16dp"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="2dp">
 
         <TextView
@@ -31,41 +31,103 @@
             android:textColor="?attr/appText"
             android:textSize="30sp" />
 
-        <TextView
-            android:id="@+id/paipanTitle"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="排盘过程"
-            android:textColor="?attr/appText"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:orientation="vertical"
+            android:paddingStart="4dp">
+
+            <TextView
+                android:id="@+id/paipanTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="排盘过程"
+                android:textColor="?attr/appText"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/paipanSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.08"
+                android:text="十二宫"
+                android:textColor="?attr/appText3"
+                android:textSize="9.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/paipanReplay"
+            android:layout_width="34dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="重播本步推演"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="↻"
+            android:textColor="?attr/appText2"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/paipanTheme"
+            android:layout_width="34dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:contentDescription="切换主题"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="◐"
+            android:textColor="?attr/appText2"
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/paipanRand"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:clickable="true"
             android:focusable="true"
-            android:letterSpacing="0.08"
-            android:paddingStart="10dp"
-            android:paddingTop="6dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="6dp"
+            android:gravity="center"
+            android:letterSpacing="0.06"
+            android:paddingStart="6dp"
+            android:paddingEnd="2dp"
             android:text="换一卦"
             android:textColor="?attr/appText2"
-            android:textSize="13sp" />
+            android:textSize="12.5sp" />
     </LinearLayout>
+
+    <!-- 主题色板：点按顶栏 ◐ 展开，选择即换肤 -->
+    <HorizontalScrollView
+        android:id="@+id/paipanThemeBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/paipanThemeList"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingTop="4dp"
+            android:paddingBottom="6dp" />
+    </HorizontalScrollView>
 
     <!-- 步骤轨 -->
     <HorizontalScrollView
+        android:id="@+id/paipanRailScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingStart="16dp"
         android:paddingTop="2dp"
         android:paddingEnd="16dp"
-        android:paddingBottom="6dp"
+        android:paddingBottom="4dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -76,12 +138,31 @@
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
-    <!-- 舞台 -->
+    <!-- 细进度条：把当前步在整套推演中的位置可视化 -->
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="302dp"
+        android:layout_height="2dp"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
+        android:alpha="0.85"
+        android:background="?attr/appSep">
+
+        <View
+            android:id="@+id/paipanRailProgress"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:background="?attr/appAccent" />
+    </FrameLayout>
+
+    <!-- 舞台：吃掉剩余空间成为主视觉，演算卡贴内容高度，不留大片空卡片 -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="14dp"
+        android:layout_weight="1"
+        android:minHeight="320dp"
         android:background="@drawable/bg_card"
         android:clipToOutline="true">
 
@@ -89,24 +170,24 @@
             android:id="@+id/paipanStage"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:paddingTop="4dp"
-            android:paddingBottom="4dp" />
+            android:clickable="true"
+            android:focusable="true" />
     </FrameLayout>
 
-    <!-- 演算 -->
+    <!-- 演算：提示紧跟演算行，不把正文与提示拉裂 -->
+    <!-- 演算卡固定高度：既不拖着大片空白，切步骤时也不带动舞台尺寸抖动 -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginStart="16dp"
+        android:layout_height="280dp"
+        android:layout_marginStart="14dp"
         android:layout_marginTop="8dp"
-        android:layout_marginEnd="16dp"
-        android:layout_weight="1"
+        android:layout_marginEnd="14dp"
         android:background="@drawable/bg_card"
         android:orientation="vertical"
         android:paddingStart="14dp"
         android:paddingTop="10dp"
         android:paddingEnd="14dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -131,6 +212,16 @@
                 android:layout_weight="1"
                 android:textColor="?attr/appText2"
                 android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/paipanCalcCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.06"
+                android:text="1/5"
+                android:textColor="?attr/appAccent"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <View
@@ -144,26 +235,32 @@
             android:id="@+id/paipanCalcScroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:layout_weight="1"
             android:overScrollMode="never"
             android:scrollbars="none">
 
             <LinearLayout
-                android:id="@+id/paipanCalcBody"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+                android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/paipanCalcTip"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:lineSpacingExtra="3dp"
-            android:textColor="?attr/appText3"
-            android:textSize="10.5sp" />
+                <LinearLayout
+                    android:id="@+id/paipanCalcBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/paipanCalcTip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:lineSpacingExtra="4dp"
+                    android:textColor="?attr/appText3"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </ScrollView>
     </LinearLayout>
 
     <!-- 底部操作 -->
@@ -172,9 +269,9 @@
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="16dp"
+        android:paddingStart="14dp"
         android:paddingTop="8dp"
-        android:paddingEnd="16dp"
+        android:paddingEnd="14dp"
         android:paddingBottom="10dp">
 
         <TextView
