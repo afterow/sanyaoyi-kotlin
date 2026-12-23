@@ -487,8 +487,9 @@ class PaipanStageView @JvmOverloads constructor(
 
         // 三行：数 → 推导 → 对应爻象（整画／断画逐笔生长）
         val bodyTop = legendTop + legendH + dp(14f)
-        val rowH = ((h - bodyTop - dp(8f)) / 3f).coerceAtMost(dp(84f))
         val gap = dp(8f)
+        // 可用高度先扣掉两处行间空隙再三等分，否则总高会超出可视区、第三行被页脚裁掉
+        val rowH = ((h - bodyTop - dp(8f) - gap * 2) / 3f).coerceIn(dp(40f), dp(100f))
         val blockH = rowH * 3 + gap * 2
         val startY = bodyTop + ((h - dp(8f) - bodyTop - blockH).coerceAtLeast(0f)) / 2f
         val yaoCx = w - x0 - dp(54f)
@@ -559,13 +560,14 @@ class PaipanStageView @JvmOverloads constructor(
     /** 第 3 步：本卦与变卦并排，动爻那条在过渡中裂开／合上 */
     private fun drawSanBianPair(canvas: Canvas, d0: PaipanDemo) {
         val s = d0.san ?: return
-        val lineH = dp(9f)
-        val gapH = dp(17f)
-        val w = dp(116f)
+        val lineH = dp(10f)
+        val gapH = dp(19f)
+        val w = dp(112f)
         val total = guaHeight(3, lineH, gapH)
-        val top = (contentH() - total) / 2f - dp(18f)
-        val leftCx = width * 0.27f
-        val rightCx = width * 0.73f
+        val top = (contentH() - total) / 2f + dp(2f)
+        // 两卦各自内收一点，中间给「→」和动爻标签留出气口，不再压在红爻上
+        val leftCx = width * 0.26f
+        val rightCx = width * 0.74f
         val f = flip()
 
         gua(canvas, leftCx, top, w, lineH, gapH, s.lines, s.moving - 1,
@@ -580,15 +582,16 @@ class PaipanStageView @JvmOverloads constructor(
         gua(canvas, rightCx, top, w, lineH, gapH, s.bianLines, s.moving - 1,
             gapOverride = override, growBy = { seq(it, 3) }, glowMoving = true)
 
-        text(canvas, "第 ${s.moving} 爻动", width / 2f, top + total / 2f + dp(3f), 10f, ni, Paint.Align.CENTER, bold = true)
-        text(canvas, "→", width / 2f, top + total / 2f + dp(20f), 13f, accent, Paint.Align.CENTER)
+        // 标签放到两卦上方居中，红爻那条只留「→」，两者不再叠字
+        text(canvas, "第 ${s.moving} 爻动", width / 2f, top - dp(18f), 11f, ni, Paint.Align.CENTER, bold = true)
+        text(canvas, "→", width / 2f, top + total / 2f + dp(4f), 13f, accent, Paint.Align.CENTER)
         text(
             canvas, "本卦　${s.ben.name}（${PaipanDemoBuilder.nature(s.ben)}）",
-            leftCx, top + total + dp(36f), 12f, ink, Paint.Align.CENTER, bold = true
+            leftCx, top + total + dp(40f), 12f, ink, Paint.Align.CENTER, bold = true
         )
         text(
             canvas, "变卦　${s.bian.name}（${PaipanDemoBuilder.nature(s.bian)}）",
-            rightCx, top + total + dp(36f), 12f, ink, Paint.Align.CENTER, bold = true
+            rightCx, top + total + dp(40f), 12f, ink, Paint.Align.CENTER, bold = true
         )
     }
 

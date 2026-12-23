@@ -61,7 +61,7 @@ data class PaipanDemo(
  * 排盘过程示意的内容构建：数字怎么来、每一步怎么算，全部按 App 内同一套算法生成。
  *
  * 三个体系的取数与页内排盘用的完全一致：
- * - 三爻：三数奇偶定三爻，(x3-1)%3+1 定动爻；
+ * - 三爻：三数奇偶定三爻，第三数减一除三取余再加一，定动爻；
  * - 九爻：三数直接作三才先天卦序；
  * - 小成图：前三数（本上/本下）与第三数定出的动爻拼六爻，再折成天地数起四数小成图。
  */
@@ -97,7 +97,8 @@ object PaipanDemoBuilder {
 
     private fun buildSan(x1: Int, x2: Int, x3: Int): PaipanDemo {
         val lines = listOf(x1 % 2, x2 % 2, x3 % 2)
-        val moving = (x3 - 1) % 3 + 1
+        val rem3 = (x3 - 1) % 3          // 第三数减一，除三取余
+        val moving = rem3 + 1             // 余数 0/1/2 对应第三/初/二爻
         val bianLines = lines.toMutableList().also { it[moving - 1] = 1 - it[moving - 1] }
         val ben = guaOfLines(lines)
         val bian = guaOfLines(bianLines)
@@ -135,7 +136,7 @@ object PaipanDemoBuilder {
                 DemoLine("第二数 $x2（${oddEven(x2)}）→ 二爻 ${lines[1]}"),
                 DemoLine("第三数 $x3（${oddEven(x3)}）→ 三爻 ${lines[2]}"),
                 DemoLine("三爻自下而上 ${lines.joinToString("·")} → ${guaText(ben)}", Tone.STRONG),
-                DemoLine("动爻另算　($x3 − 1) mod 3 + 1 = $moving → 第 $moving 爻", Tone.STRONG)
+                DemoLine("动爻另算　（$x3 − 1）除 3 余 $rem3，$rem3 + 1 = $moving → 第 $moving 爻", Tone.STRONG)
             ),
             tip = "三爻不取卦序，只看奇偶：奇数为阳、偶数为阴，自下而上成三爻。第三数一数两用——既定第三爻，又定动爻位。"
         )
@@ -158,15 +159,15 @@ object PaipanDemoBuilder {
             name = "动爻",
             title = "动爻取变卦",
             lines = listOf(
-                DemoLine("公式　动爻 =（第三数 − 1）mod 3 + 1"),
-                DemoLine("代入　($x3 − 1) mod 3 + 1 = ${x3 - 1} mod 3 + ${((x3 - 1) % 3)} + 1 ... 取 ${(x3 - 1) % 3} + 1 = $moving", Tone.STRONG),
-                DemoLine("余 0 说明　第三数为 3、6、9 时取第三爻；为 1 时取初爻"),
+                DemoLine("公式　动爻 =（第三数 − 1）除 3 的余数 + 1"),
+                DemoLine("代入　（$x3 − 1）÷ 3 余 $rem3，$rem3 + 1 = $moving → 第 $moving 爻", Tone.STRONG),
+                DemoLine("余数对照　余 1 取初爻　余 2 取二爻　余 0 取第三爻"),
                 DemoLine("翻爻　第 $moving 爻：${lines[moving - 1]} 取反 → ${bianLines[moving - 1]}", Tone.STRONG),
                 DemoLine("变卦　${bianLines.joinToString("·")} → ${guaText(bian)}", Tone.STRONG),
                 DemoLine("本卦 ${ben.name}（$bitsText）　之　${bian.name}（${bianLines.joinToString("")}）"),
                 DemoLine("动爻只翻一位；三爻只有三位，所以三爻之变必在初、二、三之中", Tone.FAINT)
             ),
-            tip = "动爻位由第三数定：(第三数 − 1) mod 3 + 1。该位阴阳取反得变卦——本卦讲当下，变卦讲所之。"
+            tip = "动爻位由第三数定：第三数减一，除以三取余数，再加一。余 0 落在第三爻，所以三数 3、6、9 都动第三爻。该位阴阳取反得变卦——本卦讲当下，变卦讲所之。"
         )
 
         val step3 = DemoStep(
