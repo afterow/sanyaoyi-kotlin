@@ -75,17 +75,23 @@ class UpdateLogicTest {
 
     @Test
     fun `下载地址按下载源排序且总带直连兜底`() {
-        val auto = UpdateRepo.downloadUrls("1.22.0", "sanyao-1.22.0.apk", UpdateRepo.Source.AUTO)
-        assertTrue(auto.first().startsWith("https://github.com/afterow/sanyaoyi-kotlin/releases/download/v1.22.0/"))
-        assertTrue(auto.size > 1)
-        assertTrue(auto[1].startsWith("https://gh-proxy.com/https://github.com/"))
+        val apk = "sanyao-1.22.0.apk"
+        val direct = "https://github.com/afterow/sanyaoyi-kotlin/releases/download/v1.22.0/$apk"
 
-        val mirror = UpdateRepo.downloadUrls("1.22.0", "sanyao-1.22.0.apk", UpdateRepo.Source.MIRROR)
-        assertTrue(mirror.first().startsWith("https://gh-proxy.com/"))
-        assertTrue(mirror.last().startsWith("https://github.com/"))
+        // 自动：直连在前，镜像全带上；镜像站会挂，所以顺序不写死，但必须一个不少
+        val auto = UpdateRepo.downloadUrls("1.22.0", apk, UpdateRepo.Source.AUTO)
+        assertEquals(direct, auto.first())
+        assertEquals(UpdateRepo.MIRRORS.size + 1, auto.size)
+        UpdateRepo.MIRRORS.forEach { mirror -> assertTrue(auto.contains(mirror + direct)) }
 
-        val direct = UpdateRepo.downloadUrls("1.22.0", "sanyao-1.22.0.apk", UpdateRepo.Source.GITHUB)
-        assertEquals(1, direct.size)
+        // 镜像优先：镜像在前、直连兜底在最后
+        val mirror = UpdateRepo.downloadUrls("1.22.0", apk, UpdateRepo.Source.MIRROR)
+        assertEquals(UpdateRepo.MIRRORS.size + 1, mirror.size)
+        assertEquals(direct, mirror.last())
+
+        // 只直连
+        val onlyDirect = UpdateRepo.downloadUrls("1.22.0", apk, UpdateRepo.Source.GITHUB)
+        assertEquals(listOf(direct), onlyDirect)
     }
 
     @Test

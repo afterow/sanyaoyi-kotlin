@@ -77,31 +77,79 @@ object UpdateManager {
         )
     }
 
-    /** 顺序尝试候选地址，成功下载后再校验；校验失败会删文件并继续试下一个镜像 */
+    /**
+     * 先测速选源，再分片并发下载；整条通路都失败时退回单连接整包，逐个源试。
+     *
+     * 校验仍然只看 Release 正文里的 MD5/SHA-256 与签名证书，分片来自哪些源不影响结论：
+     * 拼起来的文件要么整包对得上，要么直接删掉重来。
+     */
     suspend fun download(
         context: Context,
         info: UpdateInfo,
         onProgress: (Int) -> Unit
     ): Download = withContext(Dispatchers.IO) {
-        val target = File(updateDir(context), info.apkName)
+        val dir = updateDir(context)
+        val target = File(dir, info.apkName)
+        if (info.urls.isEmpty()) return@withContext Download.Failed("没有可用的下载地址")
+
+        val transport = HttpTransport()
+        // 并发试读每个源，按实测速度重排：国内直连常被限速，写死的顺序会让用户一直等最慢的那个
+        val ranked = runCatching {
+            SourceProbe.rank(SourceProbe.measureAll(transport, info.urls))
+        }.getOrDefault(info.urls)
+
+        val total = info.sizeBytes?.takeIf { it > 0 }
+            ?: ranked.firstNotNullOfOrNull { transport.totalSize(it).takeIf { size -> size > 0 } }
+            ?: 0L
+
+        val tmp = File(dir, "${info.apkName}.part")
+        tmp.delete()
         var lastError = "没有可用的下载地址"
 
-        for ((index, url) in info.urls.withIndex()) {
-            val tmp = File(updateDir(context), "${info.apkName}.part")
-            runCatching {
+        if (total > 0) {
+            val finished = runCatching {
+                SegmentDownloader(transport).download(ranked, total, tmp, onProgress)
+            }.getOrDefault(false)
+            if (finished && tmp.length() == total) {
+                target.delete()
+                if (tmp.renameTo(target)) {
+                    when (val verify = ApkVerify.verify(context, target, info)) {
+                        is ApkVerify.Result.Ok ->
+                            return@withContext Download.Success(target, verify.md5, verify.sha256)
+
+                        is ApkVerify.Result.Failed -> {
+                            Log.w(TAG, "分片下载校验失败: ${verify.reason}")
+                            target.delete()
+                            lastError = verify.reason
+                        }
+                    }
+                } else {
+                    tmp.delete()
+                    lastError = "无法保存下载文件"
+                }
+            } else {
                 tmp.delete()
-                downloadToOne(url, tmp, onProgress)
+                lastError = "分片下载未完成"
+            }
+        }
+
+        // 兜底：拿不到总长或分片整条失败时，退回单连接整包，按测速顺序逐个源试
+        for ((index, url) in ranked.withIndex()) {
+            val part = File(dir, "${info.apkName}.part")
+            runCatching {
+                part.delete()
+                downloadToOne(url, part, onProgress)
             }.onFailure {
                 lastError = "连接失败（第 ${index + 1} 个地址）"
             }
-            if (!tmp.isFile || tmp.length() < MIN_APK_BYTES) {
-                tmp.delete()
+            if (!part.isFile || part.length() < MIN_APK_BYTES) {
+                part.delete()
                 if (lastError.startsWith("连接失败")) lastError = "下载到的文件不完整（第 ${index + 1} 个地址）"
                 continue
             }
             target.delete()
-            if (!tmp.renameTo(target)) {
-                tmp.delete()
+            if (!part.renameTo(target)) {
+                part.delete()
                 lastError = "无法保存下载文件"
                 continue
             }

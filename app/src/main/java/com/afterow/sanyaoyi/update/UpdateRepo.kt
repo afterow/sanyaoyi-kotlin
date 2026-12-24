@@ -10,7 +10,7 @@ import java.util.Locale
  *
  * 读取顺序：API 直连 → Releases 页面重定向（拿 tag）→ 镜像代理页面。
  * 版本号与校验值都取自 Release 本身（tag + 正文里的 MD5/SHA256），不依赖额外清单文件。
- * 下载地址：GitHub 直连在前，镜像前缀在后，逐个尝试。
+ * 下载地址：直连与镜像一起给出，先测速再决定谁先上，最后按分片并发下载。
  */
 object UpdateRepo {
 
@@ -21,12 +21,20 @@ object UpdateRepo {
     const val RELEASES_URL = "$REPO_URL/releases"
     private const val API_LATEST = "https://api.github.com/repos/afterow/sanyaoyi-kotlin/releases/latest"
 
-    /** 常用 GitHub 代理镜像，按可用性排序；只改前缀，后面仍是标准 github.com 路径 */
+    /**
+     * 常用 GitHub 代理镜像，只改前缀，后面仍是标准 github.com 路径。
+     * 这里的顺序只是兜底：真下载前会并发试读测速，按实测速度重排，
+     * 所以慢的、挂掉的镜像留着也不会拖后腿（挂掉的会被排到最后）。
+     */
     val MIRRORS = listOf(
+        "https://gh-proxy.org/",
+        "https://ghfile.geekertao.top/",
+        "https://ghproxy.net/",
         "https://gh-proxy.com/",
         "https://ghfast.top/",
         "https://hub.gitmirror.com/",
-        "https://ghproxy.net/",
+        "https://gh.llkk.cc/",
+        "https://github.moeyy.xyz/",
     )
 
     /** 下载源偏好：自动（直连失败才用镜像）/ 只直连 / 镜像优先 */
