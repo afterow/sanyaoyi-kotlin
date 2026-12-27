@@ -101,4 +101,51 @@ class BaziNoteTest {
         val container = notes.findViewById<LinearLayout>(R.id.noteContainer)
         assertTrue("我的笔记应列出该排盘", container.childCount > 0)
     }
+
+    @Test
+    fun `笔记内容含换行与竖线时往返不损坏`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = NoteStore.prefs(context)
+        prefs.edit().clear().apply()
+        val time = LocalDateTime.of(2026, 12, 12, 12, 27)
+        val content = "第一行：年底这笔款能到账\n第二行：客户说|下周打款"
+
+        NoteStore.write(prefs, time, mutableListOf("丙午年 冬月 甲子日" to content))
+
+        val entries = NoteStore.entries(prefs, time)
+        assertEquals("含换行的单条笔记不能被拆成多条", 1, entries.size)
+        assertEquals(content, entries.first().second)
+    }
+
+    @Test
+    fun `旧版竖线加 Base64 的笔记仍可读`() {
+        // 旧格式：label + \u0001 + Base64(content)，单条不转义，升级后必须还能解出来
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = NoteStore.prefs(context)
+        prefs.edit().clear().apply()
+        val time = LocalDateTime.of(2026, 12, 12, 12, 27)
+        val content = "旧版本写下的记录，含换行\n和竖线|"
+        val legacy = "丙午年 冬月 甲子日\u0001" +
+            android.util.Base64.encodeToString(content.toByteArray(), android.util.Base64.NO_WRAP)
+        prefs.edit().putString(NoteStore.key(time), legacy).apply()
+
+        val entries = NoteStore.entries(prefs, time)
+        assertEquals(1, entries.size)
+        assertEquals("丙午年 冬月 甲子日", entries.first().first)
+        assertEquals(content, entries.first().second)
+    }
+
+    @Test
+    fun `同一分钟内的秒与纳秒归一为同一条笔记`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = NoteStore.prefs(context)
+        prefs.edit().clear().apply()
+        val base = LocalDateTime.of(2026, 12, 12, 12, 27, 0)
+        val withSeconds = LocalDateTime.of(2026, 12, 12, 12, 27, 58, 123_000_000)
+
+        NoteStore.write(prefs, base, mutableListOf("标签" to "同一分钟的笔记"))
+
+        assertEquals("key 应按分钟归一", NoteStore.key(base), NoteStore.key(withSeconds))
+        assertTrue("带秒的时间应能取到该分钟笔记", NoteStore.hasNotes(prefs, withSeconds))
+    }
 }

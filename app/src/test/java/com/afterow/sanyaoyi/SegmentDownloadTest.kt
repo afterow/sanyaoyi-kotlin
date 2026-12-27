@@ -137,4 +137,46 @@ class SegmentDownloadTest {
 
         assertTrue("没有可用源时不能认为下载完成", !ok)
     }
+
+    @Test
+    fun `大文件切成固定片数且各段长度最多差一字节`() {
+        // 故意带 3 字节余数：验证余数分给最前面几段，而不是堆在某一段上
+        val total = SegmentPlan.SEGMENT_BYTES * 10 + 3
+        val segments = SegmentPlan.split(total)
+
+        assertEquals("超过上限时应停在并发上限", SegmentPlan.MAX_SEGMENTS, segments.size)
+        assertEquals("切完仍要覆盖整包", total, segments.sumOf { it.length })
+        assertEquals("首段从 0 开始", 0L, segments.first().start)
+        assertEquals("末段到总长减一", total - 1, segments.last().end)
+
+        val count = segments.size
+        val base = total / count
+        val extra = (total % count).toInt()
+        val lengths = segments.map { it.length }
+        assertTrue("各段长度应尽量均分", (lengths.max() - lengths.min()) <= 1)
+        assertEquals("应正好有 $extra 段多 1 字节", extra, lengths.count { it == base + 1 })
+        assertEquals("其余段为基础长度", count - extra, lengths.count { it == base })
+        assertEquals("多出的字节应落在最前面几段", List(extra) { base + 1 },
+            lengths.take(extra))
+    }
+
+    @Test
+    fun `试读成功产出可用探针失败与零字节判为不可用`() {
+        val data = ByteArray(SegmentPlan.SEGMENT_BYTES.toInt()) { 7 }
+        val ok = SourceProbe.measureOne(FakeTransport(data), "https://fast")
+        assertEquals("试读应读满设定长度", SourceProbe.PROBE_BYTES, ok.bytes)
+        assertTrue("读满应判定可用", !ok.failed)
+        assertTrue("可用源的速率应为正", ok.bytesPerSecond > 0)
+        assertTrue("速率文案应带 KB-slash-s", ok.speedText.endsWith("KB/s"))
+
+        val dead = SourceProbe.measureOne(FakeTransport(data, failing = setOf("https://dead")), "https://dead")
+        assertTrue("抛异常的源应判定不可用", dead.failed)
+        assertEquals("失败时不应记录字节", 0L, dead.bytes)
+        assertEquals("不可用", dead.speedText)
+    }
+
+    @Test
+    fun `没有候选源时排序结果为空`() {
+        assertTrue(SourceProbe.rank(emptyList()).isEmpty())
+    }
 }
