@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.DivinationRecord
+import com.afterow.sanyaoyi.data.GuaCardCodec
 import com.afterow.sanyaoyi.data.RecordCodec
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.data.Verification
@@ -89,6 +90,7 @@ class RecordDetailActivity : AppCompatActivity() {
 
         binding.backButton.setOnClickListener { finish() }
         binding.deleteButton.setOnClickListener { confirmDelete() }
+        binding.shareButton.setOnClickListener { shareCard() }
         binding.saveButton.setOnClickListener { save() }
 
         // 应验反馈：三选一胶囊（再点一次取消）
@@ -156,6 +158,39 @@ class RecordDetailActivity : AppCompatActivity() {
 
     private fun computeChart(): List<String> =
         GuaCalculator().toggleElement(lines, changing)
+
+    /**
+     * 分享卦例卡片：把当前这一卦（含未保存的新卦）压成竖版卡片。
+     * 断语不进卡片，问题可在分享面板里关掉；未保存的卦也能分享，方便「卦出来先给朋友看」。
+     */
+    private fun shareCard() {
+        if (lines.size != 3) {
+            Toast.makeText(this, "卦象不完整，无法生成卡片", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val chart = computeChart()
+        if (chart.size < GuaCalculator.RESULT_SIZE) {
+            Toast.makeText(this, "排盘结果异常，无法生成卡片", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val card = GuaCardCodec.GuaCard(
+            dateTime = chartTime,
+            lines = lines,
+            changing = changing,
+            source = source,
+            verification = verification,
+            verifyDate = verifyDate,
+            question = binding.questionInput.text.toString().trim()
+        )
+        GuaCardSheet(
+            host = this,
+            card = card,
+            sourceLabel = RecordSource.label(source),
+            manGua = chart[GuaCalculator.INDEX_MAN_GUA],
+            bianGua = chart[GuaCalculator.INDEX_BIAN_GUA],
+            huGua = chart[GuaCalculator.INDEX_HU_BEN]
+        ).show()
+    }
 
 
     /** 点击状态胶囊：选中该项，再点一次取消为待验证 */

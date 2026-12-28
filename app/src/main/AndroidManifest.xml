@@ -54,6 +54,12 @@
             android:name=".VerifyCalendarActivity"
             android:exported="false" />
         <activity
+            android:name=".VerificationBoardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".CardImportActivity"
+            android:exported="false" />
+        <activity
             android:name=".BackupActivity"
             android:exported="false" />
         <activity

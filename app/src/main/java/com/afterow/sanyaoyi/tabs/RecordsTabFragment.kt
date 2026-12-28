@@ -7,10 +7,12 @@ import androidx.fragment.app.Fragment
 import com.afterow.sanyaoyi.AboutActivity
 import com.afterow.sanyaoyi.AiSettingsActivity
 import com.afterow.sanyaoyi.BackupActivity
+import com.afterow.sanyaoyi.CardImportActivity
 import com.afterow.sanyaoyi.CaseActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.ThemeManager
 import com.afterow.sanyaoyi.ThemeSettingsActivity
+import com.afterow.sanyaoyi.VerificationBoardActivity
 import com.afterow.sanyaoyi.VerifyCalendarActivity
 import com.afterow.sanyaoyi.data.AiConfig
 import com.afterow.sanyaoyi.data.AppDatabase
@@ -35,6 +37,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
     private lateinit var paipanSummary: TextView
     private lateinit var sealSummary: TextView
     private lateinit var calendarSummary: TextView
+    private lateinit var boardSummary: TextView
     private lateinit var backupSummary: TextView
     private lateinit var aiSummary: TextView
     private lateinit var aboutSummary: TextView
@@ -46,6 +49,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         paipanSummary = view.findViewById(R.id.paipanSummary)
         sealSummary = view.findViewById(R.id.sealSummary)
         calendarSummary = view.findViewById(R.id.calendarSummary)
+        boardSummary = view.findViewById(R.id.boardSummary)
         backupSummary = view.findViewById(R.id.backupSummary)
         aiSummary = view.findViewById(R.id.aiSummary)
         aboutSummary = view.findViewById(R.id.aboutSummary)
@@ -77,6 +81,17 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
             startActivity(VerifyCalendarActivity.createIntent(requireContext()))
         }
         updateCalendarSummary()
+
+        // 应验看板：按起卦方式、时辰与本卦分组看应验率
+        view.findViewById<View>(R.id.boardEntry).setOnClickListener {
+            startActivity(VerificationBoardActivity.createIntent(requireContext()))
+        }
+        updateBoardSummary()
+
+        // 卡片导入：从分享图里还原这一卦
+        view.findViewById<View>(R.id.guaImportEntry).setOnClickListener {
+            startActivity(CardImportActivity.createIntent(requireContext()))
+        }
 
         // 印章配置：自定义水墨分享图的朱砂闲章文字
         view.findViewById<View>(R.id.sealEntry).setOnClickListener {
@@ -121,6 +136,7 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         if (::paipanSummary.isInitialized) updatePaipanSummary()
         if (::sealSummary.isInitialized) updateSealSummary()
         if (::calendarSummary.isInitialized) updateCalendarSummary()
+        if (::boardSummary.isInitialized) updateBoardSummary()
         if (::backupSummary.isInitialized) updateBackupSummary()
         if (::aiSummary.isInitialized) updateAiSummary()
         if (::aboutSummary.isInitialized) updateAboutSummary()
@@ -167,6 +183,26 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
             }
             calendarSummary.text = if (verified == 0) "按月回顾卦例的应验情况"
             else "已应验 $verified 条 · 点按查看应期日历"
+        }
+    }
+
+    /** 应验看板入口副标题：已结论条数与应验率 */
+    private fun updateBoardSummary() {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val stats = withContext(Dispatchers.IO) {
+                runCatching {
+                    Verification.statsOf(
+                        AppDatabase.get(context).recordDao().verificationCounts()
+                            .associate { it.verification to it.count }
+                    )
+                }.getOrNull()
+            }
+            boardSummary.text = if (stats == null || stats.concluded == 0) {
+                "按起卦方式、时辰与本卦看应验率"
+            } else {
+                "已结论 ${stats.concluded} 卦 · 应验率 ${Math.round(stats.rate * 100)}%"
+            }
         }
     }
 

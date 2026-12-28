@@ -98,6 +98,7 @@ dependencies {
 
     implementation(libs.tyme4j)
     implementation(libs.brotli.dec) // 学堂正文 Brotli 解压
+    implementation(libs.zxing.core) // 卦例卡片二维码生成与识图导入（纯 Java，无相机权限）
 
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)

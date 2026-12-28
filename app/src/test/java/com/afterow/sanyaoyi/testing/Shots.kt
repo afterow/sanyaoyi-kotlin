@@ -33,6 +33,9 @@ object Shots {
         "xct_19_chase", "xct_20_peek", "xct_21_chase_wheel",
         "xct_22_guicang_upper", "xct_23_guicang_done", "xct_24_guicang_wheel",
         "42_verify_quick_sheet",
+        // 应验看板 / 卦例卡片 / 卡片导入
+        "43_gua_card", "44_verify_board", "45_card_import",
+        "46_record_detail_share", "47_verify_board_empty", "48_verify_board_night",
         // 排盘配置
         "paipan_1_chart", "paipan_4_major", "paipan_9_detail_fortune_off",
         "paipan_13_detail_prosperity_on", "paipan_15_config_prosperity_preview",

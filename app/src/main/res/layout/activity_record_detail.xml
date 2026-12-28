@@ -33,6 +33,16 @@
             android:textStyle="bold" />
 
         <TextView
+            android:id="@+id/shareButton"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:gravity="center"
+            android:minWidth="44dp"
+            android:text="分享"
+            android:textColor="?attr/appAccent"
+            android:textSize="13sp" />
+
+        <TextView
             android:id="@+id/deleteButton"
             android:layout_width="wrap_content"
             android:layout_height="30dp"
