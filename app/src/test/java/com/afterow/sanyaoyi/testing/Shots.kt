@@ -25,6 +25,9 @@ object Shots {
         "02_bazi", "05_bazi_detail", "30_bazi_more", "36_ink_share",
         // 学堂
         "23_school", "school_books", "school_detail",
+        // 历史上的今天
+        "49_history_today", "50_history_today_0101", "51_history_today_empty", "52_history_today_night",
+        "56_appearance", "57_appearance_night",
         // 起卦：九爻 / 小成图的方框与圆盘
         "24_divination_jiuyao", "24_divination_jiuyao_wheel",
         "24_divination_xiaocheng", "24_divination_xiaocheng_wheel",

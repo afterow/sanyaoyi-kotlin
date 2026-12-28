@@ -26,51 +26,15 @@
         android:layout_marginEnd="20dp"
         android:text="外观与我的案例" />
 
-    <!-- 外观设置 -->
+    <!-- 外观与排盘：深浅色、主题、印章、排盘口径集中在一页 -->
     <LinearLayout
+        android:id="@+id/appearanceEntry"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="20dp"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="20dp"
         android:background="@drawable/bg_card"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="10dp"
-        android:paddingEnd="16dp"
-        android:paddingBottom="10dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="深色模式"
-            android:textColor="?attr/appText"
-            android:textSize="15sp" />
-
-        <TextView
-            android:id="@+id/themeToggle"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="☾"
-            android:textColor="?attr/appText"
-            android:textSize="26sp" />
-    </LinearLayout>
-
-    <!-- 主题风格：六套主题自由切换 -->
-    <LinearLayout
-        android:id="@+id/themeEntry"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_card"
         android:clickable="true"
         android:focusable="true"
         android:gravity="center_vertical"
@@ -89,117 +53,17 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="主题风格"
+                android:text="外观与排盘"
                 android:textColor="?attr/appText"
                 android:textSize="15sp"
                 android:textStyle="bold" />
 
             <TextView
-                android:id="@+id/themeSummary"
+                android:id="@+id/appearanceSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="原版 · 清和"
-                android:textColor="?attr/appText3"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="?attr/appText3"
-            android:textSize="18sp" />
-    </LinearLayout>
-
-    <!-- 排盘配置：晚子时、人元司令、四柱流运格式与显示字段 -->
-    <LinearLayout
-        android:id="@+id/paipanEntry"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_card"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="11dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="11dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="排盘配置"
-                android:textColor="?attr/appText"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/paipanSummary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="主题与晚子时界定"
-                android:textColor="?attr/appText3"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="›"
-            android:textColor="?attr/appText3"
-            android:textSize="18sp" />
-    </LinearLayout>
-
-    <!-- 印章配置：自定义水墨分享图右下角朱砂闲章文字 -->
-    <LinearLayout
-        android:id="@+id/sealEntry"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="20dp"
-        android:layout_marginTop="8dp"
-        android:layout_marginEnd="20dp"
-        android:background="@drawable/bg_card"
-        android:clickable="true"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingTop="11dp"
-        android:paddingEnd="14dp"
-        android:paddingBottom="11dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="印章配置"
-                android:textColor="?attr/appText"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/sealSummary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="清和子 · 观命"
+                android:text="深浅色 · 主题 · 印章 · 排盘口径"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
         </LinearLayout>
@@ -250,6 +114,56 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:text="按月回顾卦例的应验情况"
+                android:textColor="?attr/appText3"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="›"
+            android:textColor="?attr/appText3"
+            android:textSize="18sp" />
+    </LinearLayout>
+
+    <!-- 历史上的今天：按日期翻看这一天发生过的事 -->
+    <LinearLayout
+        android:id="@+id/historyEntry"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="20dp"
+        android:background="@drawable/bg_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="11dp"
+        android:paddingEnd="14dp"
+        android:paddingBottom="11dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="历史上的今天"
+                android:textColor="?attr/appText"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/historySummary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="这一天发生过的事，可左右翻日"
                 android:textColor="?attr/appText3"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -60,6 +60,12 @@
             android:name=".CardImportActivity"
             android:exported="false" />
         <activity
+            android:name=".HistoryTodayActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AppearanceActivity"
+            android:exported="false" />
+        <activity
             android:name=".BackupActivity"
             android:exported="false" />
         <activity
