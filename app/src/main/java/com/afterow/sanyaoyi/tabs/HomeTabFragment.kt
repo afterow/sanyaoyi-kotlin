@@ -4,16 +4,21 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import com.afterow.sanyaoyi.AppColors
 import com.afterow.sanyaoyi.BaziActivity
 import com.afterow.sanyaoyi.CountingActivity
 import com.afterow.sanyaoyi.DivinationActivity
 import com.afterow.sanyaoyi.R
 import com.afterow.sanyaoyi.SelectActivity
 import com.afterow.sanyaoyi.TimeScheduleActivity
+import com.afterow.sanyaoyi.data.GuaGlyphPrefs
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.databinding.FragmentHomeTabBinding
+import com.afterow.sanyaoyi.utils.GuaElementColor
 import com.afterow.sanyaoyi.utils.GuaCalculator
+import com.afterow.sanyaoyi.utils.BaguaSymbol
 import com.afterow.sanyaoyi.utils.RandomDivination
 import com.tyme.solar.SolarTime
 import java.text.SimpleDateFormat
@@ -35,6 +40,19 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
 
         binding.apply {
             refreshNow()
+            applyGuaGlyph()
+
+            // 标题区即「三爻以卦的形式」的开关：文字 + 卦符 → 仅卦符 → 文字
+            titleBlock.setOnClickListener {
+                val next = GuaGlyphPrefs.next(GuaGlyphPrefs.mode(requireContext()))
+                GuaGlyphPrefs.setMode(requireContext(), next)
+                applyGuaGlyph()
+                Toast.makeText(
+                    requireContext(),
+                    "卦符：${GuaGlyphPrefs.label(next)}",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
 
             baziHeader.setOnClickListener {
                 startActivity(BaziActivity.createIntent(requireContext(), LocalDateTime.now()))
@@ -76,6 +94,30 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
 
         }
     }
+
+    /** 标题区按偏好显示：八卦行与「三爻易」各自显隐，切换即时生效 */
+    private fun applyGuaGlyph() {
+        val mode = GuaGlyphPrefs.mode(requireContext())
+        val colored = GuaGlyphPrefs.elementColorEnabled(requireContext())
+        binding.baguaRow.isVisible = mode != GuaGlyphPrefs.MODE_TEXT
+        binding.appTitle.isVisible = mode != GuaGlyphPrefs.MODE_SYMBOL
+        if (mode == GuaGlyphPrefs.MODE_SYMBOL) {
+            // 仅卦符：两行八卦徽记顶替标题，字号放大当主视觉
+            binding.baguaRow.text = paintGlyph(BaguaSymbol.GRID, colored)
+            binding.baguaRow.textSize = 27f
+            binding.baguaRow.letterSpacing = 0.22f
+            binding.baguaRow.setTextColor(AppColors.c(R.color.app_text))
+        } else {
+            binding.baguaRow.text = paintGlyph(BaguaSymbol.ALL, colored)
+            binding.baguaRow.textSize = 15f
+            binding.baguaRow.letterSpacing = 0.32f
+            binding.baguaRow.setTextColor(AppColors.c(R.color.app_text_2))
+        }
+    }
+
+    /** 开启五行上色时逐个符号着色，关闭时保持原墨色 */
+    private fun paintGlyph(text: String, colored: Boolean): CharSequence =
+        if (colored) GuaElementColor.paint(text) else text
 
     /** 时间、四柱、节气与双环时钟：每分钟对齐刷新一次 */
     private fun refreshNow(b: FragmentHomeTabBinding = binding) {

@@ -44,6 +44,20 @@ class GuaCalculator {
     /** 根据三爻阴阳查找对应的八卦信息 */
     private fun findKeyByValue(targetValue: List<Int>): GuaInfo? = findGua(targetValue)
 
+    /**
+     * 与 [toggleElement] 同口径的四卦（本、之、互本、互变），供界面取爻线画卦符。
+     *
+     * 入参与 [toggleElement] 一致；任一步查不到卦时返回 null，调用方退回纯文字。
+     */
+    fun fourGua(targetValue: List<Int>, yaobianList: List<Int>): List<GuaInfo>? {
+        val originalBinary: List<Int> = targetValue.map { if (it % 2 == 0) 0 else 1 }
+        val bianLines = YaoFlip.bian(originalBinary, *yaobianList.toIntArray()).toList()
+        val man = findGua(originalBinary) ?: return null
+        val bian = findGua(bianLines) ?: return null
+        val (huBen, huBian) = huGua(originalBinary, bianLines)
+        return listOf(man, bian, huBen, huBian)
+    }
+
     // region 核心计算逻辑
     /**
      * 计算卦象变化并生成十二宫和四卦结果

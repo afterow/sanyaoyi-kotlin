@@ -16,8 +16,13 @@ import com.afterow.sanyaoyi.data.AppDatabase
 import com.afterow.sanyaoyi.data.DivinationRecord
 import com.afterow.sanyaoyi.data.HistoryEvent
 import com.afterow.sanyaoyi.data.HistoryToday
+import com.afterow.sanyaoyi.data.GuaGlyphPrefs
+import com.afterow.sanyaoyi.data.RecordCodec
 import com.afterow.sanyaoyi.data.Verification
 import com.afterow.sanyaoyi.databinding.ActivityHistoryTodayBinding
+import com.afterow.sanyaoyi.ui.CardBlocks
+import com.afterow.sanyaoyi.utils.BaguaSymbol
+import com.afterow.sanyaoyi.utils.GuaElementColor
 import com.tyme.solar.SolarTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -200,11 +205,21 @@ class HistoryTodayActivity : AppCompatActivity() {
 
         return card("往年今日") {
             addView(bodyText("这些年，同一天你起过的卦").apply { setPadding(0, dp(2), 0, dp(6)) })
+            val mode = GuaGlyphPrefs.mode(this@HistoryTodayActivity)
+            val colored = GuaGlyphPrefs.elementColorEnabled(this@HistoryTodayActivity)
             earlier.forEach { (year, record) ->
-                addView(bodyText(
-                    "$year 年 · ${record.manGua} · ${Verification.label(record.verification)}" +
-                        (record.question.takeIf { it.isNotBlank() }?.let { " · 所问「$it」" } ?: "")
-                ).apply {
+                // 三爻记录的 lines 只有三爻，卦名却是六十四卦名：不足六爻时按卦名补出六爻，
+                // 否则「水雷屯」只会显出上卦或下卦的半截符号
+                val glyph = BaguaSymbol.pairOfRecord(RecordCodec.decodeInts(record.lines), record.manGua)
+                val guaText = when {
+                    mode == GuaGlyphPrefs.MODE_SYMBOL && glyph.isNotEmpty() -> glyph
+                    mode == GuaGlyphPrefs.MODE_TEXT_SYMBOL && glyph.isNotEmpty() -> "${record.manGua} $glyph"
+                    else -> record.manGua
+                }
+                val line = "$year 年 · $guaText · ${Verification.label(record.verification)}" +
+                    (record.question.takeIf { it.isNotBlank() }?.let { " · 所问「$it」" } ?: "")
+                addView(bodyText(line).apply {
+                    if (colored) text = GuaElementColor.paint(text)
                     setTextColor(AppColors.c(R.color.app_text))
                     textSize = 13f
                     setPadding(0, dp(3), 0, dp(3))
@@ -249,43 +264,14 @@ class HistoryTodayActivity : AppCompatActivity() {
         return row
     }
 
-    private fun divider(): View = View(this).apply {
-        layoutParams = LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
-        ).apply { topMargin = dp(2) }
-        setBackgroundColor(AppColors.c(R.color.app_sep))
-    }
+    // ---------------- 排版工具：统一走 ui/CardBlocks（与应验看板共用） ----------------
 
-    // ---------------- 排版工具（与应验看板同款） ----------------
+    private fun divider(): View = CardBlocks.divider(this)
 
-    private fun card(title: String?, build: LinearLayout.() -> Unit): LinearLayout {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = androidx.core.content.ContextCompat.getDrawable(this@HistoryTodayActivity, R.drawable.card_white)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
-        }
-        if (title != null) {
-            box.addView(TextView(this).apply {
-                text = title
-                textSize = 15f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(AppColors.c(R.color.app_text))
-                setPadding(0, 0, 0, dp(4))
-            })
-        }
-        box.build()
-        return box
-    }
+    private fun card(title: String?, build: LinearLayout.() -> Unit): LinearLayout =
+        CardBlocks.card(this, title, build)
 
-    private fun bodyText(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 12f
-        setTextColor(AppColors.c(R.color.app_text_3))
-        setLineSpacing(dp(2).toFloat(), 1f)
-    }
+    private fun bodyText(text: String): TextView = CardBlocks.bodyText(this, text)
 
-    internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    internal fun dp(value: Int): Int = CardBlocks.dp(this, value)
 }

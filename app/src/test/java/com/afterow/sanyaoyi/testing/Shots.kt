@@ -42,6 +42,9 @@ object Shots {
         // 排盘配置
         "paipan_1_chart", "paipan_4_major", "paipan_9_detail_fortune_off",
         "paipan_13_detail_prosperity_on", "paipan_15_config_prosperity_preview",
+        // 十二宫中央四卦的卦符形态（演示盘 + 真实排盘）
+        "62_paipan_san_glyph", "63_paipan_san_glyph_only",
+        "65_paipan_real_glyph", "66_paipan_real_glyph_only",
         // 其它常用件
         "picker_day", "41_datetime_picker_night", "bk_reader", "20_home_dark"
     )

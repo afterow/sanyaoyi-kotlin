@@ -32,7 +32,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="巳" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -42,7 +42,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementFire"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="巳" />
             </RelativeLayout>
             <RelativeLayout
@@ -57,7 +57,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="午" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -67,7 +67,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementFire"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="午" />
             </RelativeLayout>
             <RelativeLayout
@@ -82,7 +82,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="未" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -92,7 +92,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementEarth"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="未" />
             </RelativeLayout>
             <RelativeLayout
@@ -107,7 +107,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="申" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -117,7 +117,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementMetal"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="申" />
             </RelativeLayout>
         </LinearLayout>
@@ -139,7 +139,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="辰" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -149,7 +149,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementEarth"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="辰" />
             </RelativeLayout>
             <TextView
@@ -161,7 +161,7 @@
                 android:background="@drawable/border"
                 android:gravity="center"
                 android:textColor="?attr/appText2"
-                android:textSize="14sp"
+                android:textSize="17sp"
                 android:text="None" />
             <TextView
                 android:id="@+id/bianGua"
@@ -172,7 +172,7 @@
                 android:background="@drawable/border"
                 android:gravity="center"
                 android:textColor="?attr/appText2"
-                android:textSize="14sp"
+                android:textSize="17sp"
                 android:text="None" />
             <RelativeLayout
                 android:layout_width="0dp"
@@ -186,7 +186,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="酉" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -196,7 +196,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementMetal"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="酉" />
             </RelativeLayout>
         </LinearLayout>
@@ -218,7 +218,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="卯" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -228,7 +228,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementWood"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="卯" />
             </RelativeLayout>
             <TextView
@@ -240,7 +240,7 @@
                 android:background="@drawable/border"
                 android:gravity="center"
                 android:textColor="?attr/appText2"
-                android:textSize="14sp"
+                android:textSize="17sp"
                 android:text="None" />
             <TextView
                 android:id="@+id/huBian"
@@ -251,7 +251,7 @@
                 android:background="@drawable/border"
                 android:gravity="center"
                 android:textColor="?attr/appText2"
-                android:textSize="14sp"
+                android:textSize="17sp"
                 android:text="None" />
             <RelativeLayout
                 android:layout_width="0dp"
@@ -265,7 +265,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="戌" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -275,7 +275,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementEarth"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="戌" />
             </RelativeLayout>
         </LinearLayout>
@@ -297,7 +297,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="寅" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -307,7 +307,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementWood"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="寅" />
             </RelativeLayout>
             <RelativeLayout
@@ -322,7 +322,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="丑" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -332,7 +332,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementEarth"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="丑" />
             </RelativeLayout>
             <RelativeLayout
@@ -347,7 +347,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="子" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -357,7 +357,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementWater"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="子" />
             </RelativeLayout>
             <RelativeLayout
@@ -372,7 +372,7 @@
                     android:layout_height="wrap_content"
                     android:layout_centerInParent="true"
                     android:textColor="?attr/appText"
-                    android:textSize="14sp"
+                    android:textSize="19sp"
                     android:text="亥" />
                 <TextView
                     android:layout_width="wrap_content"
@@ -382,7 +382,7 @@
                     android:layout_marginEnd="8dp"
                     android:layout_marginBottom="6dp"
                     android:textColor="?attr/elementWater"
-                    android:textSize="12sp"
+                    android:textSize="13sp"
                     android:text="亥" />
             </RelativeLayout>
         </LinearLayout>

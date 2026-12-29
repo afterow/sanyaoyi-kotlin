@@ -161,6 +161,109 @@
                     android:background="?attr/appSep" />
 
                 <LinearLayout
+                    android:id="@+id/glyphRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="卦符显示"
+                            android:textColor="?attr/appText"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/glyphSummary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="文字 + 卦符"
+                            android:textColor="?attr/appText3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- 右侧卦记号：2×4 小徽记，与首页「仅卦符」形态一致 -->
+                    <TextView
+                        android:id="@+id/glyphMark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:includeFontPadding="false"
+                        android:letterSpacing="0.1"
+                        android:lineSpacingExtra="1dp"
+                        android:text="☰ ☱ ☲ ☳&#10;☴ ☵ ☶ ☷"
+                        android:textColor="?attr/appText3"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?attr/appSep" />
+
+                <!-- 卦符五行上色开关：与卦符显示并列，属于同一组字面偏好 -->
+                <LinearLayout
+                    android:id="@+id/glyphColorRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingTop="12dp"
+                    android:paddingBottom="12dp">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="卦符五行上色"
+                            android:textColor="?attr/appText"
+                            android:textSize="15sp" />
+
+                        <TextView
+                            android:id="@+id/glyphColorSummary"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="开 · 乾兑金 离火 震巽木 坎水 艮坤土"
+                            android:textColor="?attr/appText3"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/glyphColorState"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="开"
+                        android:textColor="?attr/appText2"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="?attr/appSep" />
+
+                <LinearLayout
                     android:id="@+id/sealRow"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

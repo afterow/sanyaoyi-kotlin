@@ -12,8 +12,11 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.graphics.ColorUtils
+import com.afterow.sanyaoyi.data.GuaGlyphPrefs
 import com.afterow.sanyaoyi.paipan.PaipanDemo
 import com.afterow.sanyaoyi.paipan.PaipanDemoBuilder
+import com.afterow.sanyaoyi.utils.BaguaSymbol
+import com.afterow.sanyaoyi.utils.GuaElementColor
 import com.afterow.sanyaoyi.utils.GuaInfo
 import com.afterow.sanyaoyi.utils.NineYaoCalculator
 import kotlin.math.max
@@ -654,7 +657,7 @@ class PaipanStageView @JvmOverloads constructor(
                 val name = PaipanDemoBuilder.shortName(full)
                 text(
                     canvas, name, left + cell / 2f, top + cell / 2f + dp(4f),
-                    if (name.length > 1) 13f else 14.5f, ink, Paint.Align.CENTER, a, bold = true
+                    if (name.length > 1) 15f else 17f, ink, Paint.Align.CENTER, a, bold = true
                 )
                 text(
                     canvas, zhi, left + cell / 2f, top + cell - dp(7f),
@@ -672,16 +675,38 @@ class PaipanStageView @JvmOverloads constructor(
         fillPaint.alpha = (14 * ca).toInt()
         canvas.drawRoundRect(RectF(cl, ct, cr, cb), dp(6f), dp(6f), fillPaint)
         val items = listOf(
-            "本卦" to s.ben.name, "变卦" to s.bian.name,
-            "互本" to s.huBen.name, "互变" to s.huBian.name
+            "本卦" to s.ben, "变卦" to s.bian,
+            "互本" to s.huBen, "互变" to s.huBian
         )
+        // 中央四卦按「卦符显示」偏好呈现：文字 / 文字 + 卦符 / 仅卦符
+        val glyphMode = GuaGlyphPrefs.mode(context)
+        val colored = GuaGlyphPrefs.elementColorEnabled(context)
         val colW = (cell * 2 + gap) / 2f
         val rowH2 = (cell * 2 + gap) / 2f
-        items.forEachIndexed { i, (label, name) ->
+        items.forEachIndexed { i, (label, gua) ->
             val cx = cl + (i % 2) * colW + colW / 2f
             val cy = ct + (i / 2) * rowH2 + rowH2 / 2f
-            text(canvas, label, cx, cy - dp(4f), 8f, ink3, Paint.Align.CENTER, ca)
-            text(canvas, name, cx, cy + dp(13f), 11f, ink, Paint.Align.CENTER, ca)
+            val glyph = BaguaSymbol.tri(gua.lines)
+            val glyphColor = if (colored) {
+                BaguaSymbol.element(gua.lines)?.let { GuaElementColor.color(it) } ?: ink
+            } else ink
+            when (glyphMode) {
+                GuaGlyphPrefs.MODE_TEXT -> {
+                    text(canvas, label, cx, cy - dp(4f), 9f, ink3, Paint.Align.CENTER, ca)
+                    text(canvas, gua.name, cx, cy + dp(13f), 13f, ink, Paint.Align.CENTER, ca)
+                }
+                GuaGlyphPrefs.MODE_TEXT_SYMBOL -> {
+                    // 盘面格子小，名字与卦符并排一行：名字居中偏左，卦符偏右并单独上色
+                    // 名字与卦符并排：名字 13f、卦符 15f，整体比上一版大一档
+                    text(canvas, label, cx, cy - dp(4f), 9f, ink3, Paint.Align.CENTER, ca)
+                    text(canvas, gua.name, cx - dp(8f), cy + dp(13f), 13f, ink, Paint.Align.CENTER, ca)
+                    text(canvas, glyph, cx + dp(9f), cy + dp(13f), 15f, glyphColor, Paint.Align.CENTER, ca)
+                }
+                else -> {
+                    text(canvas, label, cx, cy - dp(11f), 9f, ink3, Paint.Align.CENTER, ca)
+                    text(canvas, glyph, cx, cy + dp(11f), 21f, glyphColor, Paint.Align.CENTER, ca)
+                }
+            }
         }
     }
 
