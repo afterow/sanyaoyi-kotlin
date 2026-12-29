@@ -38,7 +38,10 @@ def git(*args: str) -> str:
 
 
 def version_key(tag: str) -> tuple[int, ...]:
-    return tuple(int(p) for p in tag.lstrip("v").split("."))
+    """版本段只取前导数字：rc/预览版形如 v1.22.6-rc1，靠 6 参与排序即可，
+    尾部的 -rc1 不能让它排在 1.22.5 之前，也不能让 int() 抛错"""
+    parts = tag.lstrip("v").split(".")
+    return tuple(int(re.match(r"\d+", p).group()) if re.match(r"\d+", p) else 0 for p in parts)
 
 
 def clean_message(raw: str) -> str | None:

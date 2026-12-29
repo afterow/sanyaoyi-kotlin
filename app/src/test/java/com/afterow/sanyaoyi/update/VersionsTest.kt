@@ -38,12 +38,24 @@ class VersionsTest {
     }
 
     @Test
-    fun `非数字段按零不崩`() {
-        // "4-beta" 解析失败按 0，所以 1.22.4-beta 不比 1.22.0 新
-        assertFalse(Versions.isNewer("1.22.4-beta", "1.22.0"))
-        // "5-beta" 同样按 0，不比 1.22.4 新；但前面的大段更高时仍然算新
-        assertFalse(Versions.isNewer("1.22.5-beta", "1.22.4"))
+    fun `预览版的版本段取前导数字参与排序`() {
+        // 1.22.6-rc1 的数字主干是 1.22.6，比 1.22.5 新
+        assertTrue(Versions.isNewer("1.22.6-rc1", "1.22.5"))
+        assertTrue(Versions.isNewer("1.22.5-beta", "1.22.4"))
         assertTrue(Versions.isNewer("1.23.0-beta", "1.22.4"))
+        // 反过来不成立，旧版不会被提示升到更高的预览版以外的旧数字
+        assertFalse(Versions.isNewer("1.22.4", "1.22.6-rc1"))
+    }
+
+    @Test
+    fun `正式版比同号预览版新，预览版不会被当成降级`() {
+        // rc 用户会被提示升级到正式版
+        assertTrue(Versions.isNewer("1.22.6", "1.22.6-rc1"))
+        // 正式版用户不会被 rc 回拉
+        assertFalse(Versions.isNewer("1.22.6-rc1", "1.22.6"))
+        assertFalse(Versions.isNewer("1.22.6-rc1", "1.22.6-rc2"))
+        // 稳定站在 rc 之上时，latest 仍指 1.22.5，不能被 rc 判断成更新
+        assertFalse(Versions.isNewer("1.22.5", "1.22.6-rc1"))
     }
 
     @Test

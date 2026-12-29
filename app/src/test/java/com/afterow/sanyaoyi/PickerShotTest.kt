@@ -33,8 +33,6 @@ import java.time.LocalDateTime
 @Category(ScreenshotTest::class)
 class PickerShotTest {
 
-    private val widthPx = 1233
-
     private fun setNightPref(night: Boolean) {
         ApplicationProvider.getApplicationContext<Context>()
             .getSharedPreferences("appearance", Context.MODE_PRIVATE)
@@ -49,6 +47,8 @@ class PickerShotTest {
     private fun shot(view: View, name: String) {
         if (!Shots.accept(name)) return
         shadowOf(Looper.getMainLooper()).idle()
+        // 按当前 qualifiers 的屏幕宽度出图，窄屏用例才能真的窄（w411dp-xxhdpi=1233px，w320dp=960px）
+        val widthPx = view.context.resources.displayMetrics.widthPixels
         view.measure(
             View.MeasureSpec.makeMeasureSpec(widthPx, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -83,5 +83,19 @@ class PickerShotTest {
         dialog.show()
         shadowOf(Looper.getMainLooper()).idle()
         shot(dialog.window!!.decorView, "picker_night")
+    }
+
+    /** 窄屏回归：真实机型 844×1920 上报过「确定按钮看不见」，这里按 320dp 宽出样张 */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun pickerNarrow() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        setNightPref(false)
+        val dialog = com.afterow.sanyaoyi.widgets.DateTimePickerDialog(
+            ctx, LocalDateTime.of(2026, 12, 29, 0, 0)
+        ) { }
+        dialog.show()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(dialog.window!!.decorView, "picker_narrow")
     }
 }

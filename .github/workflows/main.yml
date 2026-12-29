@@ -132,6 +132,8 @@ jobs:
         with:
           tag_name: v${{ env.VERSION_NAME }}
           name: sanyao ${{ env.VERSION_NAME }} Release
+          # rc 版本只做预发布：releases/latest 仍指向稳定版，正式用户不会被提示升级
+          prerelease: ${{ contains(env.VERSION_NAME, '-rc') }}
           body: |
             ### 版本信息
             - 应用版本: **${{ env.VERSION_NAME }}**

@@ -10,6 +10,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.Window
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -115,22 +116,30 @@ class DateTimePickerDialog(
         tabs.layoutParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
         )
+        // 窄屏（如 844×1920 一类）上三段式加两个按钮会超出一行，确定被挤出屏幕：
+        // 分段放进横向滚动容器并吃掉剩余宽度，确定/今 固定靠右，任何宽度都完整可见
+        val tabScroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = false
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            addView(tabs)
+        }
 
         val nowBtn = TextView(context).apply {
             text = "今"; textSize = sizeBody; gravity = Gravity.CENTER
             setTextColor(ink2)
             background = GradientDrawable().apply { setColor(step1); shape = GradientDrawable.OVAL }
-            layoutParams = LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { marginStart = dp(10f) }
+            layoutParams = LinearLayout.LayoutParams(dp(36f), dp(36f)).apply { marginStart = dp(8f) }
             setOnClickListener { current = LocalDateTime.now(); renderWheels() }
         }
         val okBtn = TextView(context).apply {
             text = "确定"; textSize = sizeBody; typeface = Typeface.DEFAULT_BOLD
             setTextColor(AppColors.c(R.color.on_accent)); gravity = Gravity.CENTER
             background = GradientDrawable().apply { setColor(accent); cornerRadius = dp(19f).toFloat() }
-            layoutParams = LinearLayout.LayoutParams(dp(76f), dp(38f)).apply { marginStart = dp(10f) }
+            layoutParams = LinearLayout.LayoutParams(dp(68f), dp(36f)).apply { marginStart = dp(8f) }
             setOnClickListener { onConfirm(current); dismiss() }
         }
-        top.addView(tabs); top.addView(nowBtn); top.addView(okBtn)
+        top.addView(tabScroll); top.addView(nowBtn); top.addView(okBtn)
         root.addView(top)
 
         // —— 输入查询行 ——
@@ -191,7 +200,7 @@ class DateTimePickerDialog(
 
     internal fun tab(label: String, onClick: () -> Unit): TextView = TextView(context).apply {
         text = label; textSize = sizeBody; gravity = Gravity.CENTER
-        setPadding(dp(18f), dp(8f), dp(18f), dp(8f))
+        setPadding(dp(12f), dp(8f), dp(12f), dp(8f))
         setOnClickListener { onClick() }
     }
 

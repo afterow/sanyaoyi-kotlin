@@ -3,21 +3,41 @@ package com.afterow.sanyaoyi.update
 import org.json.JSONObject
 import java.util.Locale
 
-/** 版本号比较：按数字段逐位比，段数不同时缺位按 0（1.22.0 比 1.21.9 新） */
+/**
+ * 版本号比较：按数字段逐位比，段数不同时缺位按 0（1.22.0 比 1.21.9 新）。
+ *
+ * 预览版（如 `1.22.6-rc1`）的版本段带非数字尾巴，取前导数字参与排序：
+ * 1.22.6-rc1 比 1.22.5 新，但比 1.22.6 旧，所以预发布用户会被提示升级到正式版，
+ * 而正式版用户不会被 rc 拉回去（否则 rc 的 releases/latest 会把整机用户降级）。
+ */
 object Versions {
 
     fun normalize(raw: String): String = raw.trim().removePrefix("v").removePrefix("V")
 
+    /** 每段的数字主干："6-rc1" → 6，解析不出 → 0 */
+    private fun segments(version: String): List<Int> =
+        normalize(version).split('.').map { seg ->
+            NumericPrefix.find(seg)?.value?.toIntOrNull() ?: 0
+        }
+
+    /** 版本段里存在非纯数字（1.22.6-rc1 / 1.23.0-beta）即视为预览版 */
+    private fun isPrerelease(version: String): Boolean =
+        normalize(version).split('.').any { seg -> !seg.matches(FullNumber) }
+
     fun isNewer(candidate: String, current: String): Boolean {
-        val a = normalize(candidate).split('.')
-        val b = normalize(current).split('.')
+        val a = segments(candidate)
+        val b = segments(current)
         for (i in 0 until maxOf(a.size, b.size)) {
-            val x = a.getOrNull(i)?.toIntOrNull() ?: 0
-            val y = b.getOrNull(i)?.toIntOrNull() ?: 0
+            val x = a.getOrNull(i) ?: 0
+            val y = b.getOrNull(i) ?: 0
             if (x != y) return x > y
         }
-        return false
+        // 数字主干完全相同：预览版 → 正式版 算升级，其余都不算
+        return isPrerelease(current) && !isPrerelease(candidate)
     }
+
+    private val NumericPrefix = Regex("^\\d+")
+    private val FullNumber = Regex("^\\d+$")
 }
 
 /**
