@@ -11,6 +11,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import java.util.concurrent.Executors
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -489,6 +490,12 @@ class RenderScreensTest {
         activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
             .selectedItemId = R.id.nav_profile
         shadowOf(Looper.getMainLooper()).idle()
+        // 历史入口副标题先给日期（数据在 IO 线程算完再补条数），这里只钉「首帧有日期」
+        val historySummary = activity.findViewById<android.widget.TextView>(R.id.historySummary)
+        assertTrue(
+            "我的页历史入口副标题应含日期：${historySummary.text}",
+            historySummary.text.contains("月") && historySummary.text.contains("日")
+        )
         shot(activity.window.decorView, "04_records")
         activity.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNav)
             .selectedItemId = R.id.nav_school

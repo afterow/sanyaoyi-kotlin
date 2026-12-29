@@ -17,6 +17,7 @@ import com.afterow.sanyaoyi.data.DivinationRecord
 import com.afterow.sanyaoyi.data.VerificationBoard
 import com.afterow.sanyaoyi.data.VerificationBoard.Bucket
 import com.afterow.sanyaoyi.databinding.ActivityVerificationBoardBinding
+import com.afterow.sanyaoyi.ui.CardBlocks
 import com.afterow.sanyaoyi.widgets.RateBarView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -168,34 +169,11 @@ class VerificationBoardActivity : AppCompatActivity() {
         LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
 
     /** 白卡片容器；title 为 null 时不加标题 */
-    private fun card(title: String?, build: LinearLayout.() -> Unit): LinearLayout {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = androidx.core.content.ContextCompat.getDrawable(this@VerificationBoardActivity, R.drawable.card_white)
-            setPadding(dp(16), dp(14), dp(16), dp(14))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(10) }
-        }
-        if (title != null) {
-            box.addView(TextView(this).apply {
-                text = title
-                textSize = 15f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(AppColors.c(R.color.app_text))
-                setPadding(0, 0, 0, dp(4))
-            })
-        }
-        box.build()
-        return box
-    }
+    // 排版工具统一走 ui/CardBlocks（与历史上的今天共用一套尺寸与颜色）
+    private fun card(title: String?, build: LinearLayout.() -> Unit): LinearLayout =
+        CardBlocks.card(this, title, build)
 
-    private fun bodyText(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 12f
-        setTextColor(AppColors.c(R.color.app_text_3))
-        setLineSpacing(dp(2).toFloat(), 1f)
-    }
+    private fun bodyText(text: String): TextView = CardBlocks.bodyText(this, text)
 
-    internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    internal fun dp(value: Int): Int = CardBlocks.dp(this, value)
 }

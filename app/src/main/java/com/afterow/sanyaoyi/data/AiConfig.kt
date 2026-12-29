@@ -2,6 +2,7 @@ package com.afterow.sanyaoyi.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.afterow.sanyaoyi.security.SecretStore
 
 /**
  * AI 解读配置持久化。
@@ -9,8 +10,8 @@ import androidx.core.content.edit
  * 设计原则（合规/隐私优先）：
  * - 用户自带 Key（DeepSeek 或任意 OpenAI 兼容端点），应用不内置任何收费 API；
  * - 排盘数据直连用户填写的端点，**不经过我方任何服务器**；
- * - Key 以明文存入应用私有 SharedPreferences（MODE_PRIVATE，其他应用不可读）。
- *   这是个人工具的常见做法，若需更高安全等级可再接 Keystore。
+ * - Key 经 [SecretStore] 用 AndroidKeyStore 里的 AES/GCM 密钥加密后存入应用私有
+ *   SharedPreferences（MODE_PRIVATE）；旧版本留下的明文值仍可读，下次保存自动加密覆盖。
  */
 object AiConfig {
     private const val PREFS = "ai"
@@ -36,15 +37,16 @@ object AiConfig {
     fun get(context: Context): Config {
         val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         return Config(
-            apiKey = p.getString(KEY_API_KEY, "") ?: "",
+            apiKey = SecretStore.get(p, KEY_API_KEY),
             baseUrl = p.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL,
             model = p.getString(KEY_MODEL, DEFAULT_MODEL) ?: DEFAULT_MODEL
         )
     }
 
     fun save(context: Context, apiKey: String, baseUrl: String, model: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
-            putString(KEY_API_KEY, apiKey.trim())
+        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        SecretStore.put(p, KEY_API_KEY, apiKey.trim())
+        p.edit {
             putString(KEY_BASE_URL, baseUrl.trim().trimEnd('/').ifBlank { DEFAULT_BASE_URL })
             putString(KEY_MODEL, model.trim().ifBlank { DEFAULT_MODEL })
         }

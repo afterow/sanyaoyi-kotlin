@@ -165,15 +165,23 @@ class RecordsTabFragment : Fragment(R.layout.fragment_records_tab) {
         }
     }
 
-    /** 历史入口副标题：今天的日期与收录条数 */
+    /** 历史入口副标题：今天的日期与收录条数（首次要解析 424KB JSON，必须离开主线程） */
     private fun updateHistorySummary() {
         val today = java.time.LocalDate.now()
-        val day = runCatching { HistoryToday.of(requireContext().applicationContext, today.monthValue, today.dayOfMonth) }
-            .getOrNull()
-        historySummary.text = if (day == null || day.isEmpty) {
-            "这一天发生过的事，可左右翻日"
-        } else {
-            "${today.monthValue} 月 ${today.dayOfMonth} 日 · 收录 ${day.events.size} 条 · 可左右翻日"
+        val month = today.monthValue
+        val day = today.dayOfMonth
+        // 先把日期摆上来，数据算好再补条数，避免这行在解析期间空白
+        historySummary.text = "$month 月 $day 日 · 可左右翻日"
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val data = withContext(Dispatchers.IO) {
+                runCatching { HistoryToday.of(appContext, month, day) }.getOrNull()
+            }
+            historySummary.text = if (data == null || data.isEmpty) {
+                "这一天发生过的事，可左右翻日"
+            } else {
+                "$month 月 $day 日 · 收录 ${data.events.size} 条 · 可左右翻日"
+            }
         }
     }
 

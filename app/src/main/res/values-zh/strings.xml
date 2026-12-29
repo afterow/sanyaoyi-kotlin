@@ -2,4 +2,8 @@
 <resources>
     <string name="app_name">三爻易</string>
     <string name="ai_disclaimer">AI 生成内容仅供传统文化学习与娱乐参考，不构成任何现实决策建议。</string>
+    <string name="shortcut_time_short">时间排盘</string>
+    <string name="shortcut_time_long">按当下时间排盘</string>
+    <string name="shortcut_bazi_short">时空八字</string>
+    <string name="shortcut_bazi_long">排此刻的四柱八字</string>
 </resources>

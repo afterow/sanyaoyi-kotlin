@@ -58,10 +58,10 @@ android {
         viewBinding = true
     }
 
-    // 静态检查：只在显式跑 lint 任务时出报告，不阻断打包（CI 里取 html/xml 报告做留档）
+    // 静态检查：Error 一律阻断（本地 lintRelease 与发布打包都会失败），Warning 只留档
     lint {
-        abortOnError = false
-        checkReleaseBuilds = false
+        abortOnError = true
+        checkReleaseBuilds = true
         checkDependencies = false
         warningsAsErrors = false
         htmlReport = true
@@ -71,6 +71,12 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+}
+
+// Room 把 schema 导出到 app/schemas（@Database exportSchema = true）：
+// 每个版本一份 JSON，改动表结构时 diff 就能看出迁移是否漏写，也便于后续写迁移测试
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 // 截图类用例（Robolectric 整页渲染）单跑很吃内存，可按需单独筛：

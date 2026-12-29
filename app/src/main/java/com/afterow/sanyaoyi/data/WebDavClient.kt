@@ -13,10 +13,12 @@ import java.nio.charset.StandardCharsets
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import androidx.core.content.edit
+import com.afterow.sanyaoyi.security.SecretStore
 
 /**
  * WebDAV 配置持久化。
- * 密码以明文存入应用私有 SharedPreferences（MODE_PRIVATE，其他应用不可读）。
+ * 密码经 [SecretStore] 用 AndroidKeyStore 的 AES/GCM 密钥加密后存入应用私有
+ * SharedPreferences（MODE_PRIVATE）；旧版本留下的明文仍可读，下次保存自动加密覆盖。
  *
  * v2：新增自定义文件夹名 [folder]，备份文件按时间戳命名后放入该文件夹。
  */
@@ -49,16 +51,17 @@ object WebDavConfig {
         return Config(
             url = p.getString(KEY_URL, "") ?: "",
             user = p.getString(KEY_USER, "") ?: "",
-            password = p.getString(KEY_PASSWORD, "") ?: "",
+            password = SecretStore.get(p, KEY_PASSWORD),
             folder = folder
         )
     }
 
     fun save(context: Context, url: String, user: String, password: String, folder: String) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+        val p = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        SecretStore.put(p, KEY_PASSWORD, password)
+        p.edit {
             putString(KEY_URL, url.trim().trimEnd('/'))
             putString(KEY_USER, user.trim())
-            putString(KEY_PASSWORD, password)
             putString(KEY_FOLDER, folder.trim().trim('/').ifBlank { DEFAULT_FOLDER })
             remove(KEY_OLD_FILENAME)
         }

@@ -18,7 +18,7 @@ import java.util.concurrent.ExecutorService
 @Database(
     entities = [DivinationRecord::class],
     version = 3,
-    exportSchema = false
+    exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
 

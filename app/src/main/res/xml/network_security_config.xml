@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    网络流量策略（替代清单里的全局 android:usesCleartextTraffic="true"）
+
+    为什么 base-config 仍允许明文：AI 端点与 WebDAV 地址由用户自己填写，常见于局域网
+    NAS 的 http://192.168.x.x 这类地址，禁掉会直接废掉这两个功能。
+    因此这里把「允许明文」显式写成一个文件（便于审计与后续收窄），并在两处界面给出提示：
+      - AI 设置页：填 http:// 端点时提示 Key 与提问内容会明文经过网络；
+      - WebDAV 保存时：填 http:// 地址时同样提示。
+
+    收窄方向（后续版本）：如果改成「默认禁明文 + 用户显式勾选允许」，把
+    base-config 的 cleartextTrafficPermitted 改为 false，并把用户勾选过的域写进
+    domain-config 即可（NSC 不支持通配网段，所以只能按域列）。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="user" />
+            <certificates src="system" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>

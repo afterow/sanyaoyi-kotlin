@@ -83,14 +83,20 @@ class BackupActivity : AppCompatActivity() {
     }
 
     private fun saveConfig() {
+        val url = binding.webdavUrl.text.toString()
         WebDavConfig.save(
             this,
-            binding.webdavUrl.text.toString(),
+            url,
             binding.webdavUser.text.toString(),
             binding.webdavPassword.text.toString(),
             binding.webdavFolder.text.toString()
         )
-        Toast.makeText(this, "WebDAV 配置已保存", Toast.LENGTH_SHORT).show()
+        val plain = url.trim().startsWith("http://", ignoreCase = true)
+        Toast.makeText(
+            this,
+            if (plain) "WebDAV 配置已保存（http 明文连接，账号密码会明文经过网络）" else "WebDAV 配置已保存",
+            Toast.LENGTH_SHORT
+        ).show()
         status("WebDAV 配置已保存")
     }
 
