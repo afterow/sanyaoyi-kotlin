@@ -61,14 +61,12 @@ class GuaGlyphShotsTest {
         activity.finish()
     }
 
+    /**
+     * 首页不参与卦符偏好：即便偏好停在「仅卦符」，「三爻易」标题也照常是文字，
+     * 标题上下都不再出现八卦行（卦符入口已挪到排盘页中央四卦）。
+     */
     @Test
-    fun homeTextPlusGlyph() = shootHome(GuaGlyphPrefs.MODE_TEXT_SYMBOL, "58_home_glyph")
-
-    @Test
-    fun homeGlyphOnly() = shootHome(GuaGlyphPrefs.MODE_SYMBOL, "59_home_glyph_only")
-
-    @Test
-    fun homeTextOnly() = shootHome(GuaGlyphPrefs.MODE_TEXT, "60_home_text_only")
+    fun homeIgnoresGlyphPref() = shootHome(GuaGlyphPrefs.MODE_SYMBOL, "58_home_no_glyph")
 
     @Test
     fun appearanceGlyphRow() {

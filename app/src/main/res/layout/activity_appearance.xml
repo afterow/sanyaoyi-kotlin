@@ -195,7 +195,7 @@
                             android:textSize="12sp" />
                     </LinearLayout>
 
-                    <!-- 右侧卦记号：2×4 小徽记，与首页「仅卦符」形态一致 -->
+                    <!-- 右侧卦记号：2×4 小徽记，等同排盘中央四卦的「仅卦符」形态 -->
                     <TextView
                         android:id="@+id/glyphMark"
                         android:layout_width="wrap_content"

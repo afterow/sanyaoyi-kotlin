@@ -24,27 +24,13 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- 首页标题只保留文字：卦符形态改由排盘页中央四卦点按切换 -->
             <LinearLayout
                 android:id="@+id/titleBlock"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="?attr/selectableItemBackground"
-                android:clickable="true"
-                android:focusable="true"
                 android:orientation="vertical">
-
-                <!-- 三爻以卦的形式：一行八卦符号，点击标题区可切换 文字 + 卦符 / 仅卦符 / 文字 -->
-                <TextView
-                    android:id="@+id/baguaRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="2dp"
-                    android:includeFontPadding="false"
-                    android:letterSpacing="0.32"
-                    android:text="☰ ☱ ☲ ☳ ☴ ☵ ☶ ☷"
-                    android:textColor="?attr/appText2"
-                    android:textSize="15sp" />
 
                 <TextView
                     android:id="@+id/appTitle"
