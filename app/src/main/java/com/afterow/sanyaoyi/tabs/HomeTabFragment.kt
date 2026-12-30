@@ -16,9 +16,11 @@ import com.afterow.sanyaoyi.TimeScheduleActivity
 import com.afterow.sanyaoyi.data.GuaGlyphPrefs
 import com.afterow.sanyaoyi.data.RecordSource
 import com.afterow.sanyaoyi.databinding.FragmentHomeTabBinding
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.GuaElementColor
 import com.afterow.sanyaoyi.utils.GuaCalculator
 import com.afterow.sanyaoyi.utils.BaguaSymbol
+import com.afterow.sanyaoyi.utils.HeroCardText
 import com.afterow.sanyaoyi.utils.RandomDivination
 import com.tyme.solar.SolarTime
 import java.text.SimpleDateFormat
@@ -41,6 +43,7 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
         binding.apply {
             refreshNow()
             applyGuaGlyph()
+            applyHeroType()
 
             // 标题区即「三爻以卦的形式」的开关：文字 + 卦符 → 仅卦符 → 文字
             titleBlock.setOnClickListener {
@@ -139,7 +142,7 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
             shizhi.text = chars[7].toString()
 
             val nowDate = Date()
-            dateTextView.text = DATE_FORMAT.format(nowDate)
+            dateTextView.text = dateFormat().format(nowDate)
             timeTextView.text = TIME_FORMAT.format(nowDate)
             clockView.setTime(now.hour, now.minute)
 
@@ -148,6 +151,22 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
                 "当前四柱 $eightChar，${dateTextView.text} ${timeTextView.text}，点击进入八字排盘"
         }
     }
+
+    /**
+     * 四柱卡字号钳制：卡高固定 224dp，系统字号调到 1.5～2.0 倍时
+     * 时间与日期会把右侧四柱顶开，所以卡面文字最多放大 15%，日期单行省略。
+     */
+    private fun applyHeroType() {
+        val b = _binding ?: return
+        HeroCardText.cap(b.timeTextView, SP_TIME)
+        HeroCardText.cap(b.dateTextView, SP_DATE)
+        listOf(b.niangan, b.yuegan, b.rigan, b.shigan, b.nianzhi, b.yuezhi, b.rizhi, b.shizhi)
+            .forEach { HeroCardText.cap(it, SP_PILLAR) }
+    }
+
+    /** 页头日期格式：按偏好决定要不要带星期 */
+    private fun dateFormat(): SimpleDateFormat =
+        if (PaipanPrefs.headerWeekday(requireContext())) DATE_FORMAT else DATE_FORMAT_ONLY
 
     /** 对齐到下一个整分钟再刷新，避免累积漂移 */
     private val minuteTicker = object : Runnable {
@@ -161,6 +180,8 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
 
     override fun onResume() {
         super.onResume()
+        // 从偏好设置页改完「显示星期」回来时，日期当场刷新
+        _binding?.let { refreshNow(it) }
         _binding?.root?.let {
             it.removeCallbacks(minuteTicker)
             val delay = 60_000L - (System.currentTimeMillis() % 60_000L)
@@ -181,7 +202,15 @@ class HomeTabFragment : Fragment(R.layout.fragment_home_tab) {
     private companion object {
         /** 每分钟刷新一次，格式化器复用，避免每分钟 new 两个 SimpleDateFormat */
         val DATE_FORMAT = SimpleDateFormat("yyyy-MM-dd  EEEE", Locale.CHINA)
+
+        /** 关掉「显示星期」后的日期格式 */
+        val DATE_FORMAT_ONLY = SimpleDateFormat("yyyy-MM-dd", Locale.CHINA)
         val TIME_FORMAT = SimpleDateFormat("HH:mm", Locale.CHINA)
+
+        // 四柱卡各段设计字号（sp），与 fragment_home_tab.xml / HomeBaziChar 样式一致
+        private const val SP_TIME = 34f
+        private const val SP_DATE = 13f
+        private const val SP_PILLAR = 18f
     }
 
 }

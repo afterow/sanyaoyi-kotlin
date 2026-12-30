@@ -95,96 +95,116 @@
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <!--
+            底部信息：左边时间/日期/农历，右边两行四柱。
+            两块排在同一行里而不是各自贴在卡片两角 —— 字号调大时左边自动让位（日期单行省略），
+            右侧四柱始终有地方站，不会像以前那样叠在一起。
+        -->
         <LinearLayout
-            android:id="@+id/termInfoBlock"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:layout_marginStart="16dp"
-            android:layout_marginBottom="10dp"
-            android:orientation="vertical">
+            android:layout_gravity="bottom"
+            android:baselineAligned="false"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp">
 
-            <TextView
-                android:id="@+id/timeText"
+            <LinearLayout
+                android:id="@+id/termInfoBlock"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/timeText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:shadowColor="#66000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="6"
+                    android:text="09:17"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/gregorianDateTextView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:shadowColor="#66000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="2026年12月13日 星期日"
+                    android:textColor="#D9FFFFFF"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/lunarDateTextView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:shadowColor="#66000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="农历十一月初五"
+                    android:textColor="#B3FFFFFF"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/pillarBlock"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false"
-                android:shadowColor="#66000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="6"
-                android:text="09:17"
-                android:textColor="#FFFFFF"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+                android:gravity="end"
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/gregorianDateTextView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:shadowColor="#66000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:text="2026年12月13日 星期日"
-                android:textColor="#D9FFFFFF"
-                android:textSize="13sp" />
+                <TextView
+                    android:id="@+id/stemRowText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/song_myung"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.18"
+                    android:maxLines="1"
+                    android:shadowColor="#66000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="丙 庚 辛 癸"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="17sp" />
 
-            <TextView
-                android:id="@+id/lunarDateTextView"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:shadowColor="#66000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:text="农历十一月初五"
-                android:textColor="#B3FFFFFF"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="10dp"
-            android:gravity="end"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/stemRowText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/song_myung"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.18"
-                android:shadowColor="#66000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:text="丙 庚 辛 癸"
-                android:textColor="#E6FFFFFF"
-                android:textSize="17sp" />
-
-            <TextView
-                android:id="@+id/branchRowText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:fontFamily="@font/song_myung"
-                android:includeFontPadding="false"
-                android:letterSpacing="0.18"
-                android:shadowColor="#66000000"
-                android:shadowDx="0"
-                android:shadowDy="1"
-                android:shadowRadius="4"
-                android:text="午 子 酉 巳"
-                android:textColor="#E6FFFFFF"
-                android:textSize="17sp" />
+                <TextView
+                    android:id="@+id/branchRowText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="@font/song_myung"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="0.18"
+                    android:maxLines="1"
+                    android:shadowColor="#66000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="午 子 酉 巳"
+                    android:textColor="#E6FFFFFF"
+                    android:textSize="17sp" />
+            </LinearLayout>
         </LinearLayout>
     </FrameLayout>
 

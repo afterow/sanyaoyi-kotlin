@@ -37,6 +37,7 @@ object PaipanPrefs {
     private const val K_SEAL_2 = "seal_2"       // 水墨分享印章二
     private const val K_SIG = "sig_version"     // 配置变更版本号（每次写入自增）
     private const val K_SWITCH_VIBRATE = "switch_vibrate" // 滑动切换排盘页时的震动反馈
+    private const val K_HEADER_WEEKDAY = "header_weekday" // 页头日期是否带「星期」
 
     const val DEFAULT_SEAL_1 = "清和子"
     const val DEFAULT_SEAL_2 = "观命"
@@ -154,6 +155,16 @@ object PaipanPrefs {
         edit(context) { putBoolean(K_SWITCH_VIBRATE, on) }
 
     /**
+     * 首页与排盘页页头日期是否带「星期」，默认带。
+     * 系统字号调大或窄屏时，关掉星期能给右侧四柱腾出位置。
+     */
+    fun headerWeekday(context: Context): Boolean =
+        prefs(context).getBoolean(K_HEADER_WEEKDAY, true)
+
+    fun setHeaderWeekday(context: Context, on: Boolean) =
+        edit(context) { putBoolean(K_HEADER_WEEKDAY, on) }
+
+    /**
      * 配置签名：每次写入偏好时自增的版本号，用于判断「设置动过没有」。
      * 只做内存内比较，不落盘、不进备份；任何一次 [edit] 都会得到新值，
      * 不必再全量扫描偏好做字符串拼接。
@@ -213,6 +224,7 @@ object PaipanPrefs {
         putBoolean(K_FULL_YEAR_VIEW, false)
         putBoolean(K_SAVE_CHART, true)
         putBoolean(K_SWITCH_VIBRATE, true)
+        putBoolean(K_HEADER_WEEKDAY, true)
         putString(K_SEAL_1, DEFAULT_SEAL_1)
         putString(K_SEAL_2, DEFAULT_SEAL_2)
         for ((k, _) in BASIC_FIELDS + BASIC_EXTRA) putBoolean(K_BASIC + k, true)

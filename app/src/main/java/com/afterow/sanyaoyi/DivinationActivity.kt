@@ -29,7 +29,9 @@ import com.afterow.sanyaoyi.pageFrag.Page1Fragment
 import com.afterow.sanyaoyi.pageFrag.Page3Fragment
 import com.afterow.sanyaoyi.pageFrag.Page4Fragment
 import com.afterow.sanyaoyi.databinding.ActivityDivinationBinding
+import com.afterow.sanyaoyi.paipan.PaipanPrefs
 import com.afterow.sanyaoyi.utils.GuaCalculator
+import com.afterow.sanyaoyi.utils.HeroCardText
 import com.afterow.sanyaoyi.utils.SolarTermBackground
 import com.afterow.sanyaoyi.utils.ScreenshotUtils
 import com.afterow.sanyaoyi.widgets.PeekOverlay
@@ -58,6 +60,19 @@ class DivinationActivity : AppCompatActivity() {
             java.time.format.DateTimeFormatter.ofPattern("HH:mm")
         val DATE_FMT: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日  EEEE", java.util.Locale.CHINA)
+
+        /** 关掉「显示星期」后的日期格式：只留年月日 */
+        val DATE_FMT_NO_WEEKDAY: java.time.format.DateTimeFormatter =
+            java.time.format.DateTimeFormatter.ofPattern("yyyy年M月d日", java.util.Locale.CHINA)
+
+        // 节气卡各段的设计字号（sp），与 activity_divination.xml 里的 textSize 一致；
+        // 运行时按 HeroCardText 钳制后设回去，保证系统字号放大也不撑爆固定卡高
+        private const val SP_TIME = 22f
+        private const val SP_DATE = 13f
+        private const val SP_LUNAR = 12f
+        private const val SP_TERM_NAME = 15f
+        private const val SP_TERM_DAY = 11f
+        private const val SP_PILLAR = 17f
 
         const val EXTRA_LIST_DATA = "listData"
         const val EXTRA_YAOBIAN_LIST = "yaobianList"
@@ -198,7 +213,8 @@ class DivinationActivity : AppCompatActivity() {
         binding.lunarDateTextView.text = "农历$lunarDayPart"
 
         binding.timeText.text = now.format(TIME_FMT)
-        binding.gregorianDateTextView.text = now.format(DATE_FMT)
+        applyHeaderDate(now)
+        applyHeaderType()
 
         // 显示系统状态栏/导航栏（不再隐藏；配合布局 fitsSystemWindows 让内容避开状态栏）
         WindowCompat.getInsetsController(window, window.decorView).apply {
@@ -295,6 +311,32 @@ class DivinationActivity : AppCompatActivity() {
         observeRecordGesture(event)
         observeBoardGesture(event)
         return super.dispatchTouchEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 从偏好设置页改完「显示星期」回来时，页头日期当场刷新，不必等下次排盘
+        if (::binding.isInitialized) applyHeaderDate(chartTime)
+    }
+
+    /** 页头日期：按偏好决定是否带「星期」；关掉后日期变短，给右侧四柱腾位置 */
+    private fun applyHeaderDate(time: LocalDateTime) {
+        val format = if (PaipanPrefs.headerWeekday(this)) DATE_FMT else DATE_FMT_NO_WEEKDAY
+        binding.gregorianDateTextView.text = time.format(format)
+    }
+
+    /**
+     * 页头卡字号钳制：卡高固定 150dp，系统字号调到 1.5～2.0 倍时不能让文字溢出，
+     * 所以卡面文字按 [HeroCardText] 最多放大 15%，日期与农历单行省略。
+     */
+    private fun applyHeaderType() {
+        HeroCardText.cap(binding.timeText, SP_TIME)
+        HeroCardText.cap(binding.gregorianDateTextView, SP_DATE)
+        HeroCardText.cap(binding.lunarDateTextView, SP_LUNAR)
+        HeroCardText.cap(binding.termNameText, SP_TERM_NAME)
+        HeroCardText.cap(binding.termDayText, SP_TERM_DAY)
+        HeroCardText.cap(binding.stemRowText, SP_PILLAR)
+        HeroCardText.cap(binding.branchRowText, SP_PILLAR)
     }
 
     override fun onDestroy() {

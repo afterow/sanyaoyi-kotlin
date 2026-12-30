@@ -65,6 +65,10 @@ object SettingsSpec {
         )),
         Group("交互反馈", "关掉后左右切页不再震动；中宫下滑唤出记录的手势反馈不受影响", null, Kind.TOGGLE,
             toggles = listOf("switch_vibrate" to "切页震动")),
+        // 首页四柱卡与排盘页节气卡共用「显示星期」这一条：关掉后日期变短，
+        // 系统字号调大或窄屏时右侧四柱就有位置站
+        Group("页头日期", "首页与排盘页顶部的时间条：关掉后日期只留年月日", null, Kind.TOGGLE,
+            toggles = listOf("header_weekday" to "显示星期")),
     )
 
     // ================= 页签 2 · 显示 =================
