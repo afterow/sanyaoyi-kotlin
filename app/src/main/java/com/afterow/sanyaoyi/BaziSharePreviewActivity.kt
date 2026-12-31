@@ -237,11 +237,19 @@ class BaziSharePreviewActivity : AppCompatActivity() {
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ))
 
-        // 避开状态栏：用初始 padding 作基准，防止浮窗/分屏切换回来累加空白
+        // 避开状态栏与导航栏：用初始 padding 作基准，防止浮窗/分屏切换回来累加空白。
+        // 底部尤其重要：低分辨率机型用三大金刚键时，导航栏会盖住「保存到相册 / 系统分享」，
+        // 这里让整页 root 让出导航栏高度（手势条同样返回 bars.bottom，一并处理）。
         val baseTopPadding = root.paddingTop
+        val baseBottomPadding = root.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            v.setPadding(v.paddingLeft, baseTopPadding + top, v.paddingRight, v.paddingBottom)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(
+                v.paddingLeft,
+                baseTopPadding + bars.top,
+                v.paddingRight,
+                baseBottomPadding + bars.bottom
+            )
             insets
         }
         setContentView(root)

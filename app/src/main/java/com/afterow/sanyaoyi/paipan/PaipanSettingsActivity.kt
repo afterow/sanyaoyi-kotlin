@@ -35,10 +35,11 @@ class PaipanSettingsActivity : AppCompatActivity() {
         // 让内容避开系统状态栏。注意必须用「初始 padding」作基准而不是 v.paddingTop 累加：
         // 浮窗/分屏切换回来时 insets 会再次分发，累加会让顶部空白越叠越大。
         val baseTopPadding = view.paddingTop
+        val baseBottomPadding = view.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(
-                v.paddingLeft, baseTopPadding + top, v.paddingRight, v.paddingBottom
+                v.paddingLeft, baseTopPadding + bars.top, v.paddingRight, baseBottomPadding + bars.bottom
             )
             insets
         }

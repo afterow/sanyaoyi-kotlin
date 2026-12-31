@@ -35,10 +35,12 @@ class BackupActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityBackupBinding.inflate(layoutInflater)
 
+        // 状态栏与导航栏都要让位：低分辨率机型用三键导航时，底部内容会被导航栏压住
         val baseTop = binding.root.paddingTop
+        val baseBottom = binding.root.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            v.setPadding(v.paddingLeft, baseTop + top, v.paddingRight, v.paddingBottom)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, baseTop + bars.top, v.paddingRight, baseBottom + bars.bottom)
             insets
         }
         setContentView(binding.root)

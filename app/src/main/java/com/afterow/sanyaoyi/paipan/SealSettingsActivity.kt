@@ -32,9 +32,10 @@ class SealSettingsActivity : AppCompatActivity() {
 
         val root = findViewById<View>(R.id.sealRoot)
         val baseTop = root.paddingTop
+        val baseBottom = root.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-            val top = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top
-            v.setPadding(v.paddingLeft, baseTop + top, v.paddingRight, v.paddingBottom)
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(v.paddingLeft, baseTop + bars.top, v.paddingRight, baseBottom + bars.bottom)
             insets
         }
 
