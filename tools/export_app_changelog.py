@@ -80,7 +80,8 @@ def untagged_entry(tags: list[str], version: str) -> dict | None:
     return {
         "ver": version,
         "date": datetime.date.today().isoformat(),
-        "items": items[:MAX_ITEMS],
+        # 只保留最新几条：列表按开发顺序（旧→新），截断要取尾部
+        "items": items[-MAX_ITEMS:],
     }
 
 
@@ -111,7 +112,8 @@ def main() -> None:
             {
                 "ver": tag.lstrip("v"),
                 "date": git("log", "-1", "--format=%ad", "--date=short", tag),
-                "items": items[:MAX_ITEMS],
+                # 只保留最新几条：列表按开发顺序（旧→新），截断要取尾部
+        "items": items[-MAX_ITEMS:],
             }
         )
 

@@ -3,10 +3,17 @@
     "ver": "1.22.7",
     "date": "2026-12-31",
     "items": [
+      "fix(系统栏): 预览页底部按钮让出导航栏，三键导航不再压住保存/分享",
+      "fix(更新): 分片下载进度不再倒退；并发时序用例撤下自动运行"
+    ]
+  },
+  {
+    "ver": "1.22.6",
+    "date": "2026-12-31",
+    "items": [
       "fix(选择器): 窄屏顶栏不再把确定挤出屏幕",
       "fix(页头): 节气卡字号放大不再压住四柱，并可关掉星期",
-      "fix(卦符): 首页去掉标题上方的八卦行，排盘中央四卦点按切换文字/卦符",
-      "fix(系统栏): 预览页底部按钮让出导航栏，三键导航不再压住保存/分享"
+      "fix(卦符): 首页去掉标题上方的八卦行，排盘中央四卦点按切换文字/卦符"
     ]
   },
   {
@@ -121,10 +128,10 @@
     "ver": "1.21.0",
     "date": "2026-12-21",
     "items": [
-      "perf(九爻圆图): 爻序只在数据变更时排序，绘制不再每帧新建列表",
-      "perf(八字运程): 运程适配器改 DiffUtil 增量刷新",
-      "fix(排盘配置): 配置签名改为递增版本号，避免同秒修改被漏判",
-      "feat(九爻): 圆盘按环位算出相克并在顺爻上批注"
+      "feat(九爻): 圆盘按环位算出相克并在顺爻上批注",
+      "perf(启动): Application 初始化分段打点，首个页面首帧上报完全绘制",
+      "perf(首页与大图): 释义预加载、位图改无密度桶、首页底图恢复 2K 无损并统一圆角",
+      "perf(全局): 拆分超大页面类并优化主线程解码、统计与绘制"
     ]
   },
   {
@@ -226,20 +233,20 @@
     "ver": "1.17.8",
     "date": "2026-12-19",
     "items": [
-      "perf(CI): 全面优化构建耗时 - kapt 迁移 KSP，去掉两轮注解处理 - 只测 debug 变体，release 由 assembleRelease 覆盖 - setup-gradle 跨 run 复用构建缓存与任务输出 - 独立缓存 Robolectric android-all 避免重下 - 开启 Gradle 并行 + 构建缓存，堆内存 2g→3g",
-      "fix(CI): 修复 KSP 解析失败并清理全部 action 警告 - settings 按 CI/本地分流仓库源，CI 用 Google 官方源 - checkout/setup-java/cache/setup-gradle/gh-release 升级到 Node24 版本 - 删除不存在的 signing 目录 chmod 操作",
-      "fix: 升级 Robolectric 4.13→4.15.1 修复 Gradle9 下 InvalidJarIndexError - CI 下 android-all 改用 Maven 官方源（阿里云 jar 的 INDEX.LIST 损坏） - 缓存 key 绑定 Robolectric 版本避免命中旧 jar",
-      "fix(CI): 测试 JDK 17→21 根治 InvalidJarIndexError - JDK18+ 默认禁用 JAR Index，避免 android-all 的 INDEX.LIST 触发校验失败 - AGP9.5/Kotlin2.5/Robolectric4.15.1 均支持 JDK21"
+      "fix(deps): compileSdk 保持35，core-ktx/activity 回退到兼容版本 - core-ktx 1.20.0→1.16.0（1.17+ 要求 compileSdk36+） - activity 1.13.0→1.10.1（1.11+ 要求 compileSdk36+） - 其余依赖保持最新，依赖树156个库均已验证 minCompileSdk<=35",
+      "perf: 应用代码运行时优化（封面缓存/颜色缓存/懒加载/启动）",
+      "revert: 保留 SplashActivity 的 300ms 启动展示",
+      "feat(jiuyao): 完善九爻排盘交互与512卦解卦诗"
     ]
   },
   {
     "ver": "1.17.7",
     "date": "2026-12-18",
     "items": [
-      "tools: 新增版本更新志海报生成器",
-      "revert(时间选择器): 样式回退到原版冷灰/墨色，保留滚动手感与跨格震动",
-      "feat(时间选择器): 滚轮改为机械刻度盘手感（棘爪卡位+咔哒+刻度线）",
-      "feat(时间选择器): 移除刻度线视觉，仅保留棘爪卡位与咔哒震动手感"
+      "fix(时间选择器): 修复滚动不震动",
+      "feat(时间选择器): 增强刻度手感——满强度双脉冲震动 + 咔哒声 + 停稳落位反馈",
+      "Revert \"feat(时间选择器): 增强刻度手感——满强度双脉冲震动 + 咔哒声 + 停稳落位反馈\"",
+      "feat(时间选择器/卦象): 滚轮循环+年份收敛+修正八卦表"
     ]
   },
   {
@@ -304,13 +311,6 @@
     "date": "2026-12-15",
     "items": [
       "feat(AI/记录/UI): 流式修复+梅花解卦+流年流月断事+提示词复制弹窗"
-    ]
-  },
-  {
-    "ver": "1.16.6",
-    "date": "2026-12-15",
-    "items": [
-      "feat(AI/卦例/易理): AI解卦看八字+卦记墨简风卦例+修正八卦表"
     ]
   }
 ]

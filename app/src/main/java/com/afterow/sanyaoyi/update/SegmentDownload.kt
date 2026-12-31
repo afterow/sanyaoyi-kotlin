@@ -73,11 +73,14 @@ class SegmentDownloader(
         val failed = AtomicLong(0)
         val gate = Semaphore(parallelism.coerceAtLeast(1))
 
+        // 进度必须在锁内「读计数 → 算百分比 → 比较」一气做完：
+        // 若在锁外先算好百分比再进锁，两个分片线程可能以 42 先、40 后的顺序拿到锁，
+        // 进度条就会倒退一格（CI 上偶发的「进度不能倒退」断言失败即由此而来）。
         fun reportProgress() {
-            val sum = counters.sumOf { it.get() }
-            val percent = (sum * 100 / total).toInt().coerceIn(0, 100)
             synchronized(progressLock) {
-                if (percent != lastPercent) {
+                val sum = counters.sumOf { it.get() }
+                val percent = (sum * 100 / total).toInt().coerceIn(0, 100)
+                if (percent > lastPercent) {
                     lastPercent = percent
                     onProgress(percent)
                 }
